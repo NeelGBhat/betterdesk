@@ -1,27 +1,52 @@
 import type { NextConfig } from "next";
 
+const dev = process.env.NODE_ENV !== "production";
+
+// Inline scripts are allowed because the framework emits them; everything else is limited to this site.
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  `connect-src 'self'${dev ? " ws:" : ""}`,
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join("; ");
+
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
+  ...(process.env.VERCEL_ENV === "production"
+    ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
+    : []),
 ];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async redirects() {
-    // Retired V3 routes point to their V4 equivalents (temporary while V4 is a preview).
+    // Pages from the earlier cleaning-contractor site. They point to the closest page on this one.
+    const gone = (source: string, destination: string) => ({ source, destination, permanent: false });
     return [
-      // Product pages moved under /product in the November rebuild.
-      { source: "/scout", destination: "/product/scout", permanent: true },
-      { source: "/presence", destination: "/product/presence", permanent: true },
-      { source: "/desk", destination: "/product/desk", permanent: true },
-      { source: "/resources/ai-search-for-service-businesses", destination: "/resources/guides/ai-search-for-service-businesses", permanent: true },
-      { source: "/platform", destination: "/product", permanent: false },
-      { source: "/roi", destination: "/pricing", permanent: false },
-      { source: "/solutions", destination: "/solutions/commercial-cleaning", permanent: false },
-      { source: "/solutions/home-services", destination: "/solutions/commercial-cleaning", permanent: false },
-      { source: "/solutions/beauty-wellness", destination: "/solutions/commercial-cleaning", permanent: false },
+      gone("/product", "/how-it-works"),
+      gone("/product/:path*", "/how-it-works"),
+      gone("/scout", "/how-it-works"),
+      gone("/presence", "/how-it-works"),
+      gone("/desk", "/how-it-works"),
+      gone("/platform", "/how-it-works"),
+      gone("/integrations", "/how-it-works"),
+      gone("/roi", "/pricing"),
+      gone("/solutions", "/industries/wholesale-nurseries"),
+      gone("/solutions/:path*", "/industries/wholesale-nurseries"),
+      gone("/resources", "/"),
+      gone("/resources/:path*", "/"),
+      gone("/app", "/demo"),
+      gone("/app/:path*", "/demo"),
     ];
   },
   async headers() {

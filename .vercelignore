@@ -17,3 +17,4 @@ BACKUP-AND-ROLLBACK.md
 run_betterdesk_*.py
 *.tsbuildinfo
 .env*
+supabase/

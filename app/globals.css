@@ -1,324 +1,77 @@
-@import "tailwindcss" source(none);
-/* Scan only product source; docs and prompt files must never generate CSS. */
-@source "../app";
-@source "../components";
-@source "../lib";
-
-/* ------------------------------------------------------------------
-   BetterDesk · "The Directory"
-   Honed stone for the page, satin graphite for the directory boards
-   where the work lives, ink for certainty, one call-button lamp that
-   only ever means "this needs you". States are marks, not pills.
-   Source of truth: DESIGN.md
-   ------------------------------------------------------------------ */
-/* General Sans and Sentient come from the Fontshare API (see app/layout.tsx); the fallbacks keep metrics close. */
-:root {
-  --font-general: "General Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-sentient: "Sentient", "Iowan Old Style", "Times New Roman", serif;
-}
-
-@theme inline {
-  --font-sans: var(--font-general), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-sentient), "Iowan Old Style", Georgia, serif;
-  --font-mono: var(--font-martian), ui-monospace, "SF Mono", Menlo, monospace;
-}
+@import "tailwindcss";
 
 @theme {
-  /* Stone: the page ground and the paper laid on it */
-  --color-stone: #ecebe6;
-  --color-stone-2: #e3e2dc;
-  --color-stone-3: #d9d8d1;
-  --color-surface: #f7f6f2;
-  --color-paper: #fbfbf9;
-  --color-sheet: #f7f6f2;
-  --color-sheet-paper: #fbfbf9;
-
-  /* Raw inks, referenced by the scopes below */
-  --color-carbon: #151719;
-  --color-carbon-2: #3a3d41;
-  --color-slate: #5d6065;
-  --color-hair: #d3d2cb;
-  --color-hair-strong: #b5b4ac;
-  --color-stroke: #7f7e77;
-
-  /* Ink (semantic; re-mapped inside .on-graphite) */
-  --color-ink: var(--color-carbon);
-  --color-ink-2: var(--color-carbon-2);
-  --color-muted: var(--color-slate); /* 5.3:1 on stone */
-  --color-rule: var(--color-hair); /* decorative hairline */
-  --color-rule-strong: var(--color-hair-strong); /* separators that must read */
-  --color-field: var(--color-stroke); /* input strokes, ≥3:1 on stone and surface */
-
-  /* Graphite: the directory boards */
-  --color-graphite: #17191b;
-  --color-graphite-2: #1d1f22;
-  --color-graphite-3: #2a2d31;
-  --color-graphite-rule: #36393e;
-  --color-graphite-muted: #a3a5a9; /* 6.7:1 on graphite-2 */
-  --color-graphite-ink: #eeede8;
-  --color-graphite-ink-2: #cfd0cc;
-  --color-graphite-rule-strong: #4a4d52;
-  --color-graphite-field: #6c6f74;
-  --color-graphite-surface: #23262a;
-
-  /* The lamp. lamp = the lit mark on graphite (9.4:1); lamp-ink = lamp as text/mark on stone (5.4:1). */
-  --color-lamp: #ffb547;
-  --color-lamp-deep: #8a5200;
-  --color-lamp-ink: var(--color-lamp-deep);
-  --color-lamp-wash: #f6e6c8;
-
-  /* Failure only */
-  --color-danger: #b42318;
-  --color-danger-wash: #f8e4e1;
-
-  --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-
-  /* One key light from above. Boards are satin: a top sheen and a long soft fall. */
-  --shadow-paper: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 1px 2px rgb(21 23 25 / 0.06), 0 10px 24px -18px rgb(21 23 25 / 0.35);
-  --shadow-board: 0 1px 0 rgb(255 255 255 / 0.07) inset, 0 0 0 1px rgb(0 0 0 / 0.25), 0 2px 4px rgb(21 23 25 / 0.12), 0 40px 80px -48px rgb(21 23 25 / 0.75);
-  --shadow-button: 0 1px 0 rgb(255 255 255 / 0.12) inset, 0 8px 18px -12px rgb(21 23 25 / 0.7);
-  --shadow-bar: 0 1px 0 rgb(21 23 25 / 0.09);
-  --shadow-held: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 10px 24px -14px rgb(0 0 0 / 0.8);
-  --shadow-pop: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 0 0 1px rgb(21 23 25 / 0.08), 0 12px 32px -12px rgb(21 23 25 / 0.35);
-
-  /* Motion: ease-out for arrivals, ease-in-out for moves between stable positions. */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
-
-  --breakpoint-xs: 25rem;
-}
-
-/* Graphite scope: re-maps the ink tokens so shared primitives work on a directory board. */
-.on-graphite {
-  --color-ink: var(--color-graphite-ink);
-  --color-ink-2: var(--color-graphite-ink-2);
-  --color-muted: var(--color-graphite-muted);
-  --color-rule: var(--color-graphite-rule);
-  --color-rule-strong: var(--color-graphite-rule-strong);
-  --color-field: var(--color-graphite-field);
-  --color-surface: var(--color-graphite-surface);
-  --color-paper: var(--color-graphite-3);
-  --color-lamp-ink: var(--color-lamp);
-  color: var(--color-ink);
-}
-
-/* Stone scope: a paper object set on a graphite board gets the light tokens back. */
-.on-stone {
-  --color-ink: var(--color-carbon);
-  --color-ink-2: var(--color-carbon-2);
-  --color-muted: var(--color-slate);
-  --color-rule: var(--color-hair);
-  --color-rule-strong: var(--color-hair-strong);
-  --color-field: var(--color-stroke);
-  --color-surface: var(--color-sheet);
-  --color-paper: var(--color-sheet-paper);
-  --color-lamp-ink: var(--color-lamp-deep);
-  color: var(--color-ink);
+  --color-paper: #f8f7f2;
+  --color-sheet: #ffffff;
+  --color-ink: #19231e;
+  --color-soft: #4a564f;
+  --color-brand: #124d39;
+  --color-brand-deep: #0c3a2a;
+  --color-rule: #d8d5ca;
+  --color-rule-strong: #8b9089;
+  --color-check: #fff3d1;
+  --color-check-edge: #a66300;
+  --color-check-ink: #6b3f00;
+  --color-ok: #e7f1ec;
+  --color-bad: #9b1c1c;
+  --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
 @layer base {
-  html, body { overflow-x: clip; }
-  html {
-    -webkit-text-size-adjust: 100%;
-    text-rendering: optimizeLegibility;
-    scroll-padding-top: 5.5rem;
-    background: var(--color-stone);
-    color-scheme: light;
-    scrollbar-color: var(--color-rule-strong) var(--color-stone);
+  html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; -webkit-text-size-adjust: 100%; }
+  body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.6; }
+  h1, h2, h3 { line-height: 1.12; letter-spacing: -0.02em; font-weight: 650; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  a { text-underline-offset: 0.18em; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 3px; border-radius: 2px; }
+  ::selection { background: #cfe5da; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
-  body {
-    background: var(--color-stone);
-    color: var(--color-ink);
-    font-family: var(--font-sans);
-    font-size: 1.0625rem;
-    line-height: 1.55;
-    font-weight: 420;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  ::selection { background: color-mix(in srgb, var(--color-lamp) 38%, transparent); color: var(--color-ink); }
-  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; border-radius: 3px; }
-  .on-graphite :focus-visible { outline-color: var(--color-lamp); }
-  input, textarea, select { caret-color: var(--color-lamp-ink); }
-  a { text-underline-offset: 0.24em; text-decoration-thickness: 1px; }
-  h1, h2, h3 { text-wrap: balance; font-weight: 600; }
-  .t-hero, .t-display, .t-title { font-weight: 480; }
-  p, li, dd { text-wrap: pretty; }
-  button { cursor: pointer; }
-  button:disabled { cursor: not-allowed; }
-  .tabular, time { font-variant-numeric: tabular-nums; }
-  /* Grid tracks never grow to fit wide content (tables, code); that content scrolls in its own region. */
-  .grid > * { min-width: 0; }
 }
 
 @layer components {
-  .wrap {
-    width: 100%;
-    max-width: 84rem;
-    margin-inline: auto;
-    padding-inline: 1rem;
-  }
-  @media (min-width: 640px) { .wrap { padding-inline: 2rem; } }
-  @media (min-width: 1280px) { .wrap { padding-inline: 3.5rem; } }
+  .frame { width: 100%; max-width: 1160px; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 2.5rem); }
+  .prose-w { max-width: 42rem; }
+  .display { font-size: clamp(2.25rem, 6.2vw, 4.5rem); letter-spacing: -0.035em; line-height: 1.02; }
+  .h2 { font-size: clamp(1.6rem, 3.4vw, 2.4rem); }
+  .h3 { font-size: 1.2rem; letter-spacing: -0.01em; }
+  .lede { font-size: clamp(1.1rem, 1.6vw, 1.3rem); color: var(--color-soft); line-height: 1.5; }
+  .soft { color: var(--color-soft); }
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.92em; letter-spacing: -0.01em; }
+  .link { color: var(--color-brand); text-decoration: underline; text-decoration-thickness: 1.5px; }
+  .link:hover { color: var(--color-brand-deep); text-decoration-thickness: 2.5px; }
 
-  /* Type. Sentient (serif) for display, General Sans for everything people read and operate. Tracking relaxes as size drops. */
-  .t-hero {
-    font-family: var(--font-display);
-    font-weight: 480;
-    font-size: clamp(2.6rem, 1.3rem + 4.2vw, 5rem);
-    line-height: 1;
-    letter-spacing: -0.026em;
-    font-optical-sizing: auto;
-  }
-  .t-display {
-    font-family: var(--font-display);
-    font-weight: 480;
-    font-size: clamp(2.2rem, 1.35rem + 3.1vw, 4.1rem);
-    line-height: 1.02;
-    letter-spacing: -0.022em;
-    font-optical-sizing: auto;
-  }
-  .t-title {
-    font-family: var(--font-display);
-    font-weight: 480;
-    font-size: clamp(1.8rem, 1.2rem + 2vw, 3.1rem);
-    line-height: 1.06;
-    letter-spacing: -0.018em;
-    font-optical-sizing: auto;
-  }
-  .t-head {
-    font-weight: 600;
-    font-size: 1.1875rem;
-    line-height: 1.25;
-    letter-spacing: -0.012em;
-  }
-  .t-lede {
-    font-size: clamp(1.125rem, 1.02rem + 0.4vw, 1.3125rem);
-    line-height: 1.48;
-    letter-spacing: -0.006em;
-    color: var(--color-ink-2);
-    max-width: 44ch;
-  }
-  .t-small { font-size: 0.9063rem; line-height: 1.5; }
-  .t-label { font-size: 0.8125rem; font-weight: 560; letter-spacing: 0.002em; color: var(--color-muted); }
-  .t-code { font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.6; letter-spacing: -0.01em; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.7rem 1.25rem; border-radius: 6px; font-weight: 600; line-height: 1.2; text-decoration: none; border: 1.5px solid var(--color-brand); cursor: pointer; transition: background-color 160ms, color 160ms; text-align: center; }
+  .btn-primary { background: var(--color-brand); color: #fff; }
+  .btn-primary:hover { background: var(--color-brand-deep); }
+  .btn-quiet { background: transparent; color: var(--color-brand); }
+  .btn-quiet:hover { background: var(--color-ok); }
+  .btn[disabled] { background: #e6e4dc; border-color: #b9b7ae; color: #55594f; cursor: not-allowed; }
+  .btn-small { min-height: 2.75rem; padding: 0.5rem 0.95rem; font-size: 0.95rem; }
 
-  /* The directory board: the product's surface. */
-  .board {
-    background: linear-gradient(180deg, var(--color-graphite-3) 0%, var(--color-graphite-2) 40%, var(--color-graphite) 100%);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-board);
-  }
-  .paper {
-    background: var(--color-paper);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-paper);
-  }
+  .sheet { background: var(--color-sheet); border: 1px solid var(--color-rule); border-radius: 8px; }
+  .rule-t { border-top: 1px solid var(--color-rule); }
+  .section { padding-block: clamp(3rem, 7vw, 5.5rem); }
 
-  /* Leader: the dotted run between a name and its suite in a directory line. */
-  .leader { flex: 1; min-width: 1.5rem; height: 1px; align-self: center; margin-inline: 0.75rem; background-image: linear-gradient(90deg, currentColor 1px, transparent 1px); background-size: 5px 1px; opacity: 0.28; }
+  .field-label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
+  .input { width: 100%; min-height: 3rem; padding: 0.6rem 0.75rem; background: #fff; border: 1.5px solid var(--color-rule-strong); border-radius: 6px; font: inherit; color: inherit; }
+  .input[aria-invalid="true"] { border-color: var(--color-bad); }
+  .err { color: var(--color-bad); font-size: 0.95rem; margin-top: 0.3rem; }
+  .hint { color: var(--color-soft); font-size: 0.95rem; margin-top: 0.3rem; }
 
-  /* State marks (never colored pills): lamp = needs you; tick = done; ring = waiting; dash = not now. */
-  .mark-lamp { width: 0.5625rem; height: 0.5625rem; border-radius: 50%; background: var(--color-lamp); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-lamp) 16%, transparent), 0 0 12px color-mix(in srgb, var(--color-lamp) 50%, transparent); flex: none; }
-  .mark-ring { width: 0.5625rem; height: 0.5625rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; opacity: 0.55; flex: none; }
-  .mark-off { width: 0.5625rem; height: 0.5625rem; border-radius: 50%; background: currentColor; opacity: 0.22; flex: none; }
-
-  /* Press feedback, used on ordinary buttons only. */
-  .press { transition: transform 160ms var(--ease-out), background-color 180ms, color 180ms, border-color 180ms, box-shadow 180ms; }
-  .press:active:not(:disabled) { transform: scale(0.97); transition-duration: 70ms; }
-
-  /* Text link with a drawn underline. */
-  .link { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 0.26em; transition: text-decoration-color 180ms; }
-  @media (hover: hover) and (pointer: fine) { .link:hover { text-decoration-color: currentColor; } }
-
-  .field {
-    width: 100%;
-    min-height: 3rem;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--color-field);
-    background: var(--color-paper);
-    padding: 0.625rem 0.875rem;
-    font-size: 1rem;
-    color: var(--color-ink);
-    transition: border-color 160ms; /* the focus ring appears instantly */
-  }
-  .field::placeholder { color: var(--color-muted); }
-  @media (hover: hover) and (pointer: fine) { .field:hover { border-color: var(--color-ink-2); } }
-  .field:focus-visible { outline: none; border-color: var(--color-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ink) 14%, transparent); }
-  .field[aria-invalid="true"] { border-color: var(--color-danger); }
-  select.field {
-    appearance: none;
-    padding-right: 2.25rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%235d6065' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 0.75rem center;
-    background-size: 0.75rem;
-  }
+  .phrase { text-decoration: underline; text-decoration-color: var(--color-brand); text-decoration-thickness: 2px; text-underline-offset: 0.22em; }
+  .phrase-flag { background: var(--color-check); text-decoration-color: var(--color-check-edge); text-decoration-style: wavy; text-decoration-thickness: 1.5px; padding: 0.05em 0.15em; border-radius: 2px; }
+  .flag { background: var(--color-check); border-left: 4px solid var(--color-check-edge); }
+  .choice { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.7rem 0.8rem; min-height: 3rem; background: #fff; border: 1.5px solid var(--color-rule-strong); border-radius: 6px; cursor: pointer; }
+  .choice:has(input:checked) { border-color: var(--color-brand); box-shadow: inset 0 0 0 1.5px var(--color-brand); }
+  .choice:has(input:disabled) { cursor: default; background: #f4f3ee; }
+  .choice input { width: 1.2rem; height: 1.2rem; margin-top: 0.2rem; accent-color: var(--color-brand); flex: none; }
+  .line-in { animation: line-in 220ms ease-out both; }
+  @keyframes line-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .draw { stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw 240ms 60ms ease-out forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { .draw { stroke-dashoffset: 0; animation: none; } .line-in { animation: none; } }
 }
-
-/* Reveal: content is visible by default; only scripted pages hide it until in view. */
-
-/* Running-work indicator only (a Scout run in progress): a compositor-only halo, never on idle UI. */
-@keyframes bd-lamp { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(2.2); opacity: 0; } }
-.mark-lamp.is-live { position: relative; }
-.mark-lamp.is-live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--color-lamp); animation: bd-lamp 1.4s var(--ease-out) infinite; }
-
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-}
-
-/* ---------- Chrome material (apple-design §12) ----------
-   The bar is a translucent layer content scrolls under. Instead of a hard divider, a short fade
-   appears only once content actually passes beneath it. */
-.site-bar::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 100%;
-  height: 14px;
-  pointer-events: none;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-carbon) 7%, transparent), transparent);
-  opacity: 0;
-  transition: opacity 200ms var(--ease-out);
-}
-.site-bar[data-scrolled]::after { opacity: 1; }
-@media (prefers-reduced-transparency: reduce) {
-  .site-bar[data-scrolled] { background: var(--color-stone) !important; backdrop-filter: none !important; }
-}
-@media (prefers-contrast: more) {
-  .site-bar[data-scrolled] { background: var(--color-stone) !important; backdrop-filter: none !important; box-shadow: 0 1px 0 var(--color-carbon); }
-  .site-bar::after { display: none; }
-  :root { --color-muted: var(--color-carbon-2); --color-rule: var(--color-hair-strong); }
-}
-
-/* ---------- Touch baseline (mobile-native) ---------- */
-html { -webkit-tap-highlight-color: transparent; }
-a, button, [role="button"], label, summary { touch-action: manipulation; }
-button, [role="button"], summary { -webkit-user-select: none; user-select: none; }
-/* iOS zooms into any field under 16px; on touch screens every field is at least 16px. */
-@media (pointer: coarse) { input, select, textarea { font-size: max(16px, 1em) !important; } }
-
-/* ---------- Range control (pricing estimator) ----------
-   Track fills to the value; a hairline tick marks what's included. The thumb tracks the pointer 1:1. */
-.bd-range { appearance: none; width: 100%; height: 32px; background: transparent; touch-action: pan-y; }
-.bd-range::-webkit-slider-runnable-track {
-  height: 4px; border-radius: 2px;
-  background:
-    linear-gradient(to right, transparent calc(var(--mark) - 1px), var(--color-ink-2) calc(var(--mark) - 1px), var(--color-ink-2) calc(var(--mark) + 1px), transparent calc(var(--mark) + 1px)),
-    linear-gradient(to right, var(--color-ink) var(--fill), var(--color-stone-3) var(--fill));
-}
-.bd-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--color-stone-3); }
-.bd-range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--color-ink); }
-.bd-range::-webkit-slider-thumb {
-  appearance: none; margin-top: -10px; width: 24px; height: 24px; border-radius: 50%;
-  background: var(--color-paper); box-shadow: 0 0 0 1px rgb(21 23 25 / 0.18), 0 2px 6px -1px rgb(21 23 25 / 0.3);
-  transition: transform 120ms var(--ease-out);
-}
-.bd-range::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--color-paper); box-shadow: 0 0 0 1px rgb(21 23 25 / 0.18), 0 2px 6px -1px rgb(21 23 25 / 0.3); }
-.bd-range:active::-webkit-slider-thumb { transform: scale(1.08); }
-.bd-range:focus-visible { outline: none; }
-.bd-range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-ink); outline-offset: 3px; }
-.bd-range:focus-visible::-moz-range-thumb { outline: 2px solid var(--color-ink); outline-offset: 3px; }

@@ -1,47 +1,38 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "BetterDesk: find better accounts, be easier to find, book more walkthroughs. For commercial cleaning companies.";
+export const alt = "A made-up order email turned into a checked order, with one line flagged for a person.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const ROWS: [string, string, boolean][] = [
-  ["Your website", "3 fixes found", false],
-  ["Alder & Finch Architects", "Reply now", true],
-  ["Juniper Lane Law", "Draft ready", false],
-  ["Harborline Dental", "Walkthrough Tue 8:00", false],
-];
+const row = (code: string, name: string, total: string) => (
+  <div style={{ display: "flex", justifyContent: "space-between", borderTop: "2px solid #d8d5ca", padding: "14px 0", fontSize: 28 }}>
+    <div style={{ display: "flex" }}>{code} {name}</div>
+    <div style={{ display: "flex" }}>{total}</div>
+  </div>
+);
 
-// Rendered with next/og's bundled default font: the ITF font files used before cannot be redistributed.
-export default function OG() {
+export default function Image() {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: "#ecebe6", color: "#151719", padding: 64, gap: 48 }}>
-        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 560 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 32, fontWeight: 500, letterSpacing: -0.5 }}>
-            <svg aria-hidden="true" width="38" height="38" viewBox="0 0 32 32" fill="#151719"><rect x="5" y="3" width="4.8" height="26" rx="1.4" /><path d="M12.2 3h3.3a13 13 0 0 1 0 26h-3.3z" /></svg>
-            BetterDesk
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", fontSize: 64, lineHeight: 1.02, letterSpacing: -1.4, fontWeight: 500 }}>
-            <span>Find better accounts.</span>
-            <span>Be easier to find.</span>
-            <span>Book more walkthroughs.</span>
-          </div>
-          <div style={{ display: "flex", fontSize: 24, color: "#3a3d41", fontWeight: 400 }}>For commercial cleaning companies.</div>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: "#f8f7f2", color: "#19231e", padding: 56, gap: 48 }}>
+        <div style={{ display: "flex", flexDirection: "column", width: 520, justifyContent: "space-between" }}>
+          <div style={{ display: "flex", fontSize: 34, fontWeight: 700 }}>BetterDesk</div>
+          <div style={{ display: "flex", fontSize: 72, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>Stop retyping emailed orders.</div>
+          <div style={{ display: "flex", fontSize: 26, color: "#4a564f" }}>A new service for small wholesalers.</div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, background: "#1d1f22", borderRadius: 16, padding: "28px 30px", color: "#eeede8" }}>
-          <div style={{ display: "flex", fontSize: 17, color: "#a3a5a9", paddingBottom: 14, borderBottom: "1px solid #36393e" }}>Sample workspace · fictional company</div>
-          {ROWS.map(([name, state, lit]) => (
-            <div key={name} style={{ display: "flex", alignItems: "center", gap: 16, padding: "22px 0", borderBottom: "1px solid #36393e", fontSize: 24 }}>
-              <div style={{ display: "flex", width: 12, height: 12, borderRadius: 6, background: lit ? "#ffb547" : "#4a4d52" }} />
-              <div style={{ display: "flex", flex: 1, fontWeight: 600 }}>{name}</div>
-              <div style={{ display: "flex", fontSize: 19, color: lit ? "#ffb547" : "#a3a5a9" }}>{state}</div>
-            </div>
-          ))}
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, background: "#fff", border: "2px solid #d8d5ca", borderRadius: 12, padding: 32 }}>
+          <div style={{ display: "flex", fontSize: 22, color: "#4a564f" }}>Demo with made-up orders.</div>
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 18 }}>
+            {row("LAV-01", "English Lavender", "$78.00")}
+            {row("BOX-05", "Green Boxwood", "$108.00")}
+            {row("FES-01", "Blue Fescue", "$115.00")}
+          </div>
+          <div style={{ display: "flex", marginTop: 12, background: "#fff3d1", borderLeft: "8px solid #a66300", padding: "18px 20px", fontSize: 28, color: "#6b3f00", fontWeight: 700 }}>
+            Flag: two sizes could match
+          </div>
         </div>
       </div>
     ),
-    {
-      ...size,
-    },
+    size,
   );
 }

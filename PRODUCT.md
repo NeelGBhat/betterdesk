@@ -1,27 +1,24 @@
-# Product
+# BetterDesk: product truth
 
-Rewritten 2026-11-07 for the signature rebuild (branch `feat/betterdesk-signature-presence-rebuild`). Sources: `BETTERDESK_MASTER_CLAUDE_REINVENTION_PROMPT.md`, the V4 code and `docs/v4/*`. The previous version of this file described the retired V3 missed-call product and is superseded.
+BetterDesk is a **new, idea-stage service** for small wholesalers. It has no clients, no finished product and no proven integration. Nothing on the site may say or imply otherwise.
 
-## Platform
-web (Next.js marketing site + a browser-only sample workspace at `/app`)
+## The offer
+BetterDesk turns emailed orders (emails, PDFs, spreadsheets) into prepared entries matched to the wholesaler's own item codes. A person on the wholesaler's team checks and approves every order before it is entered into their system.
 
-## Users
-Owners, sales managers and operations managers at owner-led commercial cleaning and facilities-service contractors (roughly 5–50 staff) who want recurring B2B accounts: offices, medical and dental practices, property managers, coworking, light industrial. Other local B2B service firms are secondary and never dilute the homepage.
+- **Who it is for:** wholesalers with 5 to 50 employees that receive 15 or more emailed orders a day. First area: Fremont, Newark, Union City and Hayward, then the wider Bay Area.
+- **Price:** $1,500 setup ($750 for the first two clients), then $400 a month. Half of setup upfront, half at go-live. Month to month with 30 days' notice. Up to 1,000 orders a month included. Setup fee refunded in full if the trial misses the accuracy target agreed in writing.
+- **Below about 10 orders a day** it probably isn't worth it, and the site says so.
 
-## Product purpose
-One workspace for winning cleaning contracts. Three lenses over one record:
-- **Scout** finds and qualifies businesses worth contacting from lists the owner provides, with evidence, dates and confidence, and drafts introductions that a person approves. It never sends.
-- **Presence** audits how findable the company's own website is in Google, Bing and AI search experiences: crawl access, indexability, service and service-area clarity, contact paths, consistent identity, structured data that matches the page. Findings become tasks.
-- **Desk** handles inquiries, conversation context, walkthrough booking, the pipeline, customers and follow-ups.
-A prospect Scout found, an inquiry from the website and a referral all land in the same account record and event timeline, each with its source.
+## What this website is (Phase 1)
+Marketing pages, a demo that runs entirely in the browser on made-up orders, a savings calculator, and an inquiry form. It has no login, takes no real orders, accepts no uploads, makes no AI calls and takes no payment.
 
-## Brand commitments
-- Plain, short, human B2B copy with concrete cleaning-company examples. No "unlock", "supercharge", "seamless", "revolution", "AI-powered" headings.
-- No invented customers, testimonials, logos, metrics, citations, rankings, reviews or bookings. Sample data is fictional (Clearline Commercial Cleaning, Denver; `.example` domains) and labelled.
-- AI search is described as an emerging discovery channel. Never promise placement, rankings or being recommended by any AI.
-- Every feature carries an honest status: LIVE, SANDBOX, DEMO, BLOCKED or PLANNED.
-- Pricing stays labelled "proposed" until the founder approves it. No billing exists.
-- Nothing is sent to real people from the site or the sample workspace.
+## Rules that never bend
+- No invented customers, testimonials, logos, results, certifications, team members or history.
+- Never promise perfect accuracy, fixed savings or a fixed launch time.
+- Sample data is fictional and always labelled "Demo with made-up orders."
+- The demo never preselects a risky choice and never approves anything by itself.
+- Prices and agreed copy live in `lib/pricing.ts`, `lib/demo/fixtures.ts` and the page files; change them only on the founder's instruction.
+- Founder inputs (domain, name, bio, email, phone, legal name, booking link, mailing address) come only from environment values. Missing ones show as `[FILL IN]` in private drafts and block launch (`npm run release-check`).
+- Privacy and terms pages keep their "needs legal review" label until a qualified review is confirmed.
 
-## Evidence on hand
-Working code for Scout qualification, de-duplication, drafting, approval and the workspace event model (unit-tested). A Presence audit engine (this branch). No customers, no case studies, no connected providers.
+The earlier version of this site described a different product for commercial cleaning contractors. It was retired on the `phase1-wholesale-site` branch and remains in git history.
