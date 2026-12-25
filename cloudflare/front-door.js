@@ -20,6 +20,10 @@ const frontDoor = {
     const to = out.headers.get("location");
     if (to?.startsWith(SITE)) out.headers.set("location", to.slice(SITE.length) || "/");
     for (const name of [...out.headers.keys()]) if (name.startsWith("x-vercel-") || name === "x-matched-path") out.headers.delete(name);
+    // The privacy page says visits are not counted. Without this word Cloudflare adds a visit counter and a cookie to every page.
+    if (out.headers.get("content-type")?.startsWith("text/html")) {
+      out.headers.set("cache-control", [out.headers.get("cache-control"), "no-transform"].filter(Boolean).join(", "));
+    }
     return out;
   },
 };
