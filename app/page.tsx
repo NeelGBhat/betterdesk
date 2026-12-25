@@ -38,7 +38,7 @@ export default function Home() {
               BetterDesk reads each order, matches it to your item codes and gets it ready for your system. Your team approves every one.
             </p>
             <div className="mt-5 min-[56rem]:mt-6"><Buttons demoHref="#demo" /></div>
-            <p className="soft mt-3.5">Set up for you. Your customers keep ordering the way they do now.</p>
+            <p className="soft mt-3.5 text-balance">Set up for you. Your customers keep ordering the way they do now.</p>
           </>
         }
       />

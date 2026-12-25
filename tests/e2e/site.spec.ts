@@ -482,6 +482,17 @@ test.describe("which maple: words, check and picture", () => {
     await expect(world(page)).toHaveAttribute("data-world", "cleaning");
   });
 
+  test("the leaf waits for the branch it grows on, and never floats alone", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    let release = () => {};
+    const held = new Promise<void>((r) => { release = r; });
+    await page.route(/\/photos\/maple-\d/, async (r) => { await held; await r.continue(); });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".leaf")).toHaveCSS("opacity", "0");
+    release();
+    await expect(page.locator(".leaf")).toHaveCSS("opacity", "1");
+  });
+
   test("phones never download the desktop pictures", async ({ page }) => {
     const pics: string[] = [];
     page.on("request", (r) => { if (r.resourceType() === "image" && r.url().startsWith("http")) pics.push(r.url().split("/").pop()!); });
