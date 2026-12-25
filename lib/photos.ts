@@ -1,71 +1,71 @@
-// Every photograph on the site, by crop and width. File names carry a content hash, so they can be cached for good.
-// Credits are in lib/credits.ts and on /terms#photos.
+// Every picture on the site, by name and width. File names carry a content hash, so they can be cached for good.
+// The product pictures are our own: modelled and lit in scripts/studio.py, prepared by scripts/shots.py.
 export type Crop = { avif: string; webp: string; src: string; width: number; height: number };
 
 export const PHOTOS = {
-  "box": {
-    avif: "/photos/box-640.3ce4e129.avif 640w, /photos/box-901.03474416.avif 901w",
-    webp: "/photos/box-640.cdd19a25.webp 640w, /photos/box-901.b9c395a0.webp 901w",
-    src: "/photos/box.741ce486.jpg", width: 901, height: 722,
+  "box24": {
+    avif: "/photos/box24-200.8cd48f6b.avif 200w, /photos/box24-380.a1c4b6ab.avif 380w",
+    webp: "/photos/box24-200.9a274a61.webp 200w, /photos/box24-380.970d5c98.webp 380w",
+    src: "/photos/box24-380.970d5c98.webp", width: 380, height: 381,
   },
-  "box-phone": {
-    avif: "/photos/box-phone-420.f16c9ab4.avif 420w, /photos/box-phone-780.411d233d.avif 780w, /photos/box-phone-860.972008cf.avif 860w",
-    webp: "/photos/box-phone-420.50a1a85c.webp 420w, /photos/box-phone-780.50d82b7f.webp 780w, /photos/box-phone-860.809c6047.webp 860w",
-    src: "/photos/box-phone.e6809c93.jpg", width: 860, height: 430,
+  "box6": {
+    avif: "/photos/box6-420.b11d0740.avif 420w, /photos/box6-760.41588548.avif 760w, /photos/box6-1040.859dc883.avif 1040w",
+    webp: "/photos/box6-420.40385d33.webp 420w, /photos/box6-760.22f663cf.webp 760w, /photos/box6-1040.38913acb.webp 1040w",
+    src: "/photos/box6-760.22f663cf.webp", width: 1040, height: 1040,
   },
-  "gloves": {
-    avif: "/photos/gloves-573.e9151d46.avif 573w",
-    webp: "/photos/gloves-573.2ebdfccb.webp 573w",
-    src: "/photos/gloves.ac70f5c1.jpg", width: 573, height: 458,
+  "cartons": {
+    avif: "/photos/cartons-420.064ad602.avif 420w, /photos/cartons-840.4c6985c1.avif 840w, /photos/cartons-888.ffd03054.avif 888w",
+    webp: "/photos/cartons-420.7a634254.webp 420w, /photos/cartons-840.522eaf07.webp 840w, /photos/cartons-888.4bade67f.webp 888w",
+    src: "/photos/cartons-840.522eaf07.webp", width: 888, height: 646,
   },
-  "gloves-phone": {
-    avif: "/photos/gloves-phone-420.d31c0e99.avif 420w, /photos/gloves-phone-573.e130d808.avif 573w",
-    webp: "/photos/gloves-phone-420.12deec94.webp 420w, /photos/gloves-phone-573.09e54a8c.webp 573w",
-    src: "/photos/gloves-phone.9231e6df.jpg", width: 573, height: 281,
+  "fes20": {
+    avif: "/photos/fes20-420.9dbcf0d7.avif 420w, /photos/fes20-760.940c46a5.avif 760w, /photos/fes20-1040.7c3112bc.avif 1040w",
+    webp: "/photos/fes20-420.e571f062.webp 420w, /photos/fes20-760.9824e512.webp 760w, /photos/fes20-1040.32582bc9.webp 1040w",
+    src: "/photos/fes20-760.9824e512.webp", width: 1040, height: 1040,
   },
-  "house": {
-    avif: "/photos/house-480.6b8e83a0.avif 480w, /photos/house-800.20f1c729.avif 800w, /photos/house-901.b134d49a.avif 901w",
-    webp: "/photos/house-480.c6b63a57.webp 480w, /photos/house-800.e3fdb080.webp 800w, /photos/house-901.1ab1c0e8.webp 901w",
-    src: "/photos/house.3cfbdebf.jpg", width: 901, height: 689,
+  "lav12": {
+    avif: "/photos/lav12-420.78276109.avif 420w, /photos/lav12-760.4862502b.avif 760w, /photos/lav12-1040.f21d8cbc.avif 1040w",
+    webp: "/photos/lav12-420.97ee6333.webp 420w, /photos/lav12-760.1a2180ce.webp 760w, /photos/lav12-1040.f5d1dc8d.webp 1040w",
+    src: "/photos/lav12-760.1a2180ce.webp", width: 1040, height: 1040,
   },
-  "maple": {
-    avif: "/photos/maple-640.3907ff90.avif 640w, /photos/maple-852.8c80071d.avif 852w",
-    webp: "/photos/maple-640.701ba10c.webp 640w, /photos/maple-852.ebb1c1b2.webp 852w",
-    src: "/photos/maple.7d0ca5a0.jpg", width: 852, height: 683,
+  "lineup": {
+    avif: "/photos/lineup-780.713a090b.avif 780w, /photos/lineup-1180.a1945ef7.avif 1180w, /photos/lineup-1600.86eb075d.avif 1600w, /photos/lineup-2400.eabc914b.avif 2400w",
+    webp: "/photos/lineup-780.2d5df4d6.webp 780w, /photos/lineup-1180.f98d472e.webp 1180w, /photos/lineup-1600.0b409c83.webp 1600w, /photos/lineup-2400.77b69f62.webp 2400w",
+    src: "/photos/lineup-1600.0b409c83.webp", width: 2400, height: 1263,
   },
-  "maple-leaf": {
-    avif: "/photos/maple-leaf-172.aee1300c.avif 172w, /photos/maple-leaf-344.df1660e7.avif 344w",
-    webp: "/photos/maple-leaf-172.9c59b569.webp 172w, /photos/maple-leaf-344.952ced28.webp 344w",
-    src: "/photos/maple-leaf-172.9c59b569.webp", width: 172, height: 145,
-  },
-  "maple-phone": {
-    avif: "/photos/maple-phone-420.3c33e3ce.avif 420w, /photos/maple-phone-819.ef42dd78.avif 819w",
-    webp: "/photos/maple-phone-420.7987e2cd.webp 420w, /photos/maple-phone-819.b45ac297.webp 819w",
-    src: "/photos/maple-phone.b17104ca.jpg", width: 819, height: 410,
+  "maples": {
+    avif: "/photos/maples-420.6d9560d3.avif 420w, /photos/maples-760.b1ca7590.avif 760w, /photos/maples-1200.85616b99.avif 1200w",
+    webp: "/photos/maples-420.fdb89f0a.webp 420w, /photos/maples-760.e8773a70.webp 760w, /photos/maples-1200.a2334f1e.webp 1200w",
+    src: "/photos/maples-760.e8773a70.webp", width: 1200, height: 1200,
   },
   "neel-bhat": {
     avif: "/photos/neel-bhat-186.e945af10.avif 186w, /photos/neel-bhat-368.80677f24.avif 368w",
     webp: "/photos/neel-bhat-186.22b9a8e2.webp 186w, /photos/neel-bhat-368.85c73943.webp 368w",
     src: "/photos/neel-bhat.d9b7ff1e.jpg", width: 368, height: 460,
   },
-  "rows": {
-    avif: "/photos/rows-900.a5c21af1.avif 900w, /photos/rows-1024.d7ed06b5.avif 1024w",
-    webp: "/photos/rows-900.e8aef01d.webp 900w, /photos/rows-1024.a21de205.webp 1024w",
-    src: "/photos/rows.9f8d55a9.jpg", width: 1024, height: 509,
+  "phone": {
+    avif: "/photos/phone-420.c79fc01d.avif 420w, /photos/phone-780.64b14537.avif 780w, /photos/phone-1040.322f77db.avif 1040w",
+    webp: "/photos/phone-420.62c326bd.webp 420w, /photos/phone-780.a3dc4d64.webp 780w, /photos/phone-1040.702b4ecb.webp 1040w",
+    src: "/photos/phone-780.a3dc4d64.webp", width: 1040, height: 1095,
   },
-  "rows-phone": {
-    avif: "/photos/rows-phone-420.d7bb08f8.avif 420w, /photos/rows-phone-656.9bddc6fb.avif 656w",
-    webp: "/photos/rows-phone-420.e38d6b42.webp 420w, /photos/rows-phone-656.e23a61bb.webp 656w",
-    src: "/photos/rows-phone.c6abee31.jpg", width: 656, height: 529,
+  "pot15": {
+    avif: "/photos/pot15-200.a85f69e4.avif 200w, /photos/pot15-314.0de6d67f.avif 314w",
+    webp: "/photos/pot15-200.95e991a8.webp 200w, /photos/pot15-314.25cf9054.webp 314w",
+    src: "/photos/pot15-314.25cf9054.webp", width: 314, height: 314,
   },
-  "stock": {
-    avif: "/photos/stock-480.de1e1394.avif 480w, /photos/stock-717.f50cec87.avif 717w",
-    webp: "/photos/stock-480.017380cf.webp 480w, /photos/stock-717.fbb7da39.webp 717w",
-    src: "/photos/stock.2d88f1a3.jpg", width: 717, height: 501,
+  "purple": {
+    avif: "/photos/purple-760.d8f5e2d9.avif 760w, /photos/purple-1280.80438850.avif 1280w, /photos/purple-2200.d7d5b0b1.avif 2200w",
+    webp: "/photos/purple-760.d37cb121.webp 760w, /photos/purple-1280.9746a381.webp 1280w, /photos/purple-2200.6d266ced.webp 2200w",
+    src: "/photos/purple-1280.9746a381.webp", width: 2200, height: 1210,
   },
-  "stock-phone": {
-    avif: "/photos/stock-phone-420.7aa92659.avif 420w, /photos/stock-phone-584.eac4fd32.avif 584w",
-    webp: "/photos/stock-phone-420.498480a6.webp 420w, /photos/stock-phone-584.b8f1d186.webp 584w",
-    src: "/photos/stock-phone.1b6c539f.jpg", width: 584, height: 415,
+  "range": {
+    avif: "/photos/range-760.36194323.avif 760w, /photos/range-1280.be4b874e.avif 1280w, /photos/range-2200.4dbaba48.avif 2200w",
+    webp: "/photos/range-760.42f51d68.webp 760w, /photos/range-1280.fee8cf89.webp 1280w, /photos/range-2200.d2aab0d2.webp 2200w",
+    src: "/photos/range-1280.fee8cf89.webp", width: 2200, height: 1106,
+  },
+  "solo": {
+    avif: "/photos/solo-760.0900f313.avif 760w, /photos/solo-1280.41f1425e.avif 1280w, /photos/solo-2200.feaf9c33.avif 2200w",
+    webp: "/photos/solo-760.6534ed10.webp 760w, /photos/solo-1280.ffac97fd.webp 1280w, /photos/solo-2200.44096629.webp 2200w",
+    src: "/photos/solo-1280.ffac97fd.webp", width: 2200, height: 1045,
   },
 } satisfies Record<string, Crop>;

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { OrderDemo } from "@/components/OrderDemo";
-import { Picture } from "@/components/Picture";
-import { Closing } from "@/components/ui";
+import { WideShot } from "@/components/Picture";
+import { Buttons, Closing, More, Tile } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "For wholesale nurseries",
@@ -20,26 +19,34 @@ const POINTS = [
 export default function Page() {
   return (
     <>
-      <div className="frame pb-10 md:pb-16">
-        <div className="bench">
-          <div className="bench-photo"><Picture crop="stock" phone="stock-phone" sizes="(min-width: 75rem) 40rem, (min-width: 56rem) 52vw, 100vw" alt="Rows of leafy young plants, each in its own container, across an outdoor growing area." first /></div>
-          <div>
-            <h1 className="h1">Plant orders in. No retyping.</h1>
-            <p className="lede mt-5">For wholesale nurseries whose customers order by email. The demo below uses made-up nursery data.</p>
-          </div>
+      <Tile className="page-hero !pb-0">
+        <div className="frame center">
+          <h1 className="h1">Plant orders. <span className="quiet">No retyping.</span></h1>
+          <p className="lead mx-auto mt-5 max-w-[40rem]">For wholesale nurseries whose customers order by email.</p>
+          <div className="mt-7"><Buttons demoHref="#try" /></div>
         </div>
-        <dl className="border-t border-rule">{POINTS.map((p) => <div key={p.t} className="fact"><dt>{p.t}</dt><dd>{p.d}</dd></div>)}</dl>
-      </div>
-      <section className="section band">
+        <WideShot crop="range" alt="Lavender, a round boxwood and a small red maple in black pots, next to a large red maple in a wooden box." zoom={1.2} at={0.525} first className="mt-6" />
+      </Tile>
+      <Tile>
         <div className="frame">
-          <h2 className="h2">“One of the big Japanese maples”</h2>
-          <p className="lede mb-9 mt-5 max-w-[42rem]">
-            Two sizes on the sample list could be “big”: a 15 gallon at $95.00 and a 24 inch box at $240.00. BetterDesk does not pick one. It shows both and waits for a person.
-          </p>
-          <OrderDemo headingLevel={3} />
-          <p className="mt-6"><Link className="link inline-flex min-h-11 items-center" href="/how-it-works">How it works, step by step</Link></p>
+          <h2 className="h2 head-copy" data-reveal="rise">Built for how nurseries order. <span className="quiet">Names, sizes, swaps and all.</span></h2>
+          <ul className="mt-10 grid gap-5 md:mt-14 md:grid-cols-2" data-reveal="group">
+            {POINTS.map((p) => <li key={p.t} className="card p-8 sm:p-10"><h3 className="h3">{p.t}</h3><p className="soft mt-3">{p.d}</p></li>)}
+          </ul>
         </div>
-      </section>
+      </Tile>
+      <Tile tone="grey" id="try" className="scroll-mt-[-4rem]">
+        <div className="frame">
+          <div className="center" data-reveal="rise">
+            <h2 className="h2">“One of the big Japanese maples”</h2>
+            <p className="lead mx-auto mt-5 max-w-[44rem]">
+              Two sizes on the sample list could be “big”: a 15 gallon at $95.00 and a 24-inch box at $240.00. BetterDesk does not pick one. It shows both and waits for a person.
+            </p>
+          </div>
+          <div className="mt-10 md:mt-14"><OrderDemo headingLevel={3} /></div>
+          <p className="mt-6 text-center"><More href="/how-it-works">How it works, step by step</More></p>
+        </div>
+      </Tile>
       <Closing />
     </>
   );

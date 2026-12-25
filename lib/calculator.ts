@@ -20,11 +20,11 @@ export function parseField(key: CalcKey, raw: string): { ok: true; value: number
   const t = raw.trim();
   if (t === "") return { ok: false, error: "Enter a number." };
   if (!/^\d+(\.\d+)?$/.test(t)) {
-    return { ok: false, error: /^-/.test(t) ? "Use zero or more." : "Use numbers only, like 15 or 7.5." };
+    return { ok: false, error: /^-/.test(t) ? "Use zero or more." : "Use numbers only." };
   }
   const value = Number(t);
   if (!Number.isFinite(value)) return { ok: false, error: "That number is too large." };
-  if (key === "share" && value > 100) return { ok: false, error: "Enter a percentage from 0 to 100." };
+  if (key === "share" && value > 100) return { ok: false, error: "Enter 0 to 100." };
   if (value > LIMITS[key]) return { ok: false, error: `Use ${LIMITS[key].toLocaleString("en-US")} or less.` };
   return { ok: true, value };
 }
@@ -34,6 +34,8 @@ export type CalcResult = {
   currentCost: number;
   saved: number;
   afterFee: number;
+  /** Whole months until the time value left after the fee has covered the full setup price. Null when it never would. */
+  monthsToCover: number | null;
   ordersPerDay: number;
   ordersPerMonth: number;
   overIncludedVolume: boolean;
@@ -57,12 +59,14 @@ export function calculate(inputs: CalcInputs): CalcOutcome {
   const saved = currentCost * (v.share / 100);
   const afterFee = saved - PRICING.monthlyCents / 100;
   const ordersPerMonth = v.orders * v.days;
+  // Judged in whole cents, so a hair of rounding error above zero never counts as money left over.
+  const leftCents = Math.round(afterFee * 100);
   if (![hours, currentCost, saved, afterFee].every(Number.isFinite)) {
     return { ok: false, errors: { orders: "These numbers are too large to estimate." } };
   }
   return {
     ok: true,
-    result: { hours, currentCost, saved, afterFee, ordersPerDay: v.orders, ordersPerMonth, overIncludedVolume: ordersPerMonth > PRICING.includedOrdersPerMonth },
+    result: { hours, currentCost, saved, afterFee, monthsToCover: leftCents > 0 ? Math.ceil(PRICING.setupCents / leftCents) : null, ordersPerDay: v.orders, ordersPerMonth, overIncludedVolume: ordersPerMonth > PRICING.includedOrdersPerMonth },
   };
 }
 

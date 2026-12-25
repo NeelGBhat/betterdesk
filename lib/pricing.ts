@@ -19,16 +19,16 @@ export function usd(cents: number, opts: { whole?: boolean } = {}): string {
 
 export const PRICE_ROWS = [
   { item: "Setup for the first two clients", price: usd(PRICING.introSetupCents, { whole: true }) },
-  { item: "Setup after that", price: usd(PRICING.setupCents, { whole: true }) },
+  { item: "Setup, all other clients", price: usd(PRICING.setupCents, { whole: true }) },
   { item: "Monthly service", price: usd(PRICING.monthlyCents, { whole: true }) },
 ] as const;
 
 export const INCLUDED = [
-  "Setup for their five most common order formats.",
-  "An item list that connects customer wording to item codes.",
-  "An approval screen where staff check every order.",
-  "Entry into their system by an agreed method.",
-  "Staff training.",
+  "Setup for your five most common order formats.",
+  "An item list that connects your customers’ wording to your item codes.",
+  "An approval screen where your team checks every order.",
+  "Entry into your system by a method we agree on.",
+  "Training for your team.",
   "Monitoring, fixes, new formats and item updates each month.",
   "A monthly report of time saved and corrections made.",
 ] as const;
@@ -36,16 +36,38 @@ export const INCLUDED = [
 export const TERMS = [
   "Half of setup is paid upfront and half at go-live.",
   "The monthly fee starts the month after go-live.",
-  "Month to month, with 30 days' notice.",
-  "Before work starts, both sides agree in writing on an accuracy target. If the trial misses it, the setup fee is refunded in full.",
-  "Included volume is up to 1,000 orders a month. Above that, agree a new price.",
+  "Month to month, with 30 days’ notice.",
+  "Before work starts, both sides agree in writing on an accuracy target. If the trial misses it, you get back everything you paid for setup.",
+  "Up to 1,000 orders a month are included. Above that, we agree on a new price.",
   "Custom reports or extra systems are quoted separately.",
 ] as const;
 
+/** The four steps to a working setup. No dates: how long it takes depends on the system it goes into. */
+export const START = [
+  { t: "Talk for 15 minutes", d: "Tell us what you sell, how orders arrive and which system you type them into." },
+  { t: "Agree on a target", d: "We put the accuracy target in writing. You share your item list and 20 past orders by a secure route." },
+  { t: "Watch the trial", d: "We set it up and test it on those orders. If it misses the target, you get back everything you paid for setup." },
+  { t: "Go live", d: "Your team gets a short training session. From then on they check and approve instead of typing." },
+] as const;
+
+/** BetterDesk next to the two usual ways. Every line has to be true of any client and any portal. */
+export const COMPARE = {
+  ways: ["Typing them in", "A customer portal", "BetterDesk"],
+  rows: [
+    { t: "How customers order", v: ["By email, as usual", "They sign in to a website", "By email, as usual"] },
+    { t: "Who types it up", v: ["Your team", "Your customer", "BetterDesk"] },
+    { t: "When a line is unclear", v: ["Someone calls, or guesses", "The customer works it out", "It stops and asks your team"] },
+    { t: "What your team does", v: ["Types every line", "Helps customers use it", "Checks and approves"] },
+  ],
+} as const;
+
 export const FAQ = [
-  { q: "Is there a long contract?", a: "No. It is month to month with 30 days' notice." },
-  { q: "What if we get few orders?", a: "Below about 10 a day, it probably isn't worth it, and we'll tell you." },
+  { q: "Do our customers have to change anything?", a: "No. They keep emailing orders to the address they already use, in their own words." },
+  { q: "What if it gets a line wrong?", a: "Nothing is entered until someone on your team approves it. Unclear lines are marked, so your team knows where to look first." },
+  { q: "What if it isn’t accurate enough?", a: "We agree on a target in writing before work starts. If the trial misses it, you get back everything you paid for setup." },
+  { q: "Does it replace our accounting system?", a: "No. It prepares orders for the system you already use. We confirm what your system can accept before promising anything." },
+  { q: "Is there a long contract?", a: "No. It is month to month with 30 days’ notice." },
   { q: "When do we pay?", a: "Half of setup to start, half when it goes live. Monthly fees begin the month after." },
-  { q: "What if it isn't accurate enough?", a: "We agree on a target in writing first. If the trial misses it, you get the setup fee back." },
+  { q: "What if we get few orders?", a: "Below about 10 a day, it probably isn’t worth it, and we’ll tell you." },
   { q: "What costs extra?", a: "Custom reports, extra systems and more than 1,000 orders a month." },
 ] as const;

@@ -55,76 +55,78 @@ export function Calculator() {
   const isDefault = CALC_FIELDS.every((f) => inputs[f.key] === CALC_DEFAULTS[f.key]);
   const r = out.ok ? out.result : null;
   const judged = !r ? "Fix the marked numbers to see a result."
-    : r.afterFee < 0 || r.ordersPerDay < 10 ? "At this volume, BetterDesk probably isn't worth it yet." : "";
+    : r.afterFee < 0 || r.ordersPerDay < 10 ? "At this volume, BetterDesk probably isn’t worth it yet." : "";
   const says = paused ? judged : mark.says;
   /** Marks a result that ended up different once the typing stopped. */
   const moved = (k: keyof CalcResult) => (paused && r && mark.n > 0 && mark.was?.[k] !== r[k] ? mark.n : 0);
 
+  const cover = r?.monthsToCover ?? null;
   return (
-    <section id="calculator" aria-labelledby={`${uid}-t`} className="split scroll-mt-10">
-      <div data-reveal="block">
-        <h2 id={`${uid}-t`} className="h2">What could it save?</h2>
-        <p className="lede mt-5 max-w-[26rem]">These starting numbers are assumptions. Change them to match your order desk.</p>
+    <section id="calculator" aria-labelledby={`${uid}-t`} className="scroll-mt-16">
+      <div className="head-copy" data-reveal="rise">
+        <h2 id={`${uid}-t`} className="h2">What could it save you? <span className="quiet">Use your own numbers.</span></h2>
         <noscript><p className="hint mt-3">Turn on JavaScript to use your own numbers. The results shown are for the starting numbers only.</p></noscript>
-        <p className="mt-8 max-w-[26rem] font-semibold">This is an estimate using your numbers, not a promise.</p>
-        <p className="soft mt-2 max-w-[26rem]">
-          Saved time only becomes saved money if you avoid overtime, delay a hire or use the time for something valuable. Setup is a separate one-time fee.
-        </p>
       </div>
 
-      <div className="paper px-5 pb-6 pt-4 sm:px-9 sm:pb-8 sm:pt-6">
-        <div>
-          {CALC_FIELDS.map((f) => {
-            const err = out.ok || !paused ? undefined : out.errors[f.key];
-            return (
-              <div key={f.key} className="sheet-row">
-                <div>
-                  <label htmlFor={`${uid}-${f.key}`} className="block font-medium">
-                    {f.label} <span className="sr-only">({f.unit})</span>
-                  </label>
-                  {err && <p id={`${uid}-${f.key}-e`} className="err">{err}</p>}
+      <div className="calc mt-10 md:mt-14">
+        <div className="grey">
+          <p className="soft">These starting numbers are assumptions. Change them to match your order desk.</p>
+          <div className="mt-3">
+            {CALC_FIELDS.map((f) => {
+              const err = out.ok || !paused ? undefined : out.errors[f.key];
+              return (
+                <div key={f.key} className="sheet-row">
+                  <div>
+                    <label htmlFor={`${uid}-${f.key}`} className="block">
+                      {f.label} <span className="sr-only">({f.unit})</span>
+                    </label>
+                    {err && <p id={`${uid}-${f.key}-e`} className="err">{err}</p>}
+                  </div>
+                  <div className="sheet-input" data-unit={f.key === "hourly" || f.key === "share" ? f.key : undefined}>
+                    <input
+                      id={`${uid}-${f.key}`}
+                      className="input num"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={inputs[f.key]}
+                      aria-invalid={err ? true : undefined}
+                      aria-describedby={err ? `${uid}-${f.key}-e` : undefined}
+                      onChange={(e) => change(f.key, e.target.value)}
+                      onBlur={rest}
+                    />
+                  </div>
                 </div>
-                <div className="sheet-input" data-unit={f.key === "hourly" || f.key === "share" ? f.key : undefined}>
-                  <input
-                    id={`${uid}-${f.key}`}
-                    className="input num"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    value={inputs[f.key]}
-                    aria-invalid={err ? true : undefined}
-                    aria-describedby={err ? `${uid}-${f.key}-e` : undefined}
-                    onChange={(e) => change(f.key, e.target.value)}
-                    onBlur={rest}
-                  />
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+          <button type="button" className="link mt-2 min-h-11 cursor-pointer aria-disabled:cursor-default aria-disabled:text-soft aria-disabled:no-underline" aria-disabled={isDefault} onClick={() => { if (isDefault) return; setInputs(CALC_DEFAULTS); setEdited(false); setPaused(true); setMark(BEGIN); setSaid("Back to the starting numbers."); }}>
+            Reset to starting numbers
+          </button>
         </div>
 
-        <div className="mt-3 border-t-[1.5px] border-ink pt-3">
-          <div className="flex flex-wrap items-center justify-between gap-x-4">
-            <h3 className="h3">Each month</h3>
-            <button type="button" className="link min-h-11 aria-disabled:cursor-default aria-disabled:text-soft aria-disabled:no-underline" aria-disabled={isDefault} onClick={() => { if (isDefault) return; setInputs(CALC_DEFAULTS); setEdited(false); setPaused(true); setMark(BEGIN); setSaid("Back to the starting numbers."); }}>
-              Reset to starting numbers
-            </button>
-          </div>
+        <div className="dark calc-out flex flex-col">
           <dl data-testid="calc-result">
+            <div className="sheet-net pb-7">
+              <dt className="lead">Each month, after the fee</dt>
+              <dd key={moved("afterFee")} className={`num mt-1 ${moved("afterFee") ? "changed" : ""}`} data-long={r && Math.abs(r.afterFee) >= 1e5 ? "" : undefined} data-testid="calc-after">{r ? (Math.abs(r.afterFee) >= 1e5 ? money(r.afterFee).slice(0, -3) : money(r.afterFee)) : <None />}</dd>
+            </div>
             <Out label="Hours spent typing orders" value={r && hoursText(r.hours)} after=" hours" mark={moved("hours")} />
             <Out label="What that time costs now" value={r && money(r.currentCost)} mark={moved("currentCost")} />
-            <Out label="Time value saved" value={r && money(r.saved)} mark={moved("saved")} />
+            <Out label="Value of the time saved" value={r && money(r.saved)} mark={moved("saved")} />
             <Out label="BetterDesk monthly service" value={`−${usd(PRICING.monthlyCents)}`} />
-            <div className="sheet-net">
-              <dt className="h3">After the fee</dt>
-              <dd key={moved("afterFee")} className={`num ${moved("afterFee") ? "changed" : ""}`} data-testid="calc-after">{r ? money(r.afterFee) : <None />}</dd>
-            </div>
           </dl>
-          {says && <p className="mt-3 font-semibold" data-testid="calc-says">{says}</p>}
+          <p className="border-t border-rule py-4 font-semibold" data-testid="calc-cover">
+            {!r ? "–" : cover && cover > 36 ? `At these numbers, the ${usd(PRICING.setupCents, { whole: true })} setup takes more than three years to cover.` : cover ? `At these numbers, the ${usd(PRICING.setupCents, { whole: true })} setup is covered in about ${cover} ${cover === 1 ? "month" : "months"}.` : "At these numbers, the setup fee is never covered."}
+          </p>
+          {says && <p className="font-semibold text-check-ink" data-testid="calc-says">{says}</p>}
           {r?.overIncludedVolume && (
             <p className="note-flag mt-4" data-testid="calc-over">
               <strong className="font-semibold">That is more than 1,000 orders a month.</strong> The $400 here only illustrates the math. Above 1,000 orders a new price has to be agreed, so this is not a quote.
             </p>
           )}
+          <p className="soft small mt-auto pt-6">
+            This is an estimate using your numbers, not a promise. Saved time only becomes saved money if you avoid overtime, delay a hire or use the time for something valuable.
+          </p>
         </div>
       </div>
       <p className="sr-only" role="status" aria-live="polite">{said}</p>

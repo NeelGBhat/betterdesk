@@ -12,7 +12,7 @@ describe("nursery order", () => {
     expect(canApprove(s)).toBe(false);
     expect(reduce(s, { type: "approve" }).approved).toBe(false);
   });
-  it("totals $396.00 with the 15 gal and $541.00 with the 24 in box", () => {
+  it("totals $396.00 with the 15 gal and $541.00 with the 24-inch box", () => {
     expect(total(run(fresh(), { type: "maple", choice: "MAP-15" }))).toEqual({ cents: 39600, partial: false });
     expect(total(run(fresh(), { type: "maple", choice: "MAP-24" }))).toEqual({ cents: 54100, partial: false });
   });

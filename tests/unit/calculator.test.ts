@@ -14,12 +14,14 @@ describe("calculator", () => {
     expect(money(r.currentCost)).toBe("$1,417.50");
     expect(money(r.saved)).toBe("$850.50");
     expect(money(r.afterFee)).toBe("$450.50");
+    expect(r.monthsToCover).toBe(4); // 1,500 / 450.50 = 3.3, so the fourth month finishes it.
     expect(r.overIncludedVolume).toBe(false);
   });
   it("shows honest negatives at zero orders and zero percent", () => {
     for (const r of [ok({ orders: "0" }), ok({ share: "0" })]) {
       expect(money(r.saved)).toBe("$0.00");
       expect(money(r.afterFee)).toBe("−$400.00");
+      expect(r.monthsToCover).toBeNull();
     }
   });
   it("handles 100 percent, decimals and exact break-even", () => {
@@ -29,6 +31,7 @@ describe("calculator", () => {
     const even = ok({ orders: "20", minutes: "10", days: "20", hourly: "10", share: "60" });
     expect(money(even.saved)).toBe("$400.00");
     expect(money(even.afterFee)).toBe("$0.00");
+    expect(even.monthsToCover).toBeNull();
   });
   it("flags more than 1,000 orders a month, but not exactly 1,000", () => {
     expect(ok({ orders: "50", days: "20" }).overIncludedVolume).toBe(false);

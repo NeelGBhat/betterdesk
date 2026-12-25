@@ -3,29 +3,22 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
 /** The longest a block may wait once it is on screen. After this it plays by itself, so nothing can be left unseen. */
 const HOLD = 400;
 
-type Kind = "mask" | "row" | "step" | "block" | "lift" | "settle";
+type Kind = "rise" | "group";
 type Move = [el: Element, frames: Keyframe[], duration: number, delay?: number];
 
 const rise = (y: number): Keyframe[] => [{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: "none" }];
 
+/** "rise": one block. "group": its children, a beat apart, and never more than a third of a second in all. */
 function movesFor(el: HTMLElement): Move[] {
-  switch (el.dataset.reveal as Kind) {
-    // The mask ends well outside the letters, so no descender or focus ring is ever cut.
-    case "mask": return [[el, [{ opacity: 0, transform: "translateY(8px)", clipPath: "inset(-4px -12px 70% -12px)" }, { opacity: 1, transform: "none", clipPath: "inset(-12px -12px -16px -12px)" }], 360]];
-    case "row": return [[el, rise(8), 320]];
-    case "step": return [
-      [el, rise(8), 320],
-      // The amber rule under Dana's words is drawn, then runs on under what was noticed about them.
-      ...[...el.querySelectorAll(".runs-on")].map((r, i): Move => [r, [{ backgroundSize: "0% 2px" }, { backgroundSize: "100% 2px" }], 240, 160 + i * 240]),
-    ];
-    case "block": return [[el, rise(8), 360]];
-    case "lift": return [[el, rise(10), 460]];
-    case "settle": return [...el.children].map((c) => [c, [{ transform: `translateY(${(c as HTMLElement).dataset.layer === "far" ? 4 : 8}px)` }, { transform: "none" }], 560]);
+  if ((el.dataset.reveal as Kind) === "group") {
+    const kids = [...el.children], beat = Math.min(70, 330 / Math.max(1, kids.length));
+    return kids.map((c, i) => [c, rise(28), 700, i * beat]);
   }
+  return [[el, rise(24), 800]];
 }
 
 /**

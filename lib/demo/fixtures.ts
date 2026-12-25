@@ -17,11 +17,11 @@ export const SAMPLES = {
     ] as FixedLine[],
     maple: {
       phrase: "the big Japanese maples",
-      flag: "Flag: two sizes could match",
+      flag: "Two sizes could match",
       qty: 1,
       options: [
         { code: "MAP-15", name: "Japanese Maple, 15 gal", unitCents: 9500 },
-        { code: "MAP-24", name: "Japanese Maple, 24 in box", unitCents: 24000 },
+        { code: "MAP-24", name: "Japanese Maple, 24-inch box", unitCents: 24000 },
       ],
     },
   },
@@ -34,7 +34,7 @@ export const SAMPLES = {
       phrase: "300 of the 12x12x12 boxes",
       code: "BX-121212",
       name: "sold in bundles of 25",
-      flag: "Flag: confirm 12 bundles",
+      flag: "Please confirm 12 bundles",
       requested: 300,
       perBundle: 25,
       qty: 12,
@@ -53,14 +53,14 @@ export const SAMPLES = {
     ] as FixedLine[],
     purple: {
       phrase: "the purple stuff",
-      flag: "Flag: no confident match",
+      flag: "No clear match on your list",
       option: { code: "CLN-DEG-1", name: "Purple Degreaser, 1 gal", unitCents: 1400 },
     },
     duplicate: {
       phrase: "7731",
       flag: "PO 7731 was already used yesterday. Is this a duplicate?",
       newOrder: "New order",
-      stop: "Stop, it's a duplicate.",
+      stop: "Stop, it’s a duplicate.",
     },
   },
 } as const;
@@ -69,5 +69,5 @@ export const SAMPLE_ORDER: SampleId[] = ["nursery", "packaging", "cleaning"];
 export const DEMO_LABEL_TEXT = "Demo with made-up orders.";
 export const APPROVED_TEXT = "Approved. In a real setup, this would now go into your system.";
 
-/** The same name with its size kept on one line, so "24 in box" never breaks in the middle. */
-export const whole = (name: string) => name.replace(/\d+ (gal|in box)$/, (size) => size.replaceAll(" ", "\u00a0"));
+/** The same words with each size kept on one line, so "15 gal" never breaks in the middle. */
+export const whole = (name: string) => name.replace(/\d+(-inch box| gal)\b/g, (size) => size.replaceAll(" ", "\u00a0").replace("-", "\u2011"));

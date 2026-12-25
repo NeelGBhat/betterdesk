@@ -3,9 +3,9 @@ import { z } from "zod";
 export const ORDER_VOLUMES = ["under 10", "10 to 14", "15 to 39", "40 or more"] as const;
 export const SYSTEMS = ["QuickBooks Online", "QuickBooks Desktop", "NetSuite", "Spreadsheet", "Other", "Not sure"] as const;
 
-export const SUCCESS_MESSAGE = "Thanks. We'll reply within one business day.";
-export const FAILURE_MESSAGE = "That didn't send. Your answers are still here. Please try again or email us.";
-export const HELPER_TEXT = "Please don't include customer orders or private information.";
+export const SUCCESS_MESSAGE = "Thanks. We’ll reply within one business day.";
+export const FAILURE_MESSAGE = "That didn’t send. Your answers are still here. Please try again or email us.";
+export const HELPER_TEXT = "Please don’t include customer orders or private information.";
 
 const noControl = (s: string) => !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(s);
 const line = (max: number, required: string) =>

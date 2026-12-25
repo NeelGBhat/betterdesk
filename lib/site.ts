@@ -25,7 +25,8 @@ export const telHref = (phone: string) => {
 /** Previews and local builds are never indexed. */
 export const INDEXABLE = process.env.VERCEL_ENV === "production" && SITE_URL !== null;
 
-export const BOOK_LABEL = "Book a 15-minute call";
+/** Says what really happens. A booking page exists only once its link does; until then this leads to a phone number. */
+export const BOOK_LABEL = BOOKING_URL ? "Book a 15-minute call" : "Talk to us";
 export const DEMO_LABEL = "Try the demo";
 
 export const PUBLIC_ROUTES = [

@@ -1,42 +1,46 @@
-import type { Ref } from "react";
 import { PHOTOS } from "@/lib/photos";
 
 export type CropName = keyof typeof PHOTOS;
-export const PHONE = "(max-width: 55.99rem)";
-const NOTHING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
+/** A full-width picture that comes closer on phones: zoom is how much, at is the point that stays in the middle (0 to 1). */
+export function WideShot({ crop, alt, zoom = 1, at = 0.5, lights = false, first = false, className = "" }: { crop: CropName; alt: string; zoom?: number; at?: number; lights?: boolean; first?: boolean; className?: string }) {
+  return (
+    <div className={`wide-shot ${lights ? "lights" : ""} ${className}`} style={{ "--zoom": zoom, "--at": at } as React.CSSProperties}>
+      <Picture crop={crop} sizes={`(min-width: 100rem) 100rem, (min-width: 48rem) 100vw, ${Math.round(zoom * 100)}vw`} alt={alt} first={first} />
+    </div>
+  );
+}
 
 type Props = {
   crop: CropName;
-  /** A tighter crop for narrow screens, or "none" to download nothing there. */
-  phone?: CropName | "none";
-  /** With "none": the widths that download nothing. Phones and small tablets unless told otherwise. */
-  unless?: string;
+  /** A tighter composition for narrow screens. */
+  phone?: CropName;
   sizes: string;
   alt: string;
   first?: boolean;
-  imgRef?: Ref<HTMLImageElement>;
-  eager?: boolean;
+  className?: string;
 };
 
-/** One photograph with its own phone crop. The browser fetches a single file. */
-export function Picture({ crop, phone, unless = PHONE, sizes, alt, first = false, eager = false, imgRef }: Props) {
+/** One picture, with its own phone composition when it has one. The browser fetches a single file. */
+export function Picture({ crop, phone, sizes, alt, first = false, className }: Props) {
   const wide = PHOTOS[crop];
-  const small = phone && phone !== "none" ? PHOTOS[phone] : null;
+  const small = phone ? PHOTOS[phone] : null;
+  const PHONE = "(max-width: 47.99rem)";
   return (
     <picture>
-      {phone === "none" && <source media={unless} srcSet={NOTHING} />}
       {small && <source media={PHONE} type="image/avif" srcSet={small.avif} sizes="100vw" width={small.width} height={small.height} />}
       {small && <source media={PHONE} type="image/webp" srcSet={small.webp} sizes="100vw" width={small.width} height={small.height} />}
       <source type="image/avif" srcSet={wide.avif} sizes={sizes} />
-      <source type="image/webp" srcSet={wide.webp} sizes={sizes} />
       <img
-        ref={imgRef}
         src={wide.src}
+        srcSet={wide.webp}
+        sizes={sizes}
         width={wide.width}
         height={wide.height}
         alt={alt}
+        className={className}
         decoding="async"
-        loading={first || eager ? "eager" : "lazy"}
+        loading={first ? "eager" : "lazy"}
         fetchPriority={first ? "high" : undefined}
       />
     </picture>

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Nursery } from "./Nursery";
 import { CONTACT_EMAIL, CONTACT_PHONE, LEGAL_NAME, SITE_NAME, telHref } from "@/lib/site";
 
 const GROUPS = [
@@ -17,24 +16,16 @@ const GROUPS = [
   { name: "Details", links: [
     { href: "/privacy", label: "Privacy" },
     { href: "/terms", label: "Terms" },
-    { href: "/terms#photos", label: "Photo credits" },
   ] },
 ];
 
 export function Footer() {
   return (
-    <footer className="night site-footer">
-      <div className="frame foot">
-        <div>
-          <p className="wordmark" translate="no">{SITE_NAME}</p>
-          <p className="soft mt-1 max-w-[25rem]">A new service for small wholesalers. The demo on this site uses made-up orders.</p>
-          {(CONTACT_EMAIL || CONTACT_PHONE) && (
-            <p className="mt-3 grid justify-items-start">
-              {CONTACT_EMAIL && <a className="link inline-flex min-h-11 items-center" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>}
-              {CONTACT_PHONE && <a className="link num inline-flex min-h-11 items-center" href={telHref(CONTACT_PHONE)}>{CONTACT_PHONE}</a>}
-            </p>
-          )}
-        </div>
+    <footer className="site-footer grey" data-tone="grey">
+      <div className="frame">
+        <p className="foot-note">
+          BetterDesk is a new service. The orders, customers, items and prices in the demo and in our examples are made up. The product pictures are computer-made and do not show real stock.
+        </p>
         <nav aria-label="Footer" className="foot-groups">
           {GROUPS.map((g) => (
             <div key={g.name}>
@@ -44,13 +35,21 @@ export function Footer() {
               </ul>
             </div>
           ))}
+          {(CONTACT_EMAIL || CONTACT_PHONE) && (
+            <div>
+              <p className="foot-name" id="foot-reach">Reach us</p>
+              <ul aria-labelledby="foot-reach">
+                {CONTACT_PHONE && <li><a className="foot-link num" href={telHref(CONTACT_PHONE)}>{CONTACT_PHONE}</a></li>}
+                {CONTACT_EMAIL && <li><a className="foot-link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></li>}
+              </ul>
+            </div>
+          )}
         </nav>
+        <div className="foot-base">
+          <p>© {new Date().getFullYear()} {LEGAL_NAME ?? SITE_NAME}</p>
+          <a href="#top" className="foot-link">Back to top</a>
+        </div>
       </div>
-      <div className="frame foot-base">
-        <p className="soft">© {new Date().getFullYear()} {LEGAL_NAME ?? SITE_NAME}</p>
-        <a href="#top" className="foot-link">Back to top</a>
-      </div>
-      <Nursery />
     </footer>
   );
 }

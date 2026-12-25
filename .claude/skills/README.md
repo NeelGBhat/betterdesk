@@ -1,6 +1,6 @@
 # Project skills
 
-Seven skill folders, copied by hand from their public repositories at a fixed commit after reading them. No installer was run and nothing outside this folder was changed. They guide coding work; they are not part of the site and never deploy (`.vercelignore`).
+The skill folders in this table were copied by hand from their public repositories at a fixed commit after reading them. No installer was run and nothing outside this folder was changed. They guide coding work; they are not part of the site and never deploy (`.vercelignore`).
 
 | Folder | Source | Commit | License |
 |---|---|---|---|
@@ -11,5 +11,7 @@ Seven skill folders, copied by hand from their public repositories at a fixed co
 | supabase | supabase/agent-skills | c9be0e931b7930f7d02126d04774d904c381e7d7 | LICENSE in folder |
 | writing-plans | obra/superpowers | 522986dabe61efd8bee711a6ffe30df679cf6195 | LICENSE in folder |
 | verification-before-completion | obra/superpowers | 522986dabe61efd8bee711a6ffe30df679cf6195 | LICENSE in folder |
+| apple-design | emilkowalski/skills | 82d613b20ae1ef6e8c1951232d8f8edabf784f95 | MIT, LICENSE in folder |
+| emil-design-eng | emilkowalski/skills | 82d613b20ae1ef6e8c1951232d8f8edabf784f95 | MIT, LICENSE in folder |
 
 `CLAUDE.md`, `PRODUCT.md` and `DESIGN.md` win over anything a skill says.

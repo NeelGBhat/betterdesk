@@ -84,7 +84,7 @@ export function InquiryForm() {
 
   if (status === "sent") {
     return (
-      <div ref={result} tabIndex={-1} role="status" className="paper p-8 outline-none sm:p-10">
+      <div ref={result} tabIndex={-1} role="status" className="paper rounded-[1.75rem] p-8 outline-none sm:p-10">
         <p className="h3">{SUCCESS_MESSAGE}</p>
       </div>
     );
@@ -104,10 +104,10 @@ export function InquiryForm() {
   const err = (k: InquiryField) => errors[k] && <p id={`f-${k}-e`} className="err">{errors[k]}</p>;
 
   return (
-    <form noValidate onSubmit={submit} className="paper p-6 sm:p-9" aria-describedby="f-helper">
+    <form noValidate onSubmit={submit} className="paper rounded-[1.75rem] p-7 sm:p-10" aria-describedby="f-helper">
       <div ref={summary} tabIndex={-1} className="outline-none">
         {errorList.length > 0 && (
-          <div role="alert" className="mb-5 rounded-[5px] border-[1.5px] border-bad p-4">
+          <div role="alert" className="mb-5 rounded-2xl border border-bad p-4">
             <p className="font-semibold">Please fix {errorList.length === 1 ? "this field" : `these ${errorList.length} fields`}:</p>
             <ul className="ml-5 list-disc">
               {errorList.map((k) => (
@@ -119,7 +119,7 @@ export function InquiryForm() {
       </div>
       <div ref={result} tabIndex={-1} className="outline-none">
         {status === "failed" && (
-          <div role="alert" className="mb-5 rounded-[5px] border-[1.5px] border-bad p-4" data-testid="inquiry-failed">
+          <div role="alert" className="mb-5 rounded-2xl border border-bad p-4" data-testid="inquiry-failed">
             <p className="font-semibold">{FAILURE_MESSAGE}</p>
             {rateLimited && <p className="mt-1">Too many tries in a short time. Wait a few minutes first.</p>}
             {CONTACT_EMAIL && <p className="mt-1"><a className="link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>}
@@ -127,7 +127,7 @@ export function InquiryForm() {
         )}
       </div>
 
-      <p id="f-helper" className="mb-5 font-medium">{HELPER_TEXT}</p>
+      <p id="f-helper" className="soft mb-5">{HELPER_TEXT}</p>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div>{label("name")}<input className="input" type="text" maxLength={100} {...common("name")} aria-describedby={describe("name")} onChange={(e) => set("name", e.target.value)} />{err("name")}</div>
@@ -164,7 +164,7 @@ export function InquiryForm() {
         <input ref={trap} id="f-website" name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
       </div>
 
-      <button type="submit" className="btn btn-primary mt-6" disabled={status === "sending"} data-sending={status === "sending" ? "" : undefined}>
+      <button type="submit" className="btn btn-primary btn-large mt-6" disabled={status === "sending"} data-sending={status === "sending" ? "" : undefined}>
         {status === "sending" ? "Sending…" : "Send inquiry"}
       </button>
     </form>

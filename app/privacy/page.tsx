@@ -9,7 +9,7 @@ export default function Page() {
   return (
     <>
       <PageIntro title="Privacy" />
-      <div className="frame pb-20 md:pb-28"><div className="prose">
+      <div className="frame narrow pb-20 md:pb-28" data-tone="light"><div className="prose mx-auto">
         <LegalNote />
         <h2 className="h3">Who we are</h2>
         <p>
@@ -21,7 +21,7 @@ export default function Page() {
         <ul className="ml-5 list-disc">
           {INQUIRY_FORM ? <>
           <li><strong>Inquiry form.</strong> Your name, company, work email, optional phone number, what you sell, your order volume, your current system and anything you add. We use these only to reply to you.</li>
-          <li><strong>Sending limits.</strong> To stop automated abuse, the form counts recent attempts using a scrambled form of the sender&apos;s network address that cannot be turned back into the address. These counts are cleared within a day.</li>
+          <li><strong>Sending limits.</strong> To stop automated abuse, the form counts recent attempts using a scrambled form of the sender’s network address that cannot be turned back into the address. These counts are cleared within a day.</li>
           </> : <li><strong>What you send us.</strong> There is no form on this site yet. If you email or call, we use what you tell us only to reply to you.</li>}
           <li><strong>Usage counts.</strong> We do not count visits or clicks today. If we turn counting on, it will cover five actions, without any detail about you: starting the demo, finishing the demo, using the calculator, opening the booking link and sending an inquiry. No form answers, order contents or calculator numbers are attached.</li>
         </ul>

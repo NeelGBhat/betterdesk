@@ -2,15 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useId, useReducer, useRef, useState } from "react";
-import { RoundPot, WoodBox } from "./Containers";
 import { InkCheck, Tick } from "./InkCheck";
-import { World } from "./World";
+import { Picture } from "./Picture";
 import { track } from "@/lib/analytics";
 import { moves } from "@/lib/moves";
 import { APPROVED_TEXT, DEMO_LABEL_TEXT, SAMPLE_ORDER, SAMPLES, whole, type FixedLine, type SampleId } from "@/lib/demo/fixtures";
 import {
   canApprove, fresh, isStopped, parseQty, qtyError, reduce, remainingChecks, total,
-  type DemoAction, type DemoState, type MapleChoice,
+  type DemoAction, type DemoState,
 } from "@/lib/demo/state";
 import { usd } from "@/lib/pricing";
 
@@ -65,9 +64,7 @@ function Check({ done, lit, onLeave, children, ...rest }: { id: string; "aria-la
   );
 }
 
-export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false, onSample, onMaple }: {
-  headingLevel?: 2 | 3; showLinks?: boolean; picture?: boolean; onSample?: (id: SampleId) => void; onMaple?: (code: MapleChoice | null) => void;
-}) {
+export function OrderDemo({ headingLevel = 2, showLinks = false }: { headingLevel?: 2 | 3; showLinks?: boolean }) {
   const [s, send] = useReducer(reduce, undefined, () => fresh("nursery"));
   const [said, setSaid] = useState("");
   const [lit, setLit] = useState<CheckId | null>(null);
@@ -76,7 +73,7 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
   const root = useRef<HTMLElement | null>(null);
   const tabs = useRef<Partial<Record<SampleId, HTMLButtonElement | null>>>({});
   const row = useRef<HTMLDivElement | null>(null);
-  const rule = useRef<HTMLSpanElement | null>(null);
+  const thumb = useRef<HTMLElement | null>(null);
   const body = useRef<HTMLDivElement | null>(null);
   const before = useRef<SampleId>("nursery");
   const outcome = useRef<HTMLDivElement | null>(null);
@@ -94,19 +91,20 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
   const sum = total(s);
   const ready = canApprove(s);
 
-  // One rule sits under the chosen order and moves to the next. Until it is measured, a plain underline does the job.
+  // One white thumb sits behind the chosen order and slides to the next. It is the whole track, clipped to one label, so its
+  // corners never stretch. Until it is measured, a plain white pill does the job.
   useEffect(() => {
-    const box = row.current, bar = rule.current, label = tabs.current[s.sample]?.firstElementChild;
-    if (!box || !bar || !(label instanceof HTMLElement)) return;
+    const box = row.current, bar = thumb.current, tab = tabs.current[s.sample];
+    if (!box || !bar || !tab) return;
     const place = () => {
-      const a = label.getBoundingClientRect(), o = box.getBoundingClientRect();
-      bar.style.transform = `translate(${a.left - o.left}px, ${a.bottom - o.bottom}px) scaleX(${a.width})`;
+      const a = tab.getBoundingClientRect(), o = box.getBoundingClientRect();
+      bar.style.clipPath = `inset(${a.top - o.top}px ${o.right - a.right}px ${o.bottom - a.bottom}px ${a.left - o.left}px round 99px)`;
     };
     place();
     const shown = requestAnimationFrame(() => { box.dataset.ruled = ""; });
     const size = new ResizeObserver(place);
     size.observe(box);
-    size.observe(label);
+    size.observe(tab);
     return () => { cancelAnimationFrame(shown); size.disconnect(); };
   }, [s.sample]);
 
@@ -115,9 +113,9 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
     const from = before.current;
     before.current = s.sample;
     if (from === s.sample || !moves()) return;
-    const x = SAMPLE_ORDER.indexOf(s.sample) > SAMPLE_ORDER.indexOf(from) ? 8 : -8;
+    const x = SAMPLE_ORDER.indexOf(s.sample) > SAMPLE_ORDER.indexOf(from) ? 12 : -12;
     const slide = [...(body.current?.querySelectorAll(".letter, .order-lines ul, .check-in") ?? [])].map((el) =>
-      el.animate([{ opacity: 0.6, transform: `translateX(${x}px)` }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }));
+      el.animate([{ opacity: 0.4, transform: `translateX(${x}px)` }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }));
     return () => slide.forEach((m) => m.cancel());
   }, [s.sample]);
 
@@ -145,8 +143,6 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
       track("demo_completed");
     }
     send(a);
-    if (next.sample !== s.sample) onSample?.(next.sample);
-    if (next.maple !== s.maple) onMaple?.(next.maple);
     if (announce) setSaid(announce(next));
     if (a.type === "reset") requestAnimationFrame(() => tabs.current.nursery?.focus());
     if ((a.type === "approve" && next.approved) || (a.type === "duplicate" && a.choice === "stop")) {
@@ -168,7 +164,7 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
         { opacity: 1, transform: `translate(${a.left - o.left}px, ${b.top - o.top}px) scale(${a.width}, 2)`, offset: 0.8 },
         { opacity: 0, transform: `translate(${b.left - o.left}px, ${b.top - o.top}px) scale(${b.width}, 2)` },
       ],
-      { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      { duration: 420, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
     );
   }
 
@@ -212,7 +208,7 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
           {m.phrase}
           <span className="sr-only">{m.done ? " (checked)" : " (needs checking)"}</span>
         </a>
-      ) : <span key={m.phrase} className="said">{m.phrase}</span>);
+      ) : <span key={m.phrase} className="said">{whole(m.phrase)}</span>);
       at = i + m.phrase.length;
     }
     parts.push(text.slice(at));
@@ -255,7 +251,7 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
   const next = (
     <p className="check-next">
       <span>
-        {stopped ? "Nothing was approved." : <>{sum.partial ? "Subtotal" : "Total"} <b className="num">{usd(sum.cents)}</b>{ready || s.approved ? "." : " so far."}</>}
+        {stopped ? "Nothing was approved." : <>{sum.partial ? "Subtotal" : "Total"} <b className="num">{usd(sum.cents)}</b>{sum.partial ? " so far." : "."}</>}
         {s.approved && " Approved."}
       </span>
       {ready && <button type="button" className="link" onClick={() => { approve.current?.focus({ preventScroll: true }); approve.current?.scrollIntoView({ block: "center", behavior: moves() ? "smooth" : "instant" }); }}>Go to Approve</button>}
@@ -264,7 +260,7 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
   const qtyErr = s.purple === "degreaser" && s.qtyInput.trim() !== "" ? qtyError(s.qtyInput) : null;
 
   return (
-    <section ref={root} aria-labelledby={`${uid}-title`} className="order paper on-photo demo">
+    <section ref={root} aria-labelledby={`${uid}-title`} className="order paper on-stand demo">
       <div className="order-bar">
         <H id={`${uid}-title`} className="order-label">{DEMO_LABEL_TEXT}</H>
         <div ref={row} role="group" aria-label="Sample order" className="samples">
@@ -280,18 +276,15 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
               <span data-label={SAMPLES[id].tab}>{SAMPLES[id].tab}</span>
             </button>
           ))}
-          <span ref={rule} className="sample-rule" aria-hidden="true" />
+          <span className="thumb" aria-hidden="true"><i ref={thumb} /></span>
         </div>
       </div>
 
       <div ref={body} className="order-body" data-sample={s.sample}>
         <div className="order-cell order-email">
-          <Sub className="font-semibold"><span className="sr-only">Email from </span>{sample.from}</Sub>
+          <Sub className="cell-name"><span className="sr-only">Email from </span>{sample.from}</Sub>
           <p className="letter mt-2" data-testid="demo-email">{letter()}</p>
           <noscript><p className="hint mt-3">Turn on JavaScript to choose a size and approve this order.</p></noscript>
-          {picture && (
-            <div className="relative mt-6 hidden aspect-[1.6] min-[56rem]:block"><World sample={s.sample} focus={s.maple} sizes="28rem" phone={false} /></div>
-          )}
         </div>
 
         {s.sample === "nursery" && (
@@ -319,12 +312,12 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
                           <span className="block">{whole(o.name)}</span>
                           <span className="num block font-semibold">{usd(o.unitCents)}</span>
                         </span>
-                        {o.code === "MAP-15" ? <RoundPot className="pick-art" /> : <WoodBox className="pick-art" />}
+                        <span className="pick-art"><Picture crop={o.code === "MAP-15" ? "pot15" : "box24"} sizes="6rem" alt="" /></span>
                       </label>
                     ))}
                   </div>
                 </fieldset>
-                <p className="hint">The outlines show the container, not the height of the tree.</p>
+                <p className="hint">The pictures show the container, not the height of the tree.</p>
                 {next}
               </div>
             </div>
@@ -424,7 +417,7 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
                       onBlur={() => { if (qty !== null) setSaid(`Quantity ${qty}. ${totalText(s)}`); }}
                     />
                     <p id={`${uid}-qty-msg`} className={qtyErr ? "err" : "hint"}>
-                      {qtyErr ?? (s.purple === "remove" ? "No quantity needed. Nothing is sent from this demo." : "The email doesn't say. Enter the number the customer gives you.")}
+                      {qtyErr ?? (s.purple === "remove" ? "No quantity needed. Nothing is sent from this demo." : "The email doesn’t say. Enter the number the customer gives you.")}
                     </p>
                   </div>
                 </fieldset>
@@ -435,7 +428,7 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
         )}
 
         <div className="order-cell order-lines">
-          <Sub className="font-semibold">Matched to your item codes</Sub>
+          <Sub className="cell-name">Matched to your item codes</Sub>
           <ul className="mt-1">{lines()}</ul>
         </div>
 
@@ -463,10 +456,10 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
             <div className="order-total">
               <p className="font-semibold">
                 {sum.partial ? "Subtotal" : "Total"}
-                <span className="soft block text-[0.9688rem] font-normal">
-                  {s.sample === "nursery" ? (sum.partial ? "The maple isn't in it yet." : "With the maple you chose.")
+                <span className="soft small block font-normal">
+                  {s.sample === "nursery" ? (sum.partial ? "The maple isn’t in it yet." : "With the maple you chose.")
                     : s.sample === "packaging" ? "12 bundles and 2 cases."
-                    : sum.partial ? "The purple stuff isn't in it yet." : s.purple === "remove" ? "Without the purple stuff." : "With the degreaser."}
+                    : sum.partial ? "The purple stuff isn’t in it yet." : s.purple === "remove" ? "Without the purple stuff." : "With the degreaser."}
                 </span>
               </p>
               <p key={sum.cents} className="num" data-testid="order-total">{usd(sum.cents)}</p>

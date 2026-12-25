@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const FAIL = "That didn't send. Your answers are still here. Please try again or email us.";
+const FAIL = "That didn’t send. Your answers are still here. Please try again or email us.";
 const events = (page: Page) => page.evaluate(() => (window as unknown as { __bdEvents?: string[] }).__bdEvents ?? []);
 
 async function fill(page: Page) {
@@ -27,7 +27,7 @@ test.describe("inquiry form", () => {
   test.beforeEach(async ({ page }) => { await page.goto("/contact"); });
 
   test("has the agreed fields, choices and helper text, with nothing preselected", async ({ page }) => {
-    await expect(page.getByText("Please don't include customer orders or private information.")).toBeVisible();
+    await expect(page.getByText("Please don’t include customer orders or private information.")).toBeVisible();
     await expect(page.getByLabel("Emailed orders per day").locator("option")).toHaveText(["Choose one", "under 10", "10 to 14", "15 to 39", "40 or more"]);
     await expect(page.getByLabel("Current system").locator("option")).toHaveText(["Choose one", "QuickBooks Online", "QuickBooks Desktop", "NetSuite", "Spreadsheet", "Other", "Not sure"]);
     await expect(page.getByLabel("Emailed orders per day")).toHaveValue("");
@@ -69,7 +69,7 @@ test.describe("inquiry form", () => {
     expect(await events(page)).toEqual([]);
     fail = false;
     await page.getByRole("button", { name: "Send inquiry" }).click();
-    await expect(page.getByText("Thanks. We'll reply within one business day.")).toBeVisible();
+    await expect(page.getByText("Thanks. We’ll reply within one business day.")).toBeVisible();
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);
     expect(await events(page)).toEqual(["inquiry_sent"]);
@@ -97,7 +97,7 @@ test.describe("inquiry form", () => {
     await fill(page);
     const send = page.getByRole("button", { name: "Send inquiry" });
     await send.dblclick();
-    await expect(page.getByText("Thanks. We'll reply within one business day.")).toBeVisible();
+    await expect(page.getByText("Thanks. We’ll reply within one business day.")).toBeVisible();
     expect(posts).toBe(1);
   });
 

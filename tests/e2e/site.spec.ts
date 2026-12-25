@@ -6,15 +6,17 @@ const WIDTHS = [320, 360, 768, 1280, 1600];
 const events = (page: Page) => page.evaluate(() => (window as unknown as { __bdEvents?: string[] }).__bdEvents ?? []);
 const axe = async (page: Page) => {
   // Colours are judged at rest, not halfway through a fade.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+  // Pictures lit by the scroll position never "finish", so only timed movement is waited for.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.timeline === document.timeline).map((a) => a.finished.catch(() => undefined))));
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 160) + " | " + (n.any[0]?.message ?? "")).join(" ;; ")}`)).toEqual([]);
 };
+// A space that keeps a size on one line is still a space.
 const emailText = (page: Page) =>
   page.getByTestId("demo-email").first().evaluate((el) => {
     const c = el.cloneNode(true) as HTMLElement;
     c.querySelectorAll(".sr-only").forEach((n) => n.remove());
-    return c.textContent;
+    return c.textContent.replaceAll("\u00a0", " ");
   });
 const total = (page: Page) => page.getByTestId("order-total").first();
 const watch = (page: Page) => {
@@ -76,7 +78,7 @@ test.describe("every page", () => {
   test("an unknown address is a real 404 with the agreed sentence", async ({ page }) => {
     const res = await page.goto("/no-such-page-here");
     expect(res?.status()).toBe(404);
-    await expect(page.getByText("This page isn't here. Go to the home page or book a call.")).toBeVisible();
+    await expect(page.getByText("This page isn’t here. Go to the home page or talk to us.")).toBeVisible();
     await page.getByRole("link", { name: "home page" }).click();
     await expect(page).toHaveURL(/\/$/);
   });
@@ -113,38 +115,46 @@ test.describe("agreed copy and prices", () => {
     await page.goto("/");
     await expect(page.locator("h1")).toHaveText("Stop retyping emailed orders.");
     for (const t of [
-      "A new service for small wholesalers. Explore a sample order.",
+      "A new service for small wholesalers.",
       "BetterDesk reads each order, matches it to your item codes and gets it ready for your system. Your team approves every one.",
-      "Set up for you. Your customers keep ordering the way they do now.",
-      "Orders arrive as PDFs, spreadsheets and quick emails.",
-      "Someone types every line into your system.",
-      "“The big ones, same as last time” takes a phone call to work out.",
+      "Dana’s order is ready, except for one line. Pick the maple, then approve it.",
+      "Common names, botanical names and shorthand can all lead to the same item on your list.",
+      "300 boxes ÷ 25 in a bundle = 12 bundles. You confirm it.",
+      "Same PO number as yesterday? It asks before anything goes in twice.",
+      "A person on your team approves every order. Always.",
       "BetterDesk does not guess when something is unclear. It asks. Nothing is entered until someone on your team approves it.",
-      "We learn your items, your customers' wording and your most common order formats. When something changes, we update it.",
-      "$1,500 setup, then $400 a month. The first two clients pay $750 for setup.",
-      "How many orders did your team type today?",
+      "We agree on the target in writing before work starts, then test BetterDesk on your own past orders.",
+      "We set it up and test it on those orders. If it misses the target, you get back everything you paid for setup.",
+      "Setup is $1,500. The first two clients pay $750. Month to month, up to 1,000 orders.",
+      "In 15 minutes we’ll tell you honestly whether BetterDesk can handle it.",
       "Demo with made-up orders.",
     ]) await expect(page.getByText(t, { exact: true }).first()).toBeVisible();
-    for (const [a, b] of [["An order arrives.", "Your customer emails you as usual."], ["BetterDesk prepares it.", "Items, sizes and quantities are matched to your list."], ["Your team checks it.", "Anything unclear is highlighted."], ["It goes into your system.", "No retyping."]]) {
-      await expect(page.locator("ol li", { hasText: a })).toContainText(b);
+    for (const h of ["They write it their way. You get it in yours.", "Now you’re the order desk.", "“And the purple stuff again.”", "What could it save you? Use your own numbers.", "Accurate on your orders, or your setup fee back.", "Your customers keep emailing. Your team stops typing.", "Simple pricing.", "Tell us about your messiest order."]) {
+      await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
     }
-    await expect(page.getByRole("link", { name: "Book a 15-minute call" }).first()).toBeVisible();
+    const compare = page.getByRole("table", { name: "Three ways to handle emailed orders" });
+    await expect(compare.getByRole("row", { name: /When a line is unclear/ })).toContainText("It stops and asks your team");
+    // Nothing offers to book a time while there is no booking page.
+    await expect(page.getByRole("link", { name: "Talk to us" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Book a/ })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Try the demo" }).first()).toBeVisible();
   });
 
   test("pricing page shows the full offer, terms and questions", async ({ page }) => {
     await page.goto("/pricing");
-    const rows = page.locator("table tbody tr");
-    await expect(rows).toHaveText([/Setup for the first two clients\s*\$750/, /Setup after that\s*\$1,500/, /Monthly service\s*\$400/]);
+    const cards = page.locator(".prices > li");
+    await expect(cards).toHaveText([/Monthly service\s*\$400\s*a month, for up to 1,000 orders\./, /Setup for the first two clients\s*\$750.*Setup, all other clients\s*\$1,500/s]);
+    // Every answer is in the page before anyone opens it, and opens with one press.
+    for (const q of await page.locator(".faq summary").all()) await q.click();
     for (const t of [
-      "Half of setup is paid upfront and half at go-live.", "The monthly fee starts the month after go-live.", "Month to month, with 30 days' notice.",
-      "Before work starts, both sides agree in writing on an accuracy target. If the trial misses it, the setup fee is refunded in full.",
-      "Included volume is up to 1,000 orders a month. Above that, agree a new price.", "Custom reports or extra systems are quoted separately.",
-      "Setup for their five most common order formats.", "An item list that connects customer wording to item codes.", "An approval screen where staff check every order.",
-      "Entry into their system by an agreed method.", "Staff training.", "Monitoring, fixes, new formats and item updates each month.", "A monthly report of time saved and corrections made.",
-      "Is there a long contract?", "No. It is month to month with 30 days' notice.", "What if we get few orders?", "Below about 10 a day, it probably isn't worth it, and we'll tell you.",
-      "When do we pay?", "Half of setup to start, half when it goes live. Monthly fees begin the month after.", "What if it isn't accurate enough?",
-      "We agree on a target in writing first. If the trial misses it, you get the setup fee back.", "What costs extra?", "Custom reports, extra systems and more than 1,000 orders a month.",
+      "Half of setup is paid upfront and half at go-live.", "The monthly fee starts the month after go-live.", "Month to month, with 30 days’ notice.",
+      "Before work starts, both sides agree in writing on an accuracy target. If the trial misses it, you get back everything you paid for setup.",
+      "Up to 1,000 orders a month are included. Above that, we agree on a new price.", "Custom reports or extra systems are quoted separately.",
+      "Setup for your five most common order formats.", "An item list that connects your customers’ wording to your item codes.", "An approval screen where your team checks every order.",
+      "Entry into your system by a method we agree on.", "Training for your team.", "Monitoring, fixes, new formats and item updates each month.", "A monthly report of time saved and corrections made.",
+      "Is there a long contract?", "No. It is month to month with 30 days’ notice.", "What if we get few orders?", "Below about 10 a day, it probably isn’t worth it, and we’ll tell you.",
+      "When do we pay?", "Half of setup to start, half when it goes live. Monthly fees begin the month after.", "What if it isn’t accurate enough?",
+      "We agree on a target in writing before work starts. If the trial misses it, you get back everything you paid for setup.", "What costs extra?", "Custom reports, extra systems and more than 1,000 orders a month.",
     ]) await expect(page.getByText(t, { exact: true })).toBeVisible();
   });
 
@@ -163,10 +173,10 @@ test.describe("agreed copy and prices", () => {
 
   test("other pages carry their agreed lines", async ({ page }) => {
     await page.goto("/industries/wholesale-nurseries");
-    await expect(page.locator("h1")).toHaveText("Plant orders in. No retyping.");
-    await expect(page.getByText("made-up nursery data")).toBeVisible();
+    await expect(page.locator("h1")).toHaveText("Plant orders. No retyping.");
+    await expect(page.getByText("Demo with made-up orders.")).toBeVisible();
     await page.goto("/security");
-    await expect(page.getByText("This website's demo uses made-up data and does not accept real orders.")).toBeVisible();
+    await expect(page.getByText("This website’s demo uses made-up data and does not accept real orders.")).toBeVisible();
     await expect(page.getByText("Inquiry details are used only to reply.")).toBeVisible();
     const sec = (await page.locator("main").innerText()).toLowerCase();
     for (const w of ["soc 2", "iso", "hipaa", "bank-level", "100% secure"]) expect(sec).not.toContain(w);
@@ -186,9 +196,9 @@ for (const where of ["/", "/demo"]) {
     test("nursery: both sizes, changing the choice, approval and start again", async ({ page }) => {
       const approve = page.getByRole("button", { name: "Approve", exact: true });
       expect(await emailText(page)).toBe("Hi, can we get 12 lavender 1 gal, 6 boxwood 5 gal, 20 blue fescue 1 gal, and one of the big Japanese maples? Need it Thursday. Thanks, Dana, Example Landscaping");
-      await expect(page.locator(".demo").getByText("Flag: two sizes could match")).toBeVisible();
+      await expect(page.locator(".demo").getByText("Two sizes could match")).toBeVisible();
       await expect(total(page)).toHaveText("$301.00");
-      await expect(page.getByText("The maple isn't in it yet.")).toBeVisible();
+      await expect(page.getByText("The maple isn’t in it yet.")).toBeVisible();
       await expect(approve).toBeDisabled();
       await expect(page.getByText("Choose a size before you approve.")).toBeVisible();
       expect(await events(page)).toEqual([]);
@@ -221,7 +231,7 @@ for (const where of ["/", "/demo"]) {
     test("packaging: 12 bundles must be confirmed and the total stays $378.00", async ({ page }) => {
       await page.getByRole("button", { name: "Packaging" }).click();
       expect(await emailText(page)).toBe("PO 1042. Please send 300 of the 12x12x12 boxes and 2 cases clear tape. Example Shipping Co.");
-      await expect(page.getByText("Flag: confirm 12 bundles")).toBeVisible();
+      await expect(page.getByText("Please confirm 12 bundles")).toBeVisible();
       await expect(page.getByText("300 ÷ 25 = 12 bundles")).toBeVisible();
       await expect(total(page)).toHaveText("$378.00");
       const approve = page.getByRole("button", { name: "Approve", exact: true });
@@ -245,8 +255,8 @@ for (const where of ["/", "/demo"]) {
     test("cleaning: quantity rules, removal and both totals", async ({ page }) => {
       await page.getByRole("button", { name: "Cleaning supplies" }).click();
       expect(await emailText(page)).toBe("Same PO as yesterday I think, 7731. 10 boxes large nitrile gloves and the purple stuff again. Example Property Services");
-      await expect(page.getByText("PO 7731 was already used yesterday. Is this a duplicate?")).toBeVisible();
-      await expect(page.getByText("Flag: no confident match")).toBeVisible();
+      await expect(page.locator(".demo").getByText("PO 7731 was already used yesterday. Is this a duplicate?")).toBeVisible();
+      await expect(page.getByText("No clear match on your list")).toBeVisible();
       const approve = page.getByRole("button", { name: "Approve", exact: true });
       await expect(total(page)).toHaveText("$92.50");
 
@@ -280,7 +290,7 @@ for (const where of ["/", "/demo"]) {
     test("cleaning: stopping a duplicate is final and records no completion", async ({ page }) => {
       await page.getByRole("button", { name: "Cleaning supplies" }).click();
       await page.getByRole("radio", { name: "Remove the line and ask the customer" }).check();
-      await page.getByRole("radio", { name: "Stop, it's a duplicate." }).check();
+      await page.getByRole("radio", { name: "Stop, it’s a duplicate." }).check();
       await expect(page.getByTestId("stopped")).toContainText("Stopped as a duplicate. Nothing was approved.");
       await expect(page.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
       await expect(page.getByRole("radio", { name: "New order" })).toBeDisabled();
@@ -324,6 +334,7 @@ for (const where of ["/", "/pricing"]) {
       await expect(result).toContainText("$1,417.50");
       await expect(result).toContainText("$850.50");
       await expect(result).toContainText("−$400.00");
+      await expect(page.getByTestId("calc-cover")).toHaveText("At these numbers, the $1,500 setup is covered in about 4 months.");
       await expect(after(page)).toHaveText("$450.50");
       await expect(page.getByText("This is an estimate using your numbers, not a promise.")).toBeVisible();
       expect(await events(page)).toEqual([]);
@@ -332,7 +343,7 @@ for (const where of ["/", "/pricing"]) {
       const share = page.getByLabel(/Share of typing time saved/);
       await orders.fill("0");
       await expect(after(page)).toHaveText("−$400.00");
-      await expect(page.getByText("At this volume, BetterDesk probably isn't worth it yet.")).toBeVisible();
+      await expect(page.getByText("At this volume, BetterDesk probably isn’t worth it yet.")).toBeVisible();
       await expect(orders).toBeFocused();
       expect(await events(page)).toEqual(["calculator_used"]);
       await axe(page);
@@ -372,7 +383,7 @@ test.describe("visitor journeys", () => {
     await expect(page).toHaveURL(/\/demo$/);
     await page.getByRole("link", { name: "see pricing" }).click();
     await expect(page).toHaveURL(/\/pricing$/);
-    await page.locator("main").getByRole("link", { name: "Book a 15-minute call" }).first().click();
+    await page.locator("main").getByRole("link", { name: "Talk to us" }).first().click();
     await expect(page).toHaveURL(/\/contact#call$/);
     // Without a booking link the button leads to the phone number, and nothing there pretends to be a calendar.
     await expect(page.locator("#call")).toBeInViewport();
@@ -385,9 +396,9 @@ test.describe("visitor journeys", () => {
     await expect(page).toHaveURL(/\/how-it-works$/);
     await page.getByRole("link", { name: "Estimate what it could save" }).click();
     await expect(page).toHaveURL(/\/pricing#calculator$/);
-    await expect(page.getByRole("heading", { name: "What could it save?" })).toBeInViewport();
-    await page.locator("main").getByRole("link", { name: "Send an inquiry" }).click();
-    await expect(page).toHaveURL(/\/contact$/);
+    await expect(page.getByRole("heading", { name: /What could it save you/ })).toBeInViewport();
+    await page.locator("main").getByRole("link", { name: "Talk to us" }).last().click();
+    await expect(page).toHaveURL(/\/contact#call$/);
     await page.goBack();
     await expect(page).toHaveURL(/\/pricing/);
   });
@@ -417,8 +428,13 @@ test.describe("phone menu", () => {
     await menu.click();
     await expect(nav.getByRole("link", { name: "Pricing" })).toHaveAttribute("aria-current", "page");
     await axe(page);
+    // The page behind the menu can neither be scrolled nor reached with the keyboard.
+    await expect(page.locator("#main")).toHaveAttribute("inert", "");
+    for (let i = 0; i < 9; i++) { await page.keyboard.press("Tab"); expect(await page.evaluate(() => !document.activeElement?.closest("#main, footer"))).toBe(true); }
     await page.keyboard.press("Escape");
     await expect(nav).toBeHidden();
+    await expect(menu).toBeFocused();
+    await expect(page.locator("#main")).not.toHaveAttribute("inert", "");
     await menu.click();
     await nav.getByRole("link", { name: "How it works" }).click();
     await expect(page).toHaveURL(/\/how-it-works$/);
@@ -426,14 +442,12 @@ test.describe("phone menu", () => {
   });
 });
 
-test.describe("which maple: words, check and picture", () => {
-  const world = (page: Page) => page.locator(".world").first();
-  const phrase = (page: Page) => page.getByRole("link", { name: /the big Japanese maples/ }).first();
+test.describe("which maple: words, check and pictures", () => {
+  const phrase = (page: Page) => page.locator(".demo").getByRole("link", { name: /the big Japanese maples/ }).first();
 
-  test("the question is on the first screen and leads to its check by mouse and keyboard", async ({ page }) => {
+  test("the marked words lead to their check by keyboard, and nothing is chosen on the way", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await expect(phrase(page)).toBeInViewport({ ratio: 1 });
     const check = page.getByRole("group", { name: "Which maple did Dana mean?" });
     await phrase(page).focus();
     await page.keyboard.press("Enter");
@@ -461,52 +475,16 @@ test.describe("which maple: words, check and picture", () => {
     await expect(page.locator(".demo .ink-check")).toBeVisible();
   });
 
-  test("other pictures load only when chosen, and the last choice wins", async ({ page }) => {
-    const pics: string[] = [];
-    page.on("request", (r) => { if (r.resourceType() === "image") pics.push(r.url()); });
-    // Packaging is slow, so its picture arrives after the visitor has moved on.
-    await page.route(/\/box-\d+/, async (r) => { await new Promise((ok) => setTimeout(ok, 900)); await r.continue(); });
-    await page.goto("/", { waitUntil: "networkidle" });
-    expect(pics.filter((u) => /\/(box|gloves)/.test(u))).toEqual([]);
-    await page.getByRole("button", { name: "Packaging" }).click();
-    await page.getByRole("button", { name: "Cleaning supplies" }).click();
-    await expect(world(page)).toHaveAttribute("data-world", "cleaning");
-    await page.waitForTimeout(1300);
-    await expect(world(page)).toHaveAttribute("data-world", "cleaning");
-    await expect(total(page)).toHaveText("$92.50");
-  });
-
-  test("a picture that fails to load leaves the current one in place", async ({ page }) => {
-    await page.route(/\/box/, (r) => r.abort());
-    await page.goto("/");
-    await page.getByRole("button", { name: "Packaging" }).click();
-    await expect(total(page)).toHaveText("$378.00");
-    await page.waitForTimeout(500);
-    await expect(world(page)).toHaveAttribute("data-world", "nursery");
-    await page.getByRole("button", { name: "Cleaning supplies" }).click();
-    await expect(world(page)).toHaveAttribute("data-world", "cleaning");
-  });
-
-  test("the leaf waits for the branch it grows on, and never floats alone", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    let release = () => {};
-    const held = new Promise<void>((r) => { release = r; });
-    await page.route(/\/photos\/maple-\d/, async (r) => { await held; await r.continue(); });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".leaf")).toHaveCSS("opacity", "0");
-    release();
-    await expect(page.locator(".leaf")).toHaveCSS("opacity", "1");
-  });
-
-  test("phones never download the desktop pictures", async ({ page }) => {
-    const pics: string[] = [];
-    page.on("request", (r) => { if (r.resourceType() === "image" && r.url().startsWith("http")) pics.push(r.url().split("/").pop()!); });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/", { waitUntil: "networkidle" });
-    expect(pics.filter((n) => /^maple/.test(n)).length).toBe(1);
-    expect(pics.some((n) => n.startsWith("maple-phone"))).toBe(true);
-    await phrase(page).click();
-    await expect(page.getByRole("group", { name: "Which maple did Dana mean?" })).toBeInViewport();
+  test("each width downloads one opening picture, made for it", async ({ browser }) => {
+    for (const [width, crop] of [[390, "phone-"], [767, "phone-"], [768, "lineup-"], [1440, "lineup-"]] as const) {
+      const page = await browser.newPage({ viewport: { width, height: 800 } });
+      const pics: string[] = [];
+      page.on("request", (r) => { if (/\/photos\/(phone|lineup)-/.test(r.url())) pics.push(r.url().split("/").pop()!); });
+      await page.goto("/", { waitUntil: "networkidle" });
+      expect(pics, String(width)).toHaveLength(1);
+      expect(pics[0]).toContain(crop);
+      await page.close();
+    }
   });
 
   test("the order works with every picture blocked", async ({ page }) => {
@@ -522,7 +500,7 @@ test.describe("which maple: words, check and picture", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await page.getByRole("button", { name: "Packaging" }).click();
-    await expect(world(page)).toHaveAttribute("data-world", "packaging");
+    await expect(total(page)).toHaveText("$378.00");
     await page.getByRole("button", { name: "Start again" }).click();
     await page.getByRole("radio", { name: /MAP-24/ }).check();
     await page.getByRole("button", { name: "Approve", exact: true }).click();
@@ -531,57 +509,124 @@ test.describe("which maple: words, check and picture", () => {
   });
 });
 
-test.describe("the leaf on the edge of the photograph", () => {
-  // How far the drawn-over leaf sits from the branch it was cut from, in parts of the photograph's height.
-  const joint = (page: Page) => page.evaluate(() => {
-    const img = document.querySelector(".world-layer img")!.getBoundingClientRect();
-    const leaf = document.querySelector(".leaf")!.getBoundingClientRect();
-    return { top: (leaf.top - img.top) / img.height, height: leaf.height / img.height, gap: leaf.right - img.left };
-  });
+test.describe("the pinned story", () => {
+  const run = (page: Page) => page.locator(".story-run");
+  const go = (page: Page, part: number) => page.evaluate((p) => {
+    const el = document.querySelector(".story-run")!, r = el.getBoundingClientRect();
+    scrollTo({ top: scrollY + r.top + (r.height - innerHeight) * p, behavior: "instant" });
+  }, part);
 
-  for (const width of [1216, 1280, 1440, 1600]) {
-    test(`stays joined to its branch for both maples at ${width}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [width, height] of [[1440, 900], [390, 844], [844, 600]]) {
+    test(`follows the scroll in both directions at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
       await page.goto("/");
-      await expect(page.locator(".leaf")).toHaveCSS("opacity", "1");
-      const before = await joint(page);
-      for (const size of [/MAP-15/, /MAP-24/]) {
-        await page.getByRole("radio", { name: size }).check();
-        await page.waitForTimeout(80);
-        const now = await joint(page);
-        expect(now.top).toBeCloseTo(before.top, 3);
-        expect(now.height).toBeCloseTo(before.height, 3);
-        expect(Math.abs(now.gap)).toBeLessThan(0.6);
+      const lines = [/LAV-01.*12 × \$6\.50 = \$78\.00/s, /BOX-05.*6 × \$18\.00 = \$108\.00/s, /FES-01.*20 × \$5\.75 = \$115\.00/s, /Which one is “big”\?/];
+      for (const i of [0, 1, 2, 3, 1, 0]) {
+        await go(page, (i + 0.5) / 4);
+        await expect(run(page)).toHaveAttribute("data-step", String(i));
+        const on = page.locator(".story-step[data-on]");
+        await expect(on).toHaveCount(1);
+        await expect(on).toHaveText(lines[i]);
+        await expect(on).toHaveCSS("opacity", "1");
+        await expect(on.locator(".story-line")).toBeInViewport({ ratio: 1 });
+        // The picture has real room, and the email it explains is on the same screen.
+        expect((await on.locator("img").boundingBox())!.height).toBeGreaterThan(120);
+        await expect(page.locator(".story-mail .part[data-on]")).toBeInViewport({ ratio: 1 });
       }
     });
   }
 
-  test("stays while the next picture is slow, and when it never arrives", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.route(/\/photos\/box/, async (r) => { await new Promise((ok) => setTimeout(ok, 1000)); await r.abort(); });
-    await page.goto("/", { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: "Packaging" }).click();
-    await page.waitForTimeout(500);
-    await expect(page.locator(".leaf")).toHaveCSS("opacity", "1");
-    await page.waitForTimeout(900);
-    await expect(page.locator(".leaf")).toHaveCSS("opacity", "1");
-    await page.getByRole("button", { name: "Cleaning supplies" }).click();
-    await expect(page.locator(".leaf")).toHaveCSS("opacity", "0");
+  test("is a plain list, with every line readable, when less movement is asked for or the window is very short", async ({ page }) => {
+    const plain = async () => {
+      expect(await run(page).evaluate((e) => getComputedStyle(e.querySelector(".story-pin")!).position)).toBe("static");
+      expect(await page.locator(".story-step").evaluateAll((s) => s.map((x) => getComputedStyle(x).opacity))).toEqual(["1", "1", "1", "1"]);
+    };
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await plain();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.setViewportSize({ width: 800, height: 400 });
+    await page.goto("/");
+    await plain();
   });
+});
 
-  test("each side of the width where the layout changes downloads one opening picture", async ({ browser }) => {
-    for (const [width, crop] of [[895, "maple-phone"], [896, "maple-"], [897, "maple-"]] as const) {
-      const page = await browser.newPage({ viewport: { width, height: 800 } });
-      const pics: string[] = [];
-      page.on("request", (r) => { if (/\/photos\/maple/.test(r.url())) pics.push(r.url().split("/").pop()!); });
-      await page.goto("/", { waitUntil: "networkidle" });
-      expect(pics, String(width)).toHaveLength(1);
-      expect(pics[0]).toContain(crop);
-      expect(pics[0].startsWith("maple-phone")).toBe(width < 896);
-      await page.close();
-    }
-  });
+test("the codes under the opening always end up readable, scrolled to or not", async ({ page }) => {
+  for (const [width, height, shown] of [[1440, 900, 7], [820, 1180, 7], [390, 844, 5], [390, 560, 5], [320, 640, 5]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.locator(".codes").scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 200);
+    await expect(page.locator(".codes li:visible")).toHaveCount(shown);
+    await expect.poll(() => page.locator(".codes li:visible :is(.code, .say)").evaluateAll((c) => c.every((x) => getComputedStyle(x).opacity === "1"))).toBe(true);
+    // The words themselves, not their boxes: none leaves the window and none touches another.
+    const words = await page.locator(".codes li:visible").evaluateAll((l) => l.map((x) => { const g = document.createRange(); g.selectNodeContents(x); const r = g.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, text: x.textContent }; }));
+    for (const w of words) { expect(w.l, `${width}: ${w.text}`).toBeGreaterThanOrEqual(0); expect(w.r, `${width}: ${w.text}`).toBeLessThanOrEqual(width); }
+    for (const [i, x] of words.entries()) for (const y of words.slice(i + 1)) expect(x.l < y.r && y.l < x.r && x.t < y.b && y.t < x.b, `${width}: ${x.text} stands clear of ${y.text}`).toBe(false);
+  }
+});
+
+test("tabbing through the bar never moves the page", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/pricing");
+  await page.evaluate(() => { scrollTo({ top: 1500, behavior: "instant" }); document.querySelector<HTMLElement>(".site-header a")!.focus({ preventScroll: true }); });
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => [scrollY, !!document.activeElement?.closest(".site-header")])).toEqual([1500, true]);
+  }
+});
+
+for (const path of ["/", "/industries/wholesale-nurseries"]) test(`“Try the demo” takes the keyboard along on ${path}`, async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(path);
+  await page.locator("main .btn-primary").first().focus();
+  await page.keyboard.press("Enter");
+  const demo = new URL(await page.locator("main .btn-primary").first().evaluate((a: HTMLAnchorElement) => a.href)).hash;
+  await expect.poll(() => page.evaluate((h) => Math.round(Math.abs(document.querySelector(h)!.getBoundingClientRect().top)), demo)).toBeLessThanOrEqual(1);
+  const y = await page.evaluate(() => scrollY);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Nursery" })).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(y);
+});
+
+test("the open phone menu can be read with stronger contrast on", async ({ browser }) => {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, contrast: "more" });
+  const page = await c.newPage();
+  await page.goto("/");
+  await page.getByRole("button", { name: /menu/i }).click();
+  await expect(page.locator(".bar-glass")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await c.close();
+});
+
+test("the story stands clear of its heading when it is a plain list", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/");
+  expect(await page.locator(".story-in").evaluate((s) => s.getBoundingClientRect().top - s.closest("section")!.querySelector("h2")!.getBoundingClientRect().bottom)).toBeGreaterThan(24);
+});
+
+test("very large numbers stay on one line in the calculator", async ({ page }) => {
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const inputs = page.locator(".sheet-row input");
+    for (const [i, v] of ["999", "100", "30", "500", "100"].entries()) await inputs.nth(i).fill(v);
+    const out = page.getByTestId("calc-after");
+    await expect(out).toHaveText("$24,974,600");
+    expect(await out.evaluate((e: HTMLElement) => e.scrollWidth <= e.clientWidth && e.offsetHeight < parseFloat(getComputedStyle(e).fontSize) * 1.5)).toBe(true);
+  }
+});
+
+test("the bar takes the tone of the section under it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const bar = page.locator(".site-header");
+  await expect(bar).toHaveAttribute("data-tone", "dark");
+  for (const [id, tone] of [["details", "light"], ["purple", "dark"], ["price", "grey"]]) {
+    await page.evaluate((i) => scrollTo({ top: scrollY + document.getElementById(i)!.closest(".tile")!.getBoundingClientRect().top + 60, behavior: "instant" }), id);
+    await expect(bar).toHaveAttribute("data-tone", tone);
+  }
+  await page.goto("/pricing");
+  await expect(bar).toHaveAttribute("data-tone", "light");
 });
 
 for (const [width, height] of [[1440, 900], [390, 844]]) {
@@ -615,15 +660,16 @@ test.describe("text that arrives on scroll", () => {
     expect((await state(page)).every((o) => o === 1)).toBe(true);
     await page.mouse.move(600, 400);
     let moved = 0;
-    for (let i = 0; i < 70; i++) {
-      await page.mouse.wheel(0, 110);
+    for (let i = 0; i < 95; i++) {
+      await page.mouse.wheel(0, 160);
       await page.waitForTimeout(16);
       moved = Math.max(moved, await page.evaluate(() => document.getAnimations().length));
     }
     expect(moved).toBeGreaterThan(0);
     // Whatever the speed, nothing may stay hidden: a waiting block plays by itself within half a second.
     await expect.poll(async () => (await state(page)).every((o) => o === 1), { timeout: 2000 }).toBe(true);
-    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    // Pictures lit by the scroll position are tied to it for good. Everything timed has to be over.
+    await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.timeline === document.timeline && a.playState === "running").length)).toBe(0);
   });
 
   test("text on screen never goes away and comes back, and the keyboard never sets it moving", async ({ page }) => {
@@ -632,7 +678,7 @@ test.describe("text that arrives on scroll", () => {
       w.blink = []; w.moved = [];
       const full = new Set<Element>();
       const look = () => {
-        for (const el of document.querySelectorAll("[data-reveal]:not(.nursery)")) {
+        for (const el of document.querySelectorAll("[data-reveal]")) {
           const r = el.getBoundingClientRect();
           if (r.top >= innerHeight - 2 || r.bottom <= 0) continue;
           if (Number(getComputedStyle(el).opacity) < 0.99) { w.moved.push(el.textContent!.slice(0, 20)); if (full.has(el)) w.blink.push(el.textContent!.slice(0, 20)); }
@@ -647,7 +693,7 @@ test.describe("text that arrives on scroll", () => {
     await page.goto("/");
     await page.mouse.move(200, 400);
     await watch();
-    for (let i = 0; i < 90; i++) { await page.mouse.wheel(0, 100); await page.waitForTimeout(16); }
+    for (let i = 0; i < 110; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(16); }
     const scrolled = await result();
     expect(scrolled.blink).toEqual([]);
     expect(scrolled.moved).toBeGreaterThan(0);
@@ -660,9 +706,9 @@ test.describe("text that arrives on scroll", () => {
     expect(await result()).toEqual({ blink: [], moved: 0 });
   });
 
-  test("a jump, the End key's destination and reduced motion show finished text at once", async ({ page }) => {
+  test("a jump, the End key’s destination and reduced motion show finished text at once", async ({ page }) => {
     await page.goto("/");
-    await page.evaluate(() => document.getElementById("how")!.scrollIntoView());
+    await page.evaluate(() => document.getElementById("details")!.scrollIntoView());
     expect((await state(page)).every((o) => o === 1)).toBe(true);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
@@ -683,27 +729,14 @@ test.describe("text that arrives on scroll", () => {
 });
 
 test.describe("footer", () => {
-  test("three groups, a way back to the top, and a picture nobody has to hear about", async ({ page }) => {
+  test("four groups, a plain note about what is made up, and a way back to the top", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/pricing");
     const foot = page.getByRole("contentinfo");
     for (const g of ["Explore", "BetterDesk", "Details"]) await expect(foot.getByRole("list", { name: g })).toBeVisible();
-    await foot.scrollIntoViewIfNeeded();
-    await expect(page.locator(".nursery")).toHaveAttribute("aria-hidden", "true");
+    await expect(foot).toContainText("The product pictures are computer-made and do not show real stock.");
     await foot.getByRole("link", { name: "Back to top" }).click();
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
-    // No strip of page colour under the drawing.
-    expect(await page.evaluate(() => Math.abs(document.documentElement.scrollHeight - document.querySelector(".nursery")!.getBoundingClientRect().bottom - scrollY))).toBeLessThan(1);
-  });
-
-  test("phones get their own drawing, and a phone number that dials", async ({ page }) => {
-    const art: string[] = [];
-    page.on("request", (r) => { if (r.url().includes("/art/")) art.push(r.url().split("/").pop()!); });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/about");
-    await page.locator(".nursery").scrollIntoViewIfNeeded();
-    await expect.poll(() => art.length).toBe(2);
-    expect(art.every((n) => n.startsWith("nursery-phone-"))).toBe(true);
     for (const h of await page.locator('a[href^="tel:"]').evaluateAll((a) => a.map((x) => x.getAttribute("href")))) expect(h).toMatch(/^tel:\+1\d{10}$/);
   });
 });
@@ -718,10 +751,14 @@ test.describe("without JavaScript", () => {
     for (const s of ["LAV-01", "MAP-15", "MAP-24", "$240.00", "$301.00"]) await expect(page.locator(".demo").getByText(s).first()).toBeVisible();
     await expect(page.locator(".demo noscript p")).toHaveText("Turn on JavaScript to choose a size and approve this order.");
     await expect(page.locator(".demo noscript p")).toBeVisible();
-    await page.getByRole("link", { name: /the big Japanese maples/ }).first().click();
+    await page.locator(".demo").getByRole("link", { name: /the big Japanese maples/ }).first().click();
     await expect(page.getByText("Which maple did Dana mean?")).toBeInViewport();
+    // The story is a plain list, and the codes under the opening are simply there.
+    expect(await page.locator(".story-step, .codes .code").evaluateAll((s) => s.every((x) => getComputedStyle(x).opacity === "1"))).toBe(true);
     await page.goto("/pricing");
-    await expect(page.locator("table")).toContainText("$1,500");
+    await expect(page.locator(".prices")).toContainText("$1,500");
+    await page.getByText("When do we pay?").click();
+    await expect(page.getByText("Half of setup to start, half when it goes live.").last()).toBeVisible();
   });
 });
 
@@ -741,36 +778,6 @@ test("retyping a number in the calculator moves nothing", async ({ page }) => {
   }
 });
 
-test("changing the sample twice in a hurry never makes the photograph jump", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  const pick = (n: string) => page.getByRole("button", { name: n, exact: true }).click();
-  for (const n of ["Packaging", "Nursery"]) { await pick(n); await page.waitForTimeout(900); }
-  await page.evaluate(() => {
-    const seen: [number, number][] = [];
-    (window as unknown as { seen: [number, number][] }).seen = seen;
-    const look = () => {
-      let left = 1, maple = 0;
-      for (const l of [...document.querySelectorAll<HTMLElement>(".opening .world-layer[data-z]")].sort((a, b) => Number(b.dataset.z) - Number(a.dataset.z))) {
-        const o = Number(getComputedStyle(l).opacity);
-        if (l.dataset.photo === "nursery") maple = left * o;
-        left *= 1 - o;
-      }
-      seen.push([Number(document.timeline.currentTime), maple]);
-      requestAnimationFrame(look);
-    };
-    look();
-  });
-  for (const n of ["Packaging", "Nursery", "Packaging"]) { await pick(n); await page.waitForTimeout(180); }
-  await page.waitForTimeout(700);
-  const seen = await page.evaluate(() => (window as unknown as { seen: [number, number][] }).seen);
-  expect(seen.some(([, v]) => v > 0.05 && v < 0.95)).toBe(true);
-  // However many frames a busy machine drops, the picture may not change faster than its 560 ms curve allows.
-  const jumps = seen.slice(1).filter(([t, v], i) => Math.abs(v - seen[i][1]) > 0.12 + ((t - seen[i][0]) / 560) * 3);
-  expect(jumps).toEqual([]);
-  expect(seen.at(-1)![1]).toBe(0);
-});
-
 test("the amber words keep their mark after a click, and a turned tablet shows no menu nobody opened", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/demo");
@@ -782,7 +789,7 @@ test("the amber words keep their mark after a click, and a turned tablet shows n
     const w = window as unknown as { ghost: number };
     w.ghost = 0;
     const nav = document.querySelector(".main-nav")!;
-    const look = () => { const c = getComputedStyle(nav); if (innerWidth < 960 && c.visibility === "visible" && Number(c.opacity) > 0) w.ghost++; requestAnimationFrame(look); };
+    const look = () => { const c = getComputedStyle(nav); if (innerWidth < 832 && c.visibility === "visible" && Number(c.opacity) > 0) w.ghost++; requestAnimationFrame(look); };
     look();
   });
   await page.setViewportSize({ width: 768, height: 1024 });
@@ -826,7 +833,7 @@ test("a new page opens at the top and Back returns to the same place", async ({ 
   const before = await page.evaluate(() => scrollY);
   expect(before).toBeGreaterThan(1000);
   await link.click();
-  await expect(page.getByRole("heading", { level: 1, name: "Simple pricing" })).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 1, name: "Simple pricing." })).toBeInViewport();
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: /Stop retyping/ })).toBeAttached();
