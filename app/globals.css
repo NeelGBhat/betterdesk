@@ -39,7 +39,6 @@
 
 @layer base {
   html { background: var(--color-paper); color: var(--color-ink); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 1.25rem; }
-  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
   body { font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; font-synthesis: none; overflow-wrap: break-word; }
   body { display: flex; flex-direction: column; min-height: 100dvh; }
   main { flex: 1; }

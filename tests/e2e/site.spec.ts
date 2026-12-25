@@ -548,3 +548,18 @@ test("every zero is a plain oval: no monospace face and no slashed-zero setting 
     expect(bad, r).toEqual([]);
   }
 });
+
+test("a new page opens at the top and Back returns to the same place", async ({ page }) => {
+  await page.goto("/");
+  const link = page.locator('footer a[href="/pricing"]');
+  await link.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  const before = await page.evaluate(() => scrollY);
+  expect(before).toBeGreaterThan(1000);
+  await link.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Simple pricing" })).toBeInViewport();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: /Stop retyping/ })).toBeAttached();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before - 40);
+});
