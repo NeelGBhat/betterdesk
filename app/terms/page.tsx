@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalNote } from "@/components/LegalNote";
 import { FillIn, PageIntro } from "@/components/ui";
 import { CC_BY, CREDITS } from "@/lib/credits";
-import { LEGAL_NAME } from "@/lib/site";
+import { FOUNDER_NAME, LEGAL_NAME } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Terms", description: "Terms for using the BetterDesk website.", alternates: { canonical: "/terms" } };
 
@@ -12,7 +12,7 @@ export default function Page() {
       <PageIntro title="Website terms" />
       <div className="frame pb-20 md:pb-28"><div className="prose">
         <LegalNote />
-        <p>These terms cover this website, run by {LEGAL_NAME ?? <FillIn what="legal business name" />}. They do not cover client work.</p>
+        <p>These terms cover this website, run by {LEGAL_NAME ?? FOUNDER_NAME ?? <FillIn what="legal business name" />}. They do not cover client work.</p>
         <h2 className="h3">The demo is a sample</h2>
         <p>The demo uses made-up orders, customers, items and prices. It shows how the service is meant to work. It does not process real orders.</p>
         <h2 className="h3">The calculator is an estimate</h2>

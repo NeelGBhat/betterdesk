@@ -34,6 +34,7 @@ export type CalcResult = {
   currentCost: number;
   saved: number;
   afterFee: number;
+  ordersPerDay: number;
   ordersPerMonth: number;
   overIncludedVolume: boolean;
 };
@@ -61,7 +62,7 @@ export function calculate(inputs: CalcInputs): CalcOutcome {
   }
   return {
     ok: true,
-    result: { hours, currentCost, saved, afterFee, ordersPerMonth, overIncludedVolume: ordersPerMonth > PRICING.includedOrdersPerMonth },
+    result: { hours, currentCost, saved, afterFee, ordersPerDay: v.orders, ordersPerMonth, overIncludedVolume: ordersPerMonth > PRICING.includedOrdersPerMonth },
   };
 }
 

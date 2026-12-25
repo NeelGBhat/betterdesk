@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BookButton } from "@/components/BookButton";
 import { Calculator } from "@/components/Calculator";
 import { Closing } from "@/components/ui";
 import { FAQ, INCLUDED, PRICE_ROWS, TERMS } from "@/lib/pricing";
@@ -16,9 +17,10 @@ export default function Page() {
         <div>
           <h1 className="h1">Simple pricing</h1>
           <p className="lede mt-5 max-w-[26rem]">$1,500 setup, then $400 a month. The first two clients pay $750 for setup.</p>
+          <div className="mt-7"><BookButton /></div>
         </div>
         <div className="paper px-6 pb-6 pt-3 sm:px-9 sm:pb-8 sm:pt-5">
-          <table className="w-full border-collapse text-left">
+          <table className="price-table w-full border-collapse text-left">
             <caption className="sr-only">Prices</caption>
             <thead className="sr-only"><tr><th scope="col">Item</th><th scope="col">Price</th></tr></thead>
             <tbody>

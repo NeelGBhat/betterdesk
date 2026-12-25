@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BookButton } from "./BookButton";
 import { Picture } from "./Picture";
-import { DEMO_LABEL } from "@/lib/site";
+import { DEMO_LABEL, FOUNDER_NAME } from "@/lib/site";
 
 export function Buttons({ demoHref = "/demo" }: { demoHref?: string }) {
   return (
@@ -22,31 +22,36 @@ export function PageIntro({ title, children }: { title: string; children?: React
 }
 
 const QUESTION = "How many orders did your team type today?";
-const Ask = () => (
-  <>
-    <h2 className="h2 max-w-[15ch]">{QUESTION}</h2>
-    <div className="mt-8"><BookButton /></div>
-    <p className="soft mt-5">Prefer to write? <Link className="link" href="/contact">Send an inquiry</Link>.</p>
-  </>
-);
 
-/** The last thing on a page: one question and one action. */
-export function Closing() {
-  return <section className="border-t border-rule"><div className="frame section">{<Ask />}</div></section>;
-}
-
-/** Home only: back to the maple and the end of the same email, closer in. */
-export function ClosingWithSlip() {
+/** The last thing on a page: one question and one action, on the same evening ground as the footer below it. */
+export function Closing({ children, who = true }: { children?: React.ReactNode; who?: boolean }) {
+  const name = who && FOUNDER_NAME;
   return (
-    <section className="section border-t border-rule">
-      <div className="frame split items-center">
-        <div><Ask /></div>
-        <div className="close-photo max-[55.99rem]:-order-1">
-          <div className="shot"><Picture crop="maple-close" sizes="(min-width: 75rem) 41rem, (min-width: 56rem) 52vw, 100vw" alt="Red Japanese maple leaves, close up." /></div>
-          <p className="close-slip paper on-photo" aria-hidden="true">and one of <span className="ask">the big Japanese maples</span>? Need it Thursday. Thanks, Dana</p>
+    <section className="night closing">
+      <div className="frame closing-in">
+        <div>
+          <h2 className="h2 closing-q" data-reveal="lift">{QUESTION}</h2>
+          <div className="mt-8"><BookButton /></div>
+          <div className="closing-who">
+            {name && <span className="closing-face"><Picture crop="neel-bhat" sizes="4rem" alt="" /></span>}
+            <p className="soft">
+              {name && <>You will talk to <Link className="link" href="/about">{name}</Link>, who runs BetterDesk.<br /></>}
+              Prefer to write? <Link className="link" href="/contact">Send an inquiry</Link>.
+            </p>
+          </div>
         </div>
+        {children}
       </div>
     </section>
+  );
+}
+
+/** Home only: the end of Dana's email again, lying above the tree it asked for. */
+export function ClosingWithSlip() {
+  return (
+    <Closing>
+      <p className="closing-slip paper" aria-hidden="true">and one of <span className="ask">the big Japanese maples</span>? Need it Thursday. Thanks, Dana</p>
+    </Closing>
   );
 }
 

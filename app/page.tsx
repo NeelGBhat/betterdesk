@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Calculator } from "@/components/Calculator";
 import { Opening } from "@/components/Opening";
@@ -5,12 +6,14 @@ import { Picture } from "@/components/Picture";
 import { Buttons, ClosingWithSlip } from "@/components/ui";
 import { SAMPLES } from "@/lib/demo/fixtures";
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
 const d = SAMPLES.nursery;
 
 const STEPS = [
   { t: "An order arrives.", s: "Your customer emails you as usual.", src: <>An email from {d.from}.</> },
   { t: "BetterDesk prepares it.", s: "Items, sizes and quantities are matched to your list.", src: <>“{d.lines[0].phrase}” becomes <span className="num">{d.lines[0].code}</span> {d.lines[0].name}.</> },
-  { t: "Your team checks it.", s: "Anything unclear is highlighted.", src: <><span className="ask">“{d.maple.phrase}”</span> could be two sizes.</> },
+  { t: "Your team checks it.", s: "Anything unclear is highlighted.", src: <><span className="runs-on">“{d.maple.phrase}”</span><span className="runs-on"> could be two sizes.</span></> },
   { t: "It goes into your system.", s: "No retyping.", src: <>After someone on your team approves it.</> },
 ];
 
@@ -45,11 +48,11 @@ export default function Home() {
 
       <section className="pb-[clamp(4.25rem,9vw,8rem)]">
         <div className="frame split">
-          <h2 className="h2">Sound familiar?</h2>
+          <h2 className="h2 self-start" data-reveal="mask">Sound familiar?</h2>
           <ul className="plain-list md:-mt-4">
-            <li>Orders arrive as PDFs, spreadsheets and quick emails.</li>
-            <li>Someone types every line into your system.</li>
-            <li>“The big ones, same as last time” takes a phone call to work out.</li>
+            <li data-reveal="row">Orders arrive as PDFs, spreadsheets and quick emails.</li>
+            <li data-reveal="row">Someone types every line into your system.</li>
+            <li data-reveal="row">“The big ones, same as last time” takes a phone call to work out.</li>
           </ul>
         </div>
       </section>
@@ -58,10 +61,10 @@ export default function Home() {
         <div className="scene-photo"><Picture crop="rows" phone="rows-phone" sizes="100vw" alt="Rows of young plants in matching containers under open greenhouse frames." /></div>
         <div className="frame">
           <div className="scene-sheet paper on-photo">
-            <h2 id="how" className="h2 mb-5">How it works</h2>
+            <h2 id="how" className="h2 mb-5" data-reveal="mask">How it works</h2>
             <ol className="steps">
               {STEPS.map((s, i) => (
-                <li key={s.t}>
+                <li key={s.t} data-reveal="step">
                   <span className="n" aria-hidden="true">{i + 1}</span>
                   <p><strong className="font-semibold">{s.t}</strong> {s.s}</p>
                   <p className="src">{s.src}</p>
@@ -72,14 +75,14 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section pair">
-        <div className="pair-photo"><Picture crop="trays" sizes="(min-width: 56rem) 46vw, 100vw" alt="Greenhouse trays of seedlings, a few of them marked with yellow tags." /></div>
+      <section className="section pair night">
+        <div className="pair-photo"><Picture crop="house" sizes="(min-width: 56rem) 46vw, 100vw" alt="Blocks of healthy young plants on the floor of a long greenhouse, some in flower." /></div>
         <div className="pair-copy">
           <h2 className="h2">You stay in control</h2>
           <p className="lede mt-5 max-w-[31rem]">
             BetterDesk does not guess when something is unclear. It asks. Nothing is entered until someone on your team approves it.
           </p>
-          <p className="mt-6"><Link className="link" href="/how-it-works">Follow one order from email to approval</Link></p>
+          <p className="mt-4"><Link className="link inline-flex min-h-11 items-center" href="/how-it-works">Follow one order from email to approval</Link></p>
         </div>
       </section>
 
@@ -93,7 +96,7 @@ export default function Home() {
               We learn your items, your customers&apos; wording and your most common order formats. When something changes, we update it.
             </p>
           </div>
-          <table className="w-full border-collapse text-left">
+          <table className="words-table w-full border-collapse text-left">
             <caption className="soft caption-bottom pt-4 text-left">A made-up item list.</caption>
             <thead><tr className="border-b-[1.5px] border-ink"><th scope="col" className="pb-2.5 font-semibold">What customers write</th><th scope="col" className="pb-2.5 text-right font-semibold">Your item code</th></tr></thead>
             <tbody>
@@ -113,7 +116,7 @@ export default function Home() {
           <h2 className="h2">Simple pricing</h2>
           <div>
             <p className="statement">$1,500 setup, then $400 a month. The first two clients pay $750 for setup.</p>
-            <p className="mt-6"><Link className="link" href="/pricing">See what is included and the terms</Link></p>
+            <p className="mt-4"><Link className="link inline-flex min-h-11 items-center" href="/pricing">See what is included and the terms</Link></p>
           </div>
         </div>
       </section>

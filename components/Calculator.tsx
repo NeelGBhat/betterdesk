@@ -2,15 +2,19 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
-import { CALC_DEFAULTS, CALC_FIELDS, calculate, hoursText, money, type CalcInputs, type CalcKey } from "@/lib/calculator";
+import { CALC_DEFAULTS, CALC_FIELDS, calculate, hoursText, money, type CalcInputs, type CalcKey, type CalcResult } from "@/lib/calculator";
 import { PRICING, usd } from "@/lib/pricing";
 
-const UNIT: Record<CalcKey, string> = { orders: "orders", minutes: "minutes", days: "days", hourly: "dollars", share: "percent" };
+const first = calculate(CALC_DEFAULTS);
+const BEGIN = { n: 0, was: null, now: first.ok ? first.result : null, says: "" };
 
 export function Calculator() {
   const [inputs, setInputs] = useState<CalcInputs>(CALC_DEFAULTS);
   const [said, setSaid] = useState("");
   const [edited, setEdited] = useState(false);
+  /** False while someone is still typing. Errors and advice wait for a pause, and changed results are marked once, after it. */
+  const [paused, setPaused] = useState(true);
+  const [mark, setMark] = useState<{ n: number; was: CalcResult | null; now: CalcResult | null; says: string }>(BEGIN);
   const used = useRef(false);
   const uid = useId();
   const out = calculate(inputs);
@@ -23,9 +27,23 @@ export function Calculator() {
     return () => clearTimeout(t);
   }, [summary, edited]);
 
+  function rest() {
+    if (paused) return;
+    setPaused(true);
+    setMark((m) => ({ ...m, n: m.n + 1, was: m.now, now: r }));
+  }
+
+  useEffect(() => {
+    if (paused) return;
+    const t = setTimeout(rest, 700);
+    return () => clearTimeout(t);
+  });
+
   function change(key: CalcKey, value: string) {
     const next = { ...inputs, [key]: value.slice(0, 12) };
     setEdited(true);
+    setPaused(false);
+    setMark((m) => ({ ...m, says }));
     setInputs(next);
     // The event fires once, on the first change that leaves a valid set of numbers.
     if (!used.current && next[key] !== inputs[key] && calculate(next).ok) {
@@ -36,12 +54,18 @@ export function Calculator() {
 
   const isDefault = CALC_FIELDS.every((f) => inputs[f.key] === CALC_DEFAULTS[f.key]);
   const r = out.ok ? out.result : null;
+  const judged = !r ? "Fix the marked numbers to see a result."
+    : r.afterFee < 0 || r.ordersPerDay < 10 ? "At this volume, BetterDesk probably isn't worth it yet." : "";
+  const says = paused ? judged : mark.says;
+  /** Marks a result that ended up different once the typing stopped. */
+  const moved = (k: keyof CalcResult) => (paused && r && mark.n > 0 && mark.was?.[k] !== r[k] ? mark.n : 0);
 
   return (
     <section id="calculator" aria-labelledby={`${uid}-t`} className="split scroll-mt-10">
-      <div>
+      <div data-reveal="block">
         <h2 id={`${uid}-t`} className="h2">What could it save?</h2>
         <p className="lede mt-5 max-w-[26rem]">These starting numbers are assumptions. Change them to match your order desk.</p>
+        <noscript><p className="hint mt-3">Turn on JavaScript to use your own numbers. The results shown are for the starting numbers only.</p></noscript>
         <p className="mt-8 max-w-[26rem] font-semibold">This is an estimate using your numbers, not a promise.</p>
         <p className="soft mt-2 max-w-[26rem]">
           Saved time only becomes saved money if you avoid overtime, delay a hire or use the time for something valuable. Setup is a separate one-time fee.
@@ -51,15 +75,16 @@ export function Calculator() {
       <div className="paper px-5 pb-6 pt-4 sm:px-9 sm:pb-8 sm:pt-6">
         <div>
           {CALC_FIELDS.map((f) => {
-            const err = out.ok ? undefined : out.errors[f.key];
+            const err = out.ok || !paused ? undefined : out.errors[f.key];
             return (
               <div key={f.key} className="sheet-row">
-                <label htmlFor={`${uid}-${f.key}`} className="font-medium">
-                  {f.label} <span className="sr-only">({f.unit})</span>
-                  {(f.key === "hourly" || f.key === "share") && <span className="unit sm:hidden" aria-hidden="true">{UNIT[f.key]}</span>}
-                </label>
-                <span className="unit max-sm:!hidden" aria-hidden="true">{UNIT[f.key]}</span>
-                <div className="sheet-input">
+                <div>
+                  <label htmlFor={`${uid}-${f.key}`} className="block font-medium">
+                    {f.label} <span className="sr-only">({f.unit})</span>
+                  </label>
+                  {err && <p id={`${uid}-${f.key}-e`} className="err">{err}</p>}
+                </div>
+                <div className="sheet-input" data-unit={f.key === "hourly" || f.key === "share" ? f.key : undefined}>
                   <input
                     id={`${uid}-${f.key}`}
                     className="input num"
@@ -69,9 +94,9 @@ export function Calculator() {
                     aria-invalid={err ? true : undefined}
                     aria-describedby={err ? `${uid}-${f.key}-e` : undefined}
                     onChange={(e) => change(f.key, e.target.value)}
+                    onBlur={rest}
                   />
                 </div>
-                {err && <p id={`${uid}-${f.key}-e`} className="err col-span-full !mt-0 text-right">{err}</p>}
               </div>
             );
           })}
@@ -80,25 +105,21 @@ export function Calculator() {
         <div className="mt-3 border-t-[1.5px] border-ink pt-3">
           <div className="flex flex-wrap items-center justify-between gap-x-4">
             <h3 className="h3">Each month</h3>
-            <button type="button" className="link min-h-11 disabled:cursor-default disabled:text-soft disabled:no-underline" disabled={isDefault} onClick={() => { setInputs(CALC_DEFAULTS); setEdited(false); setSaid("Back to the starting numbers."); }}>
+            <button type="button" className="link min-h-11 aria-disabled:cursor-default aria-disabled:text-soft aria-disabled:no-underline" aria-disabled={isDefault} onClick={() => { if (isDefault) return; setInputs(CALC_DEFAULTS); setEdited(false); setPaused(true); setMark(BEGIN); setSaid("Back to the starting numbers."); }}>
               Reset to starting numbers
             </button>
           </div>
-          {r ? (
-            <dl data-testid="calc-result">
-              <Out label="Hours spent typing orders" value={hoursText(r.hours)} after=" hours" edited={edited} />
-              <Out label="What that time costs now" value={money(r.currentCost)} edited={edited} />
-              <Out label="Time value saved" value={money(r.saved)} edited={edited} />
-              <Out label="BetterDesk monthly service" value={`−${usd(PRICING.monthlyCents)}`} />
-              <div className="sheet-net">
-                <dt className="h3">After the fee</dt>
-                <dd className="num" data-testid="calc-after">{money(r.afterFee)}</dd>
-              </div>
-            </dl>
-          ) : (
-            <p className="py-6 font-semibold" data-testid="calc-invalid">Fix the marked numbers to see a result.</p>
-          )}
-          {r && r.afterFee < 0 && <p className="mt-3 font-semibold">At this volume, BetterDesk probably isn&apos;t worth it yet.</p>}
+          <dl data-testid="calc-result">
+            <Out label="Hours spent typing orders" value={r && hoursText(r.hours)} after=" hours" mark={moved("hours")} />
+            <Out label="What that time costs now" value={r && money(r.currentCost)} mark={moved("currentCost")} />
+            <Out label="Time value saved" value={r && money(r.saved)} mark={moved("saved")} />
+            <Out label="BetterDesk monthly service" value={`−${usd(PRICING.monthlyCents)}`} />
+            <div className="sheet-net">
+              <dt className="h3">After the fee</dt>
+              <dd key={moved("afterFee")} className={`num ${moved("afterFee") ? "changed" : ""}`} data-testid="calc-after">{r ? money(r.afterFee) : <None />}</dd>
+            </div>
+          </dl>
+          {says && <p className="mt-3 font-semibold" data-testid="calc-says">{says}</p>}
           {r?.overIncludedVolume && (
             <p className="note-flag mt-4" data-testid="calc-over">
               <strong className="font-semibold">That is more than 1,000 orders a month.</strong> The $400 here only illustrates the math. Above 1,000 orders a new price has to be agreed, so this is not a quote.
@@ -111,15 +132,17 @@ export function Calculator() {
   );
 }
 
-/** One result. The decimal points line up down the column. */
-function Out({ label, value, after = "", edited = false }: { label: string; value: string; after?: string; edited?: boolean }) {
-  const [whole, part] = value.split(".");
+const None = () => <><span aria-hidden="true">–</span><span className="sr-only">No result yet</span></>;
+
+/** One result. The decimal points line up down the column. Without a valid set of numbers there is no result, only its place. */
+function Out({ label, value, after = "", mark = 0 }: { label: string; value: string | null; after?: string; mark?: number }) {
+  const [whole, part] = (value ?? "").split(".");
   return (
     <div className="sheet-out">
       <dt>{label}</dt>
-      <dd key={value} className={`num font-semibold ${edited ? "changed" : ""}`}>
-        <span className="amount"><span>{whole}</span><span>{part ? `.${part}` : ""}</span></span>
-        {after && <span className="sr-only">{after}</span>}
+      <dd key={mark} className={`num font-semibold ${mark ? "changed" : ""}`}>
+        <span className="amount"><span>{value === null ? <None /> : whole}</span><span>{part ? `.${part}` : ""}</span></span>
+        {after && value !== null && <span className="sr-only">{after}</span>}
       </dd>
     </div>
   );

@@ -20,7 +20,7 @@ const sum = d.lines.reduce((a, l) => a + l.qty * l.unitCents, 0) + d.maple.qty *
 const STEPS = [
   {
     t: "An order arrives.", s: "Your customer emails you as usual.",
-    d: "Dana writes the way Dana always does. Your customers keep sending orders to the address they already use.",
+    d: "Dana writes the same kind of email as always. Your customers keep sending orders to the address they already use.",
     show: (
       <div className="paper p-6 sm:p-7">
         <p className="font-semibold">{d.from}</p>
@@ -30,7 +30,7 @@ const STEPS = [
   },
   {
     t: "BetterDesk prepares it.", s: "Items, sizes and quantities are matched to your list.",
-    d: "Each line is matched to an item code from your own list, using the wording your customers really use. BetterDesk never makes up a code, a price, a unit or a quantity.",
+    d: "Each line is matched to an item code from your own list, using the wording your customers really use. When something doesn't match, BetterDesk marks the line and asks.",
     show: (
       <ul className="paper px-6 py-2 sm:px-7">
         {d.lines.map((l) => (
@@ -53,7 +53,7 @@ const STEPS = [
         <p className="check-flag">{d.maple.flag}</p>
         <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
           {d.maple.options.map((o, i) => (
-            <li key={o.code} className="flex items-center justify-between gap-3 rounded-[6px] border border-edge bg-sheet p-4 leading-snug">
+            <li key={o.code} className="stack-big flex items-center justify-between gap-3 rounded-[6px] border border-edge bg-sheet p-4 leading-snug">
               <span><span className="num font-semibold">{o.code}</span><span className="block">{whole(o.name)}</span><span className="num font-semibold">{usd(o.unitCents)}</span></span>
               {i === 0 ? <RoundPot className="h-14 w-14 flex-none text-ink-2" /> : <WoodBox className="h-14 w-14 flex-none text-ink-2" />}
             </li>
@@ -64,11 +64,11 @@ const STEPS = [
   },
   {
     t: "It goes into your system.", s: "No retyping.",
-    d: "Once someone approves the order, it is entered by a method we agree on with you during setup. We confirm what your system can accept before promising anything.",
+    d: "Once someone approves the order, it is entered by a method we agree on with you. We confirm what your system can accept before promising anything.",
     show: (
       <div className="paper p-6 sm:p-7">
-        <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-4"><p><span className="num font-semibold">{chosen.code}</span> {whole(chosen.name)}</p><p className="num font-semibold">{usd(chosen.unitCents)}</p></div>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 pt-4"><p className="flex items-center gap-3 font-semibold leading-snug"><InkCheck className="still !h-9 !w-9" /> Approved by a person</p><p className="num text-[1.5rem] font-bold">{usd(sum)}</p></div>
+        <div className="stack-big flex items-baseline justify-between gap-4 border-b border-rule pb-4"><p><span className="num font-semibold">{chosen.code}</span> {whole(chosen.name)}</p><p className="num font-semibold">{usd(chosen.unitCents)}</p></div>
+        <div className="stack-big flex items-center justify-between gap-x-4 gap-y-2 pt-4"><p className="flex items-center gap-3 font-semibold leading-snug"><InkCheck className="still !h-9 !w-9" /> Approved by a person</p><p className="num text-[1.5rem] font-bold">{usd(sum)}</p></div>
       </div>
     ),
   },

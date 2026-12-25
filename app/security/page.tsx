@@ -19,7 +19,7 @@ const COMMITMENTS = [
 export default function Page() {
   return (
     <>
-      <PageIntro title="Security, stated plainly"><p>BetterDesk is a new service. This page says only what is true today.</p></PageIntro>
+      <PageIntro title="Security"><p>BetterDesk is a new service. This page covers what is true of this website today, and what we commit to in writing for client work.</p></PageIntro>
       <div className="frame pb-20 md:pb-28">
         <div className="prose text-[1.125rem]">
           <h2 className="h3 !mt-0">This website</h2>
@@ -31,8 +31,7 @@ export default function Page() {
           <dl className="grid-rows mt-5 border-y border-rule">
             {COMMITMENTS.map((c) => <div key={c.t} className="py-4"><dt className="font-semibold">{c.t}</dt><dd>{c.d}</dd></div>)}
           </dl>
-          <p className="!mt-8">If something here is unclear, <Link className="link" href="/contact">ask me</Link>. You can also read <Link className="link" href="/how-it-works">how it works</Link>.</p>
-          <p className="font-semibold">{FOUNDER_NAME ?? <FillIn what="founder name" />}, who runs BetterDesk</p>
+          <p className="!mt-8">Questions? <Link className="link" href="/contact">Ask {FOUNDER_NAME ?? <FillIn what="founder name" />}</Link>, who runs BetterDesk. You can also read <Link className="link" href="/how-it-works">how it works</Link>.</p>
         </div>
       </div>
     </>

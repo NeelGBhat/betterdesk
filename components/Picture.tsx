@@ -9,6 +9,8 @@ type Props = {
   crop: CropName;
   /** A tighter crop for narrow screens, or "none" to download nothing there. */
   phone?: CropName | "none";
+  /** With "none": the widths that download nothing. Phones and small tablets unless told otherwise. */
+  unless?: string;
   sizes: string;
   alt: string;
   first?: boolean;
@@ -17,12 +19,12 @@ type Props = {
 };
 
 /** One photograph with its own phone crop. The browser fetches a single file. */
-export function Picture({ crop, phone, sizes, alt, first = false, eager = false, imgRef }: Props) {
+export function Picture({ crop, phone, unless = PHONE, sizes, alt, first = false, eager = false, imgRef }: Props) {
   const wide = PHOTOS[crop];
   const small = phone && phone !== "none" ? PHOTOS[phone] : null;
   return (
     <picture>
-      {phone === "none" && <source media={PHONE} srcSet={NOTHING} />}
+      {phone === "none" && <source media={unless} srcSet={NOTHING} />}
       {small && <source media={PHONE} type="image/avif" srcSet={small.avif} sizes="100vw" width={small.width} height={small.height} />}
       {small && <source media={PHONE} type="image/webp" srcSet={small.webp} sizes="100vw" width={small.width} height={small.height} />}
       <source type="image/avif" srcSet={wide.avif} sizes={sizes} />

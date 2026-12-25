@@ -19,3 +19,4 @@ run_betterdesk_*.py
 .env*
 supabase/
 .claude/
+cloudflare/

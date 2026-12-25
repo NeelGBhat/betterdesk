@@ -15,6 +15,13 @@ export const LEGAL_NAME = env(process.env.NEXT_PUBLIC_LEGAL_NAME);
 export const MAILING_ADDRESS = env(process.env.NEXT_PUBLIC_MAILING_ADDRESS);
 /** Set to "yes" only after a qualified person has reviewed the privacy page and terms. */
 export const LEGAL_REVIEWED = process.env.NEXT_PUBLIC_LEGAL_REVIEWED === "yes";
+/** The form needs storage and email behind it. Until those exist, set this to "off" and the contact page asks for an email instead. */
+export const INQUIRY_FORM = process.env.NEXT_PUBLIC_INQUIRY_FORM !== "off";
+/** A ten-digit US number, ready to dial. */
+export const telHref = (phone: string) => {
+  const n = phone.replace(/[^\d+]/g, "");
+  return `tel:${/^\d{10}$/.test(n) ? `+1${n}` : n}`;
+};
 /** Previews and local builds are never indexed. */
 export const INDEXABLE = process.env.VERCEL_ENV === "production" && SITE_URL !== null;
 

@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useReducer, useRef, useState } from "react";
+import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { RoundPot, WoodBox } from "./Containers";
-import { InkCheck } from "./InkCheck";
+import { InkCheck, Tick } from "./InkCheck";
 import { World } from "./World";
 import { track } from "@/lib/analytics";
+import { moves } from "@/lib/moves";
 import { APPROVED_TEXT, DEMO_LABEL_TEXT, SAMPLE_ORDER, SAMPLES, whole, type FixedLine, type SampleId } from "@/lib/demo/fixtures";
 import {
   canApprove, fresh, isStopped, parseQty, qtyError, reduce, remainingChecks, total,
@@ -46,6 +47,15 @@ const fixed = (l: FixedLine) => (
   <Line key={l.code} phrase={l.phrase} item={<><Code>{l.code}</Code> {whole(l.name)}</>} qty={String(l.qty)} price={usd(l.unitCents)} sum={usd(l.qty * l.unitCents)} />
 );
 
+/** A line that still needs a person, or was taken out by one. It keeps its place, so the list never jumps when it is answered. */
+const Waiting = ({ phrase, item, note, open = true }: { phrase: string; item: React.ReactNode; note: string; open?: boolean }) => (
+  <li className="line" data-open={open ? "" : undefined}>
+    <p className="line-said"><span className="sr-only">From the email: </span>“{phrase}”</p>
+    <p className="line-item">{item}</p>
+    <p className="line-note">{note}</p>
+  </li>
+);
+
 /** One question about the order. The amber words in the email lead here. */
 function Check({ done, lit, onLeave, children, ...rest }: { id: string; "aria-labelledby": string; done: boolean; lit: boolean; onLeave: () => void; children: React.ReactNode }) {
   return (
@@ -65,7 +75,12 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
   const completed = useRef(false);
   const root = useRef<HTMLElement | null>(null);
   const tabs = useRef<Partial<Record<SampleId, HTMLButtonElement | null>>>({});
+  const row = useRef<HTMLDivElement | null>(null);
+  const rule = useRef<HTMLSpanElement | null>(null);
+  const body = useRef<HTMLDivElement | null>(null);
+  const before = useRef<SampleId>("nursery");
   const outcome = useRef<HTMLDivElement | null>(null);
+  const approve = useRef<HTMLButtonElement | null>(null);
   const travel = useRef<HTMLSpanElement | null>(null);
   const trip = useRef<Animation | null>(null);
   const uid = useId();
@@ -78,6 +93,40 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
   const checks = remainingChecks(s);
   const sum = total(s);
   const ready = canApprove(s);
+
+  // One rule sits under the chosen order and moves to the next. Until it is measured, a plain underline does the job.
+  useEffect(() => {
+    const box = row.current, bar = rule.current, label = tabs.current[s.sample]?.firstElementChild;
+    if (!box || !bar || !(label instanceof HTMLElement)) return;
+    const place = () => {
+      const a = label.getBoundingClientRect(), o = box.getBoundingClientRect();
+      bar.style.transform = `translate(${a.left - o.left}px, ${a.bottom - o.bottom}px) scaleX(${a.width})`;
+    };
+    place();
+    const shown = requestAnimationFrame(() => { box.dataset.ruled = ""; });
+    const size = new ResizeObserver(place);
+    size.observe(box);
+    size.observe(label);
+    return () => { cancelAnimationFrame(shown); size.disconnect(); };
+  }, [s.sample]);
+
+  // The next order comes in from the side its name is on. The words are already the new ones; only their place moves.
+  useEffect(() => {
+    const from = before.current;
+    before.current = s.sample;
+    if (from === s.sample || !moves()) return;
+    const x = SAMPLE_ORDER.indexOf(s.sample) > SAMPLE_ORDER.indexOf(from) ? 8 : -8;
+    const slide = [...(body.current?.querySelectorAll(".letter, .order-lines ul, .check-in") ?? [])].map((el) =>
+      el.animate([{ opacity: 0.6, transform: `translateX(${x}px)` }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }));
+    return () => slide.forEach((m) => m.cancel());
+  }, [s.sample]);
+
+  // The travelling rule is aimed at one place on the screen. If the window changes shape, it stops.
+  useEffect(() => {
+    const stop = () => trip.current?.cancel();
+    window.addEventListener("resize", stop);
+    return () => window.removeEventListener("resize", stop);
+  }, []);
 
   function act(a: DemoAction, announce?: (next: DemoState) => string) {
     if (a.type === "select" || a.type === "reset") {
@@ -109,8 +158,7 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
   function lead(from: HTMLElement, id: CheckId) {
     const to = document.getElementById(`${uid}-${id}`), box = root.current, dot = travel.current;
     trip.current?.cancel();
-    setLit(id);
-    if (!to || !box || !dot || !window.matchMedia("(min-width: 56rem) and (prefers-reduced-motion: no-preference)").matches) return;
+    if (!to || !box || !dot || !moves() || !window.matchMedia("(min-width: 56rem)").matches) return;
     const rects = from.getClientRects();
     const a = rects[rects.length - 1], b = to.getBoundingClientRect(), o = box.getBoundingClientRect();
     if (a.top < 0 || a.bottom > innerHeight || b.top < 0 || b.top + 48 > innerHeight) return;
@@ -130,9 +178,9 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
     if (!to) return;
     const r = to.getBoundingClientRect();
     lead(e.currentTarget, id);
-    const smooth = window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
     to.focus({ preventScroll: true });
-    if (r.top < 0 || r.bottom > innerHeight) to.scrollIntoView({ block: r.height > innerHeight * 0.8 ? "start" : "nearest", behavior: smooth ? "smooth" : "instant" });
+    setLit(id); // After the focus: leaving the words clears the mark.
+    if (r.top < 0 || r.bottom > innerHeight) to.scrollIntoView({ block: r.height > innerHeight * 0.8 ? "start" : "nearest", behavior: moves() ? "smooth" : "instant" });
   }
 
   const totalText = (n: DemoState) => {
@@ -157,7 +205,7 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
           className="ask"
           data-lit={lit === id ? "" : undefined}
           data-done={m.done ? "" : undefined}
-          onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) lead(e.currentTarget, id); }}
+          onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setLit(id); }}
           onBlur={() => setLit(null)}
           onClick={(e) => follow(e, id)}
         >
@@ -184,13 +232,42 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
   const bundle = SAMPLES.packaging.bundle;
   const { purple, duplicate } = SAMPLES.cleaning;
   const qty = parseQty(s.qtyInput);
+  /** Every line of the email, in its order, so what is listed always adds up to the total. */
+  function lines() {
+    const rows = sample.lines.map(fixed);
+    if (s.sample === "nursery") {
+      rows.push(size
+        ? fixed({ phrase: maple.phrase, code: size.code, name: size.name, qty: maple.qty, unitCents: size.unitCents })
+        : <Waiting key="maple" phrase={maple.phrase} item="Not matched yet" note="Needs a size" />);
+    } else if (s.sample === "packaging") {
+      rows.unshift(<Line key={bundle.code} phrase={bundle.phrase} item={<><Code>{bundle.code}</Code>, {bundle.name}</>} qty={String(bundle.qty)} price={usd(bundle.unitCents)} sum={usd(bundle.qty * bundle.unitCents)} />);
+    } else if (s.purple === "degreaser" && qty !== null) {
+      rows.push(fixed({ phrase: purple.phrase, code: purple.option.code, name: purple.option.name, qty, unitCents: purple.option.unitCents }));
+    } else {
+      rows.push(s.purple === "remove"
+        ? <Waiting key="purple" phrase={purple.phrase} item="Removed from this order" note="Ask the customer" open={false} />
+        : <Waiting key="purple" phrase={purple.phrase} item={s.purple ? <><Code>{purple.option.code}</Code> {whole(purple.option.name)}</> : "Not matched yet"} note={s.purple ? "Needs a quantity" : "Needs an answer"} />);
+    }
+    return rows;
+  }
+
+  /** On a phone the total and the button are well below the choice, so the panel carries both. It is always there, so nothing below it moves. */
+  const next = (
+    <p className="check-next">
+      <span>
+        {stopped ? "Nothing was approved." : <>{sum.partial ? "Subtotal" : "Total"} <b className="num">{usd(sum.cents)}</b>{ready || s.approved ? "." : " so far."}</>}
+        {s.approved && " Approved."}
+      </span>
+      {ready && <button type="button" className="link" onClick={() => { approve.current?.focus({ preventScroll: true }); approve.current?.scrollIntoView({ block: "center", behavior: moves() ? "smooth" : "instant" }); }}>Go to Approve</button>}
+    </p>
+  );
   const qtyErr = s.purple === "degreaser" && s.qtyInput.trim() !== "" ? qtyError(s.qtyInput) : null;
 
   return (
     <section ref={root} aria-labelledby={`${uid}-title`} className="order paper on-photo demo">
       <div className="order-bar">
         <H id={`${uid}-title`} className="order-label">{DEMO_LABEL_TEXT}</H>
-        <div role="group" aria-label="Sample order" className="samples">
+        <div ref={row} role="group" aria-label="Sample order" className="samples">
           {SAMPLE_ORDER.map((id) => (
             <button
               key={id}
@@ -200,13 +277,14 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
               onClick={() => act({ type: "select", sample: id }, () => `${SAMPLES[id].tab} sample order.`)}
               className="sample"
             >
-              <span>{SAMPLES[id].tab}</span>
+              <span data-label={SAMPLES[id].tab}>{SAMPLES[id].tab}</span>
             </button>
           ))}
+          <span ref={rule} className="sample-rule" aria-hidden="true" />
         </div>
       </div>
 
-      <div className="order-body" data-sample={s.sample}>
+      <div ref={body} className="order-body" data-sample={s.sample}>
         <div className="order-cell order-email">
           <Sub className="font-semibold"><span className="sr-only">Email from </span>{sample.from}</Sub>
           <p className="letter mt-2" data-testid="demo-email">{letter()}</p>
@@ -223,10 +301,6 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
                 <p className="soft">“{maple.phrase}”</p>
                 <p className="check-flag">{size ? <><Code>{size.code}</Code> {size.name}</> : maple.flag}</p>
                 <Sub id={`${uid}-maple-q`} className="check-q">{size ? "You chose this maple." : "Which maple did Dana mean?"}</Sub>
-                <p className="check-money num">
-                  <span><span className="sr-only">Quantity </span>{maple.qty} × {size ? usd(size.unitCents) : "price"}</span>
-                  <b className="font-semibold">{size ? usd(maple.qty * size.unitCents) : "Choose a size"}</b>
-                </p>
               </div>
               <div className="check-do">
                 <fieldset disabled={locked}>
@@ -251,6 +325,7 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
                   </div>
                 </fieldset>
                 <p className="hint">The outlines show the container, not the height of the tree.</p>
+                {next}
               </div>
             </div>
           </Check>
@@ -262,11 +337,7 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
               <div className="check-ask">
                 <p className="soft">“{bundle.phrase}”</p>
                 <p className="font-semibold"><Code>{bundle.code}</Code>, {bundle.name}</p>
-                <p className="check-flag">{s.bundlesConfirmed ? "You confirmed 12 bundles." : bundle.flag}</p>
-                <p className="check-money num">
-                  <span><span className="sr-only">Quantity </span>{bundle.qty} bundles × {usd(bundle.unitCents)}</span>
-                  <b className="font-semibold">{usd(bundle.qty * bundle.unitCents)}</b>
-                </p>
+                <p className="check-flag">{s.bundlesConfirmed ? <><Tick />You confirmed 12 bundles.</> : bundle.flag}</p>
               </div>
               <div className="check-do">
                 <Sub id={`${uid}-bundles-q`} className="check-q !mt-0">300 boxes make 12 bundles of 25.</Sub>
@@ -278,6 +349,7 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
                     <span>Yes, 12 bundles is right</span>
                   </label>
                 </fieldset>
+                {next}
               </div>
             </div>
           </Check>
@@ -319,14 +391,6 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
                 <Sub id={`${uid}-purple-q`} className="check-q">
                   {s.purple === "remove" ? "Ask the customer first." : s.purple === "degreaser" ? "Matched to the degreaser." : "What is the purple stuff?"}
                 </Sub>
-                <p className="check-money num">
-                  {s.purple === "remove" ? <span className="font-sans">Nothing is sent from this demo.</span> : (
-                    <>
-                      <span>{qty !== null && s.purple === "degreaser" ? qty : "Quantity unknown"} × {s.purple === "degreaser" ? usd(purple.option.unitCents) : "price"}</span>
-                      <b className="font-semibold">{qty !== null && s.purple === "degreaser" ? usd(qty * purple.option.unitCents) : s.purple === "degreaser" ? "Not yet" : "Choose"}</b>
-                    </>
-                  )}
-                </p>
               </div>
               <div className="check-do">
                 <fieldset disabled={locked}>
@@ -360,10 +424,11 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
                       onBlur={() => { if (qty !== null) setSaid(`Quantity ${qty}. ${totalText(s)}`); }}
                     />
                     <p id={`${uid}-qty-msg`} className={qtyErr ? "err" : "hint"}>
-                      {qtyErr ?? (s.purple === "remove" ? "No quantity needed." : "The email doesn't say, so you have to.")}
+                      {qtyErr ?? (s.purple === "remove" ? "No quantity needed. Nothing is sent from this demo." : "The email doesn't say. Enter the number the customer gives you.")}
                     </p>
                   </div>
                 </fieldset>
+                {next}
               </div>
             </div>
           </Check>
@@ -371,7 +436,7 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
 
         <div className="order-cell order-lines">
           <Sub className="font-semibold">Matched to your item codes</Sub>
-          <ul className="mt-1">{sample.lines.map(fixed)}</ul>
+          <ul className="mt-1">{lines()}</ul>
         </div>
 
         <div className="order-cell order-foot">
@@ -407,12 +472,13 @@ export function OrderDemo({ headingLevel = 2, showLinks = false, picture = false
               <p key={sum.cents} className="num" data-testid="order-total">{usd(sum.cents)}</p>
             </div>
             <div className="mt-4 flex flex-wrap gap-3">
-              {!locked && (
-                <button type="button" className="btn btn-primary" disabled={!ready} aria-describedby={`${uid}-why`} onClick={() => act({ type: "approve" })}>Approve</button>
+              {/* It keeps its place after approval, so a second tap cannot land on “Start again” and lose the order. */}
+              {!stopped && (
+                <button ref={approve} type="button" className="btn btn-primary approve" data-approved={s.approved ? "" : undefined} disabled={!ready} aria-describedby={`${uid}-why`} onClick={() => act({ type: "approve" })}>{s.approved ? "Approved" : "Approve"}</button>
               )}
               <button type="button" className="btn btn-quiet" onClick={() => act({ type: "reset" }, () => "Started again with the nursery order.")}>Start again</button>
             </div>
-            {showLinks && (
+            {(showLinks || s.approved) && (
               <p className="mt-4">Next, <Link className="link" href="/pricing">see pricing</Link> or <Link className="link" href="/contact">send an inquiry</Link>.</p>
             )}
           </div>

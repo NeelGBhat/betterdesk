@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BOOKING_URL } from "@/lib/site";
+
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (

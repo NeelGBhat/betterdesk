@@ -6,3 +6,12 @@ export function InkCheck({ className = "" }: { className?: string }) {
     </svg>
   );
 }
+
+/** A small drawn tick for a count someone confirmed. Not green: confirming a line is not approving an order. */
+export function Tick() {
+  return (
+    <svg viewBox="0 0 18 18" className="tick" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
+      <path pathLength={1} d="M3 9.8l3.9 3.9L15 4.6" />
+    </svg>
+  );
+}

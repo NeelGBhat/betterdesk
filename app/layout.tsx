@@ -3,6 +3,7 @@ import { Archivo, Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { Reveals } from "@/components/Reveals";
 import { INDEXABLE, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const text = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-text", display: "swap" });
@@ -21,14 +22,14 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#f8f7f2", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#16112b", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${text.variable} ${head.variable}`}>
-      <body>
+      <body id="top">
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
-        <a href="#main" className="btn btn-primary sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50">
+        <a href="#main" className="skip btn">
           Skip to content
         </a>
         <Header />
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </main>
         <Footer />
+        <Reveals />
       </body>
     </html>
   );
