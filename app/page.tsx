@@ -49,7 +49,7 @@ export default function Home() {
           <ul className="plain-list md:-mt-4">
             <li>Orders arrive as PDFs, spreadsheets and quick emails.</li>
             <li>Someone types every line into your system.</li>
-            <li>&quot;The big ones, same as last time&quot; takes a phone call to work out.</li>
+            <li>“The big ones, same as last time” takes a phone call to work out.</li>
           </ul>
         </div>
       </section>

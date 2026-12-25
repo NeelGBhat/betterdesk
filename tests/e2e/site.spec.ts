@@ -117,7 +117,7 @@ test.describe("agreed copy and prices", () => {
       "Set up for you. Your customers keep ordering the way they do now.",
       "Orders arrive as PDFs, spreadsheets and quick emails.",
       "Someone types every line into your system.",
-      '"The big ones, same as last time" takes a phone call to work out.',
+      "“The big ones, same as last time” takes a phone call to work out.",
       "BetterDesk does not guess when something is unclear. It asks. Nothing is entered until someone on your team approves it.",
       "We learn your items, your customers' wording and your most common order formats. When something changes, we update it.",
       "$1,500 setup, then $400 a month. The first two clients pay $750 for setup.",

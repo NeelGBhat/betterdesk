@@ -68,7 +68,7 @@ const STEPS = [
     show: (
       <div className="paper p-6 sm:p-7">
         <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-4"><p><span className="num font-semibold">{chosen.code}</span> {whole(chosen.name)}</p><p className="num font-semibold">{usd(chosen.unitCents)}</p></div>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-4"><p className="flex items-center gap-3 font-semibold"><InkCheck className="still !h-9 !w-9" /> Approved by a person</p><p className="num text-[1.5rem] font-bold">{usd(sum)}</p></div>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 pt-4"><p className="flex items-center gap-3 font-semibold leading-snug"><InkCheck className="still !h-9 !w-9" /> Approved by a person</p><p className="num text-[1.5rem] font-bold">{usd(sum)}</p></div>
       </div>
     ),
   },
