@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { OrderDemo } from "@/components/OrderDemo";
 import { BookButton } from "@/components/BookButton";
-import { PageIntro } from "@/components/ui";
+import { OrderDemo } from "@/components/OrderDemo";
 
 export const metadata: Metadata = {
   title: "Demo",
@@ -11,14 +10,11 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <>
-      <PageIntro title="Try it on a sample order">
-        <p>Three made-up orders. Nothing you do here is saved or sent anywhere.</p>
-      </PageIntro>
-      <div className="frame pb-10">
-        <OrderDemo showLinks />
-        <div className="mt-8"><BookButton /></div>
-      </div>
-    </>
+    <div className="frame pb-20 pt-6 md:pb-28 md:pt-9">
+      <h1 className="h2">Try it on a sample order</h1>
+      <p className="lede mb-7 mt-2">Three made-up orders. Nothing you do here is saved or sent anywhere.</p>
+      <OrderDemo showLinks picture />
+      <div className="mt-9"><BookButton /></div>
+    </div>
   );
 }

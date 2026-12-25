@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { OrderDemo } from "@/components/OrderDemo";
-import { Closing, PageIntro } from "@/components/ui";
+import { Picture } from "@/components/Picture";
+import { Closing } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "For wholesale nurseries",
@@ -19,29 +20,24 @@ const POINTS = [
 export default function Page() {
   return (
     <>
-      <PageIntro title="Plant orders in. No retyping.">
-        <p>For wholesale nurseries whose customers order by email. The demo below uses made-up nursery data.</p>
-      </PageIntro>
-      <div className="frame pb-10">
-        <dl>
-          {POINTS.map((p) => (
-            <div key={p.t} className="rule-t grid gap-1 py-5 md:grid-cols-[1fr_1.4fr] md:gap-8">
-              <dt className="font-semibold">{p.t}</dt>
-              <dd>{p.d}</dd>
-            </div>
-          ))}
-        </dl>
+      <div className="frame pb-10 md:pb-16">
+        <div className="bench">
+          <div className="bench-photo"><Picture crop="pots" phone="pots-phone" sizes="(min-width: 75rem) 40rem, (min-width: 56rem) 52vw, 100vw" alt="A row of young plants in black nursery containers on a wooden bench." first /></div>
+          <div>
+            <h1 className="h1">Plant orders in. No retyping.</h1>
+            <p className="lede mt-5">For wholesale nurseries whose customers order by email. The demo below uses made-up nursery data.</p>
+          </div>
+        </div>
+        <dl className="border-t border-rule">{POINTS.map((p) => <div key={p.t} className="fact"><dt>{p.t}</dt><dd>{p.d}</dd></div>)}</dl>
       </div>
-      <section className="section rule-t">
+      <section className="section band">
         <div className="frame">
-          <h2 className="h2 max-w-[24ch]">“One of the big Japanese maples”</h2>
-          <p className="prose-w mt-4 text-lg">
+          <h2 className="h2">“One of the big Japanese maples”</h2>
+          <p className="lede mb-9 mt-5 max-w-[42rem]">
             Two sizes on the sample list could be “big”: a 15 gallon at $95.00 and a 24 inch box at $240.00. BetterDesk does not pick one. It shows both and waits for a person.
           </p>
-          <div className="mt-8"><OrderDemo headingLevel={3} /></div>
-          <p className="mt-6">
-            <Link className="link" href="/how-it-works">How it works, step by step</Link>
-          </p>
+          <OrderDemo headingLevel={3} />
+          <p className="mt-9"><Link className="link" href="/how-it-works">How it works, step by step</Link></p>
         </div>
       </section>
       <Closing />

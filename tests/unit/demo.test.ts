@@ -44,8 +44,8 @@ describe("packaging order", () => {
     const a = run(c, { type: "approve" });
     expect(run(a, { type: "bundles", confirmed: false }).bundlesConfirmed).toBe(true);
   });
-  it("reset keeps the sample on screen", () => {
-    expect(run(start, { type: "bundles", confirmed: true }, { type: "reset" })).toEqual(fresh("packaging"));
+  it("start again goes back to the untouched nursery order", () => {
+    expect(run(start, { type: "bundles", confirmed: true }, { type: "reset" })).toEqual(fresh("nursery"));
   });
 });
 
@@ -97,7 +97,7 @@ describe("cleaning order", () => {
       expect(after).toEqual(s);
       expect(after.approved).toBe(false);
     }
-    expect(run(run(start, { type: "duplicate", choice: "stop" }), { type: "reset" })).toEqual(fresh("cleaning"));
+    expect(run(run(start, { type: "duplicate", choice: "stop" }), { type: "reset" })).toEqual(fresh("nursery"));
   });
 });
 

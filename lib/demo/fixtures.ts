@@ -68,3 +68,6 @@ export const SAMPLES = {
 export const SAMPLE_ORDER: SampleId[] = ["nursery", "packaging", "cleaning"];
 export const DEMO_LABEL_TEXT = "Demo with made-up orders.";
 export const APPROVED_TEXT = "Approved. In a real setup, this would now go into your system.";
+
+/** The same name with its size kept on one line, so "24 in box" never breaks in the middle. */
+export const whole = (name: string) => name.replace(/\d+ (gal|in box)$/, (size) => size.replaceAll(" ", "\u00a0"));

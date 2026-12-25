@@ -4,7 +4,7 @@ import { LEGAL_REVIEWED } from "@/lib/site";
 export function LegalNote() {
   if (LEGAL_REVIEWED) return null;
   return (
-    <p className="flag frame-note mb-8 rounded-md p-4 font-semibold text-check-ink" data-legal-draft>
+    <p className="note-flag mb-8 font-semibold" data-legal-draft>
       Draft: needs legal review before launch.
     </p>
   );

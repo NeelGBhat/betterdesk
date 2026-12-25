@@ -1,13 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Schibsted_Grotesk } from "next/font/google";
-import localFont from "next/font/local";
+import { Archivo, Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { INDEXABLE, SITE_NAME, SITE_URL } from "@/lib/site";
 
-const text = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-text", display: "swap" });
-const code = localFont({ src: "./fonts/MartianMono-Variable.woff2", variable: "--font-code", display: "swap", weight: "100 800" });
+const text = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-text", display: "swap" });
+const head = Archivo({ subsets: ["latin"], variable: "--font-head", display: "swap", axes: ["wdth"] });
 
 const description =
   "BetterDesk reads each emailed order, matches it to your item codes and gets it ready for your system. Your team approves every one. A new service for small wholesalers.";
@@ -26,8 +25,9 @@ export const viewport: Viewport = { themeColor: "#f8f7f2", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${text.variable} ${code.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${text.variable} ${head.variable}`}>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
         <a href="#main" className="btn btn-primary sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50">
           Skip to content
         </a>

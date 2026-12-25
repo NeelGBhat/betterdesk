@@ -1,0 +1,15 @@
+# Project skills
+
+Seven skill folders, copied by hand from their public repositories at a fixed commit after reading them. No installer was run and nothing outside this folder was changed. They guide coding work; they are not part of the site and never deploy (`.vercelignore`).
+
+| Folder | Source | Commit | License |
+|---|---|---|---|
+| frontend-design | anthropics/skills | 719bc4d770751e89b8937629f83a2f87bcdef070 | LICENSE.txt in folder |
+| webapp-testing | anthropics/skills | 719bc4d770751e89b8937629f83a2f87bcdef070 | LICENSE.txt in folder |
+| react-best-practices | vercel-labs/agent-skills | 18e8440f8e9eebe072fe1617bf19af957e942a97 | MIT, stated in SKILL.md |
+| web-design-guidelines | vercel-labs/agent-skills | 18e8440f8e9eebe072fe1617bf19af957e942a97 | MIT, stated in the source repository's README (no license file there) |
+| supabase | supabase/agent-skills | c9be0e931b7930f7d02126d04774d904c381e7d7 | LICENSE in folder |
+| writing-plans | obra/superpowers | 522986dabe61efd8bee711a6ffe30df679cf6195 | LICENSE in folder |
+| verification-before-completion | obra/superpowers | 522986dabe61efd8bee711a6ffe30df679cf6195 | LICENSE in folder |
+
+`CLAUDE.md`, `PRODUCT.md` and `DESIGN.md` win over anything a skill says.

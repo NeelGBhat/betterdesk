@@ -24,7 +24,7 @@ export function parseField(key: CalcKey, raw: string): { ok: true; value: number
   }
   const value = Number(t);
   if (!Number.isFinite(value)) return { ok: false, error: "That number is too large." };
-  if (key === "share" && value > 100) return { ok: false, error: "Use a percent from 0 to 100." };
+  if (key === "share" && value > 100) return { ok: false, error: "Enter a percentage from 0 to 100." };
   if (value > LIMITS[key]) return { ok: false, error: `Use ${LIMITS[key].toLocaleString("en-US")} or less.` };
   return { ok: true, value };
 }

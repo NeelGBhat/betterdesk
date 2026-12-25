@@ -5,8 +5,10 @@ const ROUTES = ["/", "/how-it-works", "/demo", "/pricing", "/industries/wholesal
 const WIDTHS = [360, 768, 1280, 1600];
 const events = (page: Page) => page.evaluate(() => (window as unknown as { __bdEvents?: string[] }).__bdEvents ?? []);
 const axe = async (page: Page) => {
+  // Colours are judged at rest, not halfway through a fade.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 160) + " | " + (n.any[0]?.message ?? "")).join(" ;; ")}`)).toEqual([]);
 };
 const emailText = (page: Page) =>
   page.getByTestId("demo-email").first().evaluate((el) => {
@@ -146,7 +148,8 @@ test.describe("agreed copy and prices", () => {
   });
 
   test("no page shows a price that is not on the price list", async ({ page }) => {
-    const allowed = new Set(["$750", "$1,500", "$400", "$95.00", "$240.00"]);
+    // The offer, the two maples, and Dana's made-up receipt on the walk-through.
+    const allowed = new Set(["$750", "$1,500", "$400", "$95.00", "$240.00", "$6.50", "$18.00", "$5.75", "$78.00", "$108.00", "$115.00", "$396.00"]);
     for (const r of ["/how-it-works", "/industries/wholesale-nurseries", "/security", "/about", "/contact", "/privacy", "/terms"]) {
       await page.goto(r);
       const text = await page.locator("main").evaluate((m) => {
@@ -182,11 +185,11 @@ for (const where of ["/", "/demo"]) {
     test("nursery: both sizes, changing the choice, approval and start again", async ({ page }) => {
       const approve = page.getByRole("button", { name: "Approve" });
       expect(await emailText(page)).toBe("Hi, can we get 12 lavender 1 gal, 6 boxwood 5 gal, 20 blue fescue 1 gal, and one of the big Japanese maples? Need it Thursday. Thanks, Dana, Example Landscaping");
-      await expect(page.getByText("Flag: two sizes could match")).toBeVisible();
+      await expect(page.locator(".demo").getByText("Flag: two sizes could match")).toBeVisible();
       await expect(total(page)).toHaveText("$301.00");
-      await expect(page.getByText("Total so far")).toBeVisible();
+      await expect(page.getByText("The maple isn't in it yet.")).toBeVisible();
       await expect(approve).toBeDisabled();
-      await expect(page.getByText("Choose a maple size.")).toBeVisible();
+      await expect(page.getByText("Choose a size before you approve.")).toBeVisible();
       expect(await events(page)).toEqual([]);
       await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
 
@@ -231,7 +234,9 @@ for (const where of ["/", "/demo"]) {
       await approve.click();
       await expect(page.getByTestId("approved")).toBeVisible();
       await page.getByRole("button", { name: "Start again" }).click();
-      await expect(page.getByRole("button", { name: "Packaging" })).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByRole("button", { name: "Nursery" })).toHaveAttribute("aria-pressed", "true");
+      await expect(total(page)).toHaveText("$301.00");
+      await page.getByRole("button", { name: "Packaging" }).click();
       await expect(box).not.toBeChecked();
     });
 
@@ -282,6 +287,9 @@ for (const where of ["/", "/demo"]) {
       expect(await events(page)).toEqual(["demo_started"]);
       await axe(page);
       await page.getByRole("button", { name: "Start again" }).click();
+      await expect(page.getByRole("button", { name: "Nursery" })).toBeFocused();
+      await expect(total(page)).toHaveText("$301.00");
+      await page.getByRole("button", { name: "Cleaning supplies" }).click();
       await expect(page.getByRole("radio", { name: "New order" })).toBeEnabled();
       await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
     });
@@ -392,4 +400,151 @@ test.describe("visitor journeys", () => {
     await page.keyboard.press("Enter");
     await expect(page.locator("#main")).toBeFocused();
   });
+});
+
+test.describe("phone menu", () => {
+  test("phone: the menu opens, closes with Escape and leads to a page", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/pricing");
+    const menu = page.getByRole("button", { name: "Menu" });
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav).toBeHidden();
+    await menu.click();
+    await expect(nav.getByRole("link", { name: "Pricing" })).toHaveAttribute("aria-current", "page");
+    await axe(page);
+    await page.keyboard.press("Escape");
+    await expect(nav).toBeHidden();
+    await menu.click();
+    await nav.getByRole("link", { name: "How it works" }).click();
+    await expect(page).toHaveURL(/\/how-it-works$/);
+    await expect(nav).toBeHidden();
+  });
+});
+
+test.describe("which maple: words, check and picture", () => {
+  const world = (page: Page) => page.locator(".world").first();
+  const phrase = (page: Page) => page.getByRole("link", { name: /the big Japanese maples/ }).first();
+
+  test("the question is on the first screen and leads to its check by mouse and keyboard", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await expect(phrase(page)).toBeInViewport({ ratio: 1 });
+    const check = page.getByRole("group", { name: "Which maple did Dana mean?" });
+    await phrase(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(check).toBeFocused();
+    await expect(check).toBeInViewport();
+    await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+    await expect(total(page)).toHaveText("$301.00");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("radio", { name: /MAP-15/ })).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(total(page)).toHaveText("$396.00");
+    await expect(page.getByRole("radio", { name: /MAP-15/ })).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(total(page)).toHaveText("$541.00");
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("the green check appears only after a person approves", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("radio", { name: /MAP-15/ }).check();
+    await expect(page.locator(".demo .ink-check")).toHaveCount(0);
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.locator(".demo .ink-check")).toBeVisible();
+    await page.waitForTimeout(600);
+    await expect(page.locator(".demo .ink-check")).toBeVisible();
+  });
+
+  test("other pictures load only when chosen, and the last choice wins", async ({ page }) => {
+    const pics: string[] = [];
+    page.on("request", (r) => { if (r.resourceType() === "image") pics.push(r.url()); });
+    // Packaging is slow, so its picture arrives after the visitor has moved on.
+    await page.route(/\/box-\d+/, async (r) => { await new Promise((ok) => setTimeout(ok, 900)); await r.continue(); });
+    await page.goto("/", { waitUntil: "networkidle" });
+    expect(pics.filter((u) => /\/(box|gloves)/.test(u))).toEqual([]);
+    await page.getByRole("button", { name: "Packaging" }).click();
+    await page.getByRole("button", { name: "Cleaning supplies" }).click();
+    await expect(world(page)).toHaveAttribute("data-world", "cleaning");
+    await page.waitForTimeout(1300);
+    await expect(world(page)).toHaveAttribute("data-world", "cleaning");
+    await expect(total(page)).toHaveText("$92.50");
+  });
+
+  test("a picture that fails to load leaves the current one in place", async ({ page }) => {
+    await page.route(/\/box/, (r) => r.abort());
+    await page.goto("/");
+    await page.getByRole("button", { name: "Packaging" }).click();
+    await expect(total(page)).toHaveText("$378.00");
+    await page.waitForTimeout(500);
+    await expect(world(page)).toHaveAttribute("data-world", "nursery");
+    await page.getByRole("button", { name: "Cleaning supplies" }).click();
+    await expect(world(page)).toHaveAttribute("data-world", "cleaning");
+  });
+
+  test("phones never download the desktop pictures", async ({ page }) => {
+    const pics: string[] = [];
+    page.on("request", (r) => { if (r.resourceType() === "image" && r.url().startsWith("http")) pics.push(r.url().split("/").pop()!); });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    expect(pics.filter((n) => /^maple/.test(n)).length).toBe(1);
+    expect(pics.some((n) => n.startsWith("maple-phone"))).toBe(true);
+    await phrase(page).click();
+    await expect(page.getByRole("group", { name: "Which maple did Dana mean?" })).toBeInViewport();
+  });
+
+  test("the order works with every picture blocked", async ({ page }) => {
+    await page.route("**/*", (r) => (r.request().resourceType() === "image" ? r.abort() : r.continue()));
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "Try the demo" })).toBeVisible();
+    await page.getByRole("radio", { name: /MAP-15/ }).check();
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByTestId("approved")).toBeVisible();
+  });
+
+  test("reduced motion keeps every result and drops the movement", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Packaging" }).click();
+    await expect(world(page)).toHaveAttribute("data-world", "packaging");
+    await page.getByRole("button", { name: "Start again" }).click();
+    await page.getByRole("radio", { name: /MAP-24/ }).check();
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByTestId("approved")).toBeVisible();
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  });
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("the words, prices, pages and the question are all there", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await expect(page.locator("h1")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Pricing" })).toBeVisible();
+    for (const s of ["LAV-01", "MAP-15", "MAP-24", "$240.00", "$301.00"]) await expect(page.locator(".demo").getByText(s).first()).toBeVisible();
+    await expect(page.locator("noscript p")).toHaveText("Turn on JavaScript to choose a size and approve this order.");
+    await expect(page.locator("noscript p")).toBeVisible();
+    await page.getByRole("link", { name: /the big Japanese maples/ }).first().click();
+    await expect(page.getByText("Which maple did Dana mean?")).toBeInViewport();
+    await page.goto("/pricing");
+    await expect(page.locator("table")).toContainText("$1,500");
+  });
+});
+
+test("every zero is a plain oval: no monospace face and no slashed-zero setting anywhere", async ({ page }) => {
+  for (const r of [...ROUTES, "/no-such-page-here"]) {
+    await page.goto(r);
+    await page.evaluate(() => document.fonts.ready);
+    const bad = await page.evaluate(() => {
+      const out = new Set<string>();
+      for (const el of document.querySelectorAll("body, body *")) {
+        const s = getComputedStyle(el);
+        if (/mono|courier|consolas|menlo/i.test(s.fontFamily)) out.add(`${el.tagName} ${s.fontFamily}`);
+        if (/slashed-zero/.test(s.fontVariantNumeric) || /"zero"(?! 0)/.test(s.fontFeatureSettings)) out.add(`${el.tagName} ${s.fontVariantNumeric} ${s.fontFeatureSettings}`);
+      }
+      return [...out];
+    });
+    expect(bad, r).toEqual([]);
+  }
 });

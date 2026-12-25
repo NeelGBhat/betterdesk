@@ -14,19 +14,16 @@ export default function Page() {
       <PageIntro title="A new, local service">
         <p>BetterDesk is just starting. It serves small wholesalers in Fremont, Newark, Union City and Hayward first, then the wider Bay Area.</p>
       </PageIntro>
-      <div className="frame pb-12">
-        <section className="rule-t prose-w py-8">
-          <h2 className="h2">Who runs it</h2>
-          <p className="mt-4 text-lg font-semibold">{FOUNDER_NAME ?? <FillIn what="founder name" />}</p>
-          <p className="mt-2">{FOUNDER_BIO ?? <FillIn what="short founder bio" />}</p>
-        </section>
-        <section className="rule-t prose-w py-8">
-          <h2 className="h2">What to expect</h2>
-          <p className="mt-4">
-            You deal with one person who sets up your orders, learns your item list and fixes things when they change. If BetterDesk is not a good fit for your volume, we will say so.
-          </p>
-        </section>
-      </div>
+      <dl className="frame pb-16 md:pb-24">
+        <div className="fact border-t border-rule">
+          <dt>Who runs it</dt>
+          <dd><span className="block font-semibold text-ink">{FOUNDER_NAME ?? <FillIn what="founder name" />}</span><span className="mt-1.5 block">{FOUNDER_BIO ?? <FillIn what="short founder bio" />}</span></dd>
+        </div>
+        <div className="fact">
+          <dt>What to expect</dt>
+          <dd>You deal with one person who sets up your orders, learns your item list and fixes things when they change. If BetterDesk is not a good fit for your volume, we will say so.</dd>
+        </div>
+      </dl>
       <Closing />
     </>
   );

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Calculator } from "@/components/Calculator";
-import { Closing, PageIntro } from "@/components/ui";
+import { Closing } from "@/components/ui";
 import { FAQ, INCLUDED, PRICE_ROWS, TERMS } from "@/lib/pricing";
 
 export const metadata: Metadata = {
@@ -12,48 +12,36 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
-      <PageIntro title="Simple pricing">
-        <p>$1,500 setup, then $400 a month. The first two clients pay $750 for setup.</p>
-      </PageIntro>
-      <div className="frame grid gap-10 pb-12 lg:grid-cols-2">
+      <div className="frame grid grid-cols-[minmax(0,1fr)] gap-8 pb-16 pt-10 min-[56rem]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] min-[56rem]:gap-[4.5rem] md:pb-24 md:pt-16">
         <div>
-          <table className="w-full border-collapse text-left text-lg">
+          <h1 className="h1">Simple pricing</h1>
+          <p className="lede mt-5 max-w-[26rem]">$1,500 setup, then $400 a month. The first two clients pay $750 for setup.</p>
+        </div>
+        <div className="paper px-6 pb-6 pt-3 sm:px-9 sm:pb-8 sm:pt-5">
+          <table className="w-full border-collapse text-left">
             <caption className="sr-only">Prices</caption>
-            <thead>
-              <tr className="border-b-2 border-ink"><th scope="col" className="py-2 font-semibold">Item</th><th scope="col" className="py-2 text-right font-semibold">Price</th></tr>
-            </thead>
+            <thead className="sr-only"><tr><th scope="col">Item</th><th scope="col">Price</th></tr></thead>
             <tbody>
               {PRICE_ROWS.map((r) => (
-                <tr key={r.item} className="border-b border-rule"><th scope="row" className="py-3 pr-4 font-normal">{r.item}</th><td className="num py-3 text-right font-semibold">{r.price}</td></tr>
+                <tr key={r.item} className="border-b border-rule"><th scope="row" className="py-4 pr-4 text-[1.125rem] font-medium">{r.item}</th><td className="price whitespace-nowrap py-4">{r.price}</td></tr>
               ))}
             </tbody>
           </table>
-          <h2 className="h3 mt-10">Terms</h2>
-          <ul className="mt-3 grid gap-2">
-            {TERMS.map((t) => <li key={t} className="rule-t pt-2">{t}</li>)}
-          </ul>
-        </div>
-        <div>
-          <h2 className="h3">What the client gets</h2>
-          <ul className="mt-3 grid gap-2">
-            {INCLUDED.map((t) => <li key={t} className="rule-t pt-2">{t}</li>)}
-          </ul>
+          <h2 className="h3 mt-7">Terms</h2>
+          <ul className="grid-rows mt-2">{TERMS.map((t) => <li key={t} className="py-3">{t}</li>)}</ul>
         </div>
       </div>
-      <section className="section rule-t">
-        <div className="frame"><Calculator /></div>
+      <section className="border-t border-rule">
+        <div className="frame section split">
+          <h2 className="h2">What the client gets</h2>
+          <ul className="grid-rows md:-mt-3">{INCLUDED.map((t) => <li key={t} className="py-3.5 text-[1.125rem]">{t}</li>)}</ul>
+        </div>
       </section>
-      <section className="section rule-t">
+      <section className="section band"><div className="frame"><Calculator /></div></section>
+      <section className="section">
         <div className="frame">
           <h2 className="h2">Questions</h2>
-          <dl className="mt-6">
-            {FAQ.map((f) => (
-              <div key={f.q} className="rule-t grid gap-1 py-5 md:grid-cols-[1fr_1.4fr] md:gap-8">
-                <dt className="font-semibold">{f.q}</dt>
-                <dd>{f.a}</dd>
-              </div>
-            ))}
-          </dl>
+          <dl className="mt-6">{FAQ.map((f) => <div key={f.q} className="fact"><dt>{f.q}</dt><dd>{f.a}</dd></div>)}</dl>
         </div>
       </section>
       <Closing />

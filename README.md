@@ -21,6 +21,7 @@ npm run release-check  # fails until every founder input, legal review and backe
 
 ## How it is put together
 - `app/` pages. `components/OrderDemo.tsx`, `Calculator.tsx` and `InquiryForm.tsx` are the three interactive parts.
+- `components/Opening.tsx` puts the words, the photograph (`World.tsx`) and the order sheet on the first screen.
 - `lib/demo/` made-up orders and the demo's rules. `lib/calculator.ts` the savings math. `lib/pricing.ts` prices and agreed pricing copy.
 - `lib/inquiry/` validation shared by browser and server, the request handler, and the storage and email adapters.
 - `supabase/migrations/` the inquiry tables. **Not applied anywhere yet.** Row security is on with no policies; only the server's service role can call the three functions.
@@ -36,3 +37,9 @@ npm run release-check  # fails until every founder input, legal review and backe
 Analytics: the site names five events (`lib/analytics.ts`) but no provider is attached, so nothing is collected until one is chosen and connected.
 
 The folders `docs/`, `scripts/*.mjs`, `BETTERDESK_*` and `run_betterdesk_overnight.py` belong to the earlier cleaning-contractor version and are kept only as history.
+
+## Photographs
+`lib/photos.ts` lists every crop in `public/photos`; `lib/credits.ts` holds the credits shown on `/terms#photos`. All are licensed CC BY 2.0. Check the original page for each photo again before launch.
+
+## Coding skills in this repository
+`.claude/skills/` holds seven small skill folders at fixed commits. See `.claude/skills/README.md`. They are not part of the site and never deploy.

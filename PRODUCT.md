@@ -21,4 +21,4 @@ Marketing pages, a demo that runs entirely in the browser on made-up orders, a s
 - Founder inputs (domain, name, bio, email, phone, legal name, booking link, mailing address) come only from environment values. Missing ones show as `[FILL IN]` in private drafts and block launch (`npm run release-check`).
 - Privacy and terms pages keep their "needs legal review" label until a qualified review is confirmed.
 
-The earlier version of this site described a different product for commercial cleaning contractors. It was retired on the `phase1-wholesale-site` branch and remains in git history.
+The earlier version of this site described a different product for commercial cleaning contractors. It has been retired and remains only in git history.

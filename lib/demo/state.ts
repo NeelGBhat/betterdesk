@@ -53,12 +53,12 @@ export const isLocked = (s: DemoState) => s.approved || isStopped(s);
 /** What still needs a person before this order can be approved. */
 export function remainingChecks(s: DemoState): string[] {
   const out: string[] = [];
-  if (s.sample === "nursery" && s.maple === null) out.push("Choose a maple size.");
-  if (s.sample === "packaging" && !s.bundlesConfirmed) out.push("Confirm 12 bundles of boxes.");
+  if (s.sample === "nursery" && s.maple === null) out.push("Choose a size before you approve.");
+  if (s.sample === "packaging" && !s.bundlesConfirmed) out.push("Confirm the 12 bundles before you approve.");
   if (s.sample === "cleaning") {
     if (s.duplicate === null) out.push("Say whether PO 7731 is a duplicate.");
     if (s.purple === null) out.push("Decide what “the purple stuff” is.");
-    else if (s.purple === "degreaser" && parseQty(s.qtyInput) === null) out.push("Enter a quantity for the degreaser.");
+    else if (s.purple === "degreaser" && parseQty(s.qtyInput) === null) out.push("Enter how many gallons of degreaser.");
   }
   return out;
 }
@@ -90,9 +90,9 @@ export function total(s: DemoState): Total {
 }
 
 export function reduce(s: DemoState, a: DemoAction): DemoState {
-  // Switching samples and starting again always work. Start again resets the sample on screen.
+  // Switching samples and starting again always work. Start again goes back to the first sample, untouched.
   if (a.type === "select") return fresh(a.sample);
-  if (a.type === "reset") return fresh(s.sample);
+  if (a.type === "reset") return fresh("nursery");
   // Approved and stopped orders are frozen.
   if (isLocked(s)) return s;
   switch (a.type) {
