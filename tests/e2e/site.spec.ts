@@ -21,7 +21,8 @@ const watch = (page: Page) => {
   const problems: string[] = [];
   page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
   page.on("pageerror", (e) => problems.push(String(e)));
-  page.on("requestfailed", (r) => problems.push(`failed ${r.url()}`));
+  // When a test changes the window size, the browser drops a picture it no longer needs. That is not a failure.
+  page.on("requestfailed", (r) => { if (r.failure()?.errorText !== "net::ERR_ABORTED") problems.push(`failed ${r.url()} ${r.failure()?.errorText}`); });
   return problems;
 };
 
@@ -746,8 +747,8 @@ test("changing the sample twice in a hurry never makes the photograph jump", asy
   const pick = (n: string) => page.getByRole("button", { name: n, exact: true }).click();
   for (const n of ["Packaging", "Nursery"]) { await pick(n); await page.waitForTimeout(900); }
   await page.evaluate(() => {
-    const seen: number[] = [];
-    (window as unknown as { seen: number[] }).seen = seen;
+    const seen: [number, number][] = [];
+    (window as unknown as { seen: [number, number][] }).seen = seen;
     const look = () => {
       let left = 1, maple = 0;
       for (const l of [...document.querySelectorAll<HTMLElement>(".opening .world-layer[data-z]")].sort((a, b) => Number(b.dataset.z) - Number(a.dataset.z))) {
@@ -755,17 +756,19 @@ test("changing the sample twice in a hurry never makes the photograph jump", asy
         if (l.dataset.photo === "nursery") maple = left * o;
         left *= 1 - o;
       }
-      seen.push(maple);
+      seen.push([Number(document.timeline.currentTime), maple]);
       requestAnimationFrame(look);
     };
     look();
   });
   for (const n of ["Packaging", "Nursery", "Packaging"]) { await pick(n); await page.waitForTimeout(180); }
   await page.waitForTimeout(700);
-  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
-  expect(seen.some((v) => v > 0.05 && v < 0.95)).toBe(true);
-  expect(Math.max(...seen.slice(1).map((v, i) => Math.abs(v - seen[i])))).toBeLessThan(0.35);
-  expect(seen.at(-1)).toBe(0);
+  const seen = await page.evaluate(() => (window as unknown as { seen: [number, number][] }).seen);
+  expect(seen.some(([, v]) => v > 0.05 && v < 0.95)).toBe(true);
+  // However many frames a busy machine drops, the picture may not change faster than its 560 ms curve allows.
+  const jumps = seen.slice(1).filter(([t, v], i) => Math.abs(v - seen[i][1]) > 0.12 + ((t - seen[i][0]) / 560) * 3);
+  expect(jumps).toEqual([]);
+  expect(seen.at(-1)![1]).toBe(0);
 });
 
 test("the amber words keep their mark after a click, and a turned tablet shows no menu nobody opened", async ({ page }) => {
