@@ -44,14 +44,14 @@ export const PHOTOS = {
     src: "/photos/maple-phone.b17104ca.jpg", width: 819, height: 410,
   },
   "pots": {
-    avif: "/photos/pots-440.866d0663.avif 440w",
-    webp: "/photos/pots-440.71578e53.webp 440w",
-    src: "/photos/pots.a545fa46.jpg", width: 440, height: 322,
+    avif: "/photos/pots-440.3376e714.avif 440w",
+    webp: "/photos/pots-440.5f23f075.webp 440w",
+    src: "/photos/pots.ddcb50f0.jpg", width: 440, height: 322,
   },
   "pots-phone": {
-    avif: "/photos/pots-phone-368.380c67f9.avif 368w",
-    webp: "/photos/pots-phone-368.f6f0e62e.webp 368w",
-    src: "/photos/pots-phone.ee25027d.jpg", width: 368, height: 298,
+    avif: "/photos/pots-phone-368.936ef38c.avif 368w",
+    webp: "/photos/pots-phone-368.25e15211.webp 368w",
+    src: "/photos/pots-phone.e1f48763.jpg", width: 368, height: 298,
   },
   "rows": {
     avif: "/photos/rows-900.0e9c79d4.avif 900w, /photos/rows-1024.c09f72bd.avif 1024w",

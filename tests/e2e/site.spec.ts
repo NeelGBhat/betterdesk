@@ -563,3 +563,51 @@ test("a new page opens at the top and Back returns to the same place", async ({ 
   await expect(page.getByRole("heading", { level: 1, name: /Stop retyping/ })).toBeAttached();
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before - 40);
 });
+
+test.describe("contact form", () => {
+  // Every reply here is made up by the test. Nothing reaches a server, a database or an inbox.
+  const answers = { Name: "Sam Sample", Company: "Example Supply", "Work email": "sam@example.com", "What do you sell?": "Sample goods" };
+  const fill = async (page: import("@playwright/test").Page) => {
+    for (const [label, value] of Object.entries(answers)) await page.getByLabel(label, { exact: true }).fill(value);
+    await page.getByLabel("Emailed orders per day").selectOption({ index: 2 });
+    await page.getByLabel("Current system").selectOption({ index: 1 });
+    await page.getByLabel(/Anything else/).fill("A made-up note.");
+  };
+
+  test("missing answers are listed with links, and nothing already typed is lost", async ({ page }) => {
+    await page.goto("/contact");
+    await expect(page.locator(".err")).toHaveCount(0);
+    await page.getByLabel("Company", { exact: true }).fill("Example Supply");
+    await page.getByRole("button", { name: "Send inquiry" }).click();
+    await expect(page.getByText("Please fix these 5 fields:")).toBeVisible();
+    await expect(page.locator(".err").filter({ hasText: /phone/i })).toHaveCount(0);
+    await page.getByRole("alert").getByRole("link", { name: "Work email" }).click();
+    await expect(page.getByLabel("Work email")).toBeFocused();
+    await expect(page.getByLabel("Company", { exact: true })).toHaveValue("Example Supply");
+    await expect(page.getByLabel("Emailed orders per day")).toHaveValue("");
+  });
+
+  test("a failed send keeps every answer, and trying again reuses the same attempt", async ({ page }) => {
+    const attempts: string[] = [];
+    let fail = true;
+    await page.route("**/api/inquiry", async (r) => {
+      attempts.push(r.request().postDataJSON().attempt);
+      await new Promise((d) => setTimeout(d, 150));
+      await r.fulfill(fail ? { status: 502, json: { ok: false, code: "failed" } } : { status: 200, json: { ok: true } });
+    });
+    await page.goto("/contact");
+    await fill(page);
+    await page.getByRole("button", { name: "Send inquiry" }).dblclick();
+    await expect(page.getByTestId("inquiry-failed")).toBeVisible();
+    expect(attempts).toHaveLength(1);
+    for (const [label, value] of Object.entries(answers)) await expect(page.getByLabel(label, { exact: true })).toHaveValue(value);
+    await expect(page.getByLabel(/Anything else/)).toHaveValue("A made-up note.");
+    await expect(page.getByLabel("Current system")).not.toHaveValue("");
+    expect(page.url()).not.toContain("Sample");
+    fail = false;
+    await page.getByRole("button", { name: "Send inquiry" }).click();
+    await expect(page.getByRole("status").filter({ hasText: /./ })).toBeFocused();
+    expect(attempts).toHaveLength(2);
+    expect(attempts[1]).toBe(attempts[0]);
+  });
+});
