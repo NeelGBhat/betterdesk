@@ -426,3 +426,23 @@ test.describe("without JavaScript", () => {
     await expect(page.locator(".demo").getByText("Review a change to PO 7731")).toBeVisible();
   });
 });
+
+test("a link into a page never leaves a line of words cut in half under the header", async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844], [320, 640]]) for (const to of ["/workflows#bills", "/contact#call"]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("about:blank");
+    await page.goto(to);
+    await expect(page.locator(to.slice(to.indexOf("#")))).toBeInViewport();
+    await page.waitForTimeout(150);
+    const cut = await page.evaluate(() => {
+      const edge = document.querySelector(".site-header")!.getBoundingClientRect().bottom, out: string[] = [];
+      const words = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
+      while (words.nextNode()) {
+        const line = document.createRange(); line.selectNodeContents(words.currentNode);
+        for (const r of line.getClientRects()) if (r.width > 1 && r.top < edge - 2 && r.bottom > edge + 2) out.push(words.currentNode.textContent!.trim());
+      }
+      return out;
+    });
+    expect(cut, `${to} at ${width}px`).toEqual([]);
+  }
+});

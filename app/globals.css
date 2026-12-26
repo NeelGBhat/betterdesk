@@ -677,7 +677,7 @@
   .desk-sheets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
   /* A link to a sheet leaves the index showing above it, so the other three are never out of sight. */
   .example { scroll-margin-top: 7.75rem; outline: none; }
-  @media (min-width: 60rem) { .example { scroll-margin-top: 5.75rem; } }
+  @media (min-width: 60rem) { .example { scroll-margin-top: 7rem; } }
   /* Without scripts all four are there, one under the other. With them, one: the one the address names, or the first. */
   @media screen {
     .js .desk:not([data-open]) .example:not(:target, :has(:target)) { display: none; }

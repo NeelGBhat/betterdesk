@@ -18,7 +18,7 @@ export default function Page() {
       </PageIntro>
       <Tile tone="sun" className="tile-short">
         <div className="frame grid items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-          <section id="call" aria-labelledby="call-t" className="dark scroll-mt-20 rounded-xl p-7 sm:p-10">
+          <section id="call" aria-labelledby="call-t" className="dark scroll-mt-16 rounded-xl p-7 sm:p-10">
             <h2 id="call-t" className="h2">{!BOOKING_URL && CONTACT_PHONE ? "Talk for 15 minutes." : "Rather talk?"}</h2>
             {BOOKING_URL ? (
               <p className="mt-6"><a className="btn btn-primary btn-large" href={BOOKING_URL} rel="noopener">{BOOK_LABEL}</a></p>

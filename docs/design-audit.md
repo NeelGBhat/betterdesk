@@ -56,6 +56,7 @@ The site was about order entry, with three other jobs marked "Planned", and its 
 | The visitor types the 10 that BetterDesk would have filled in, which looks like the retyping the page promises to end | The example says so: on a real order it would be filled in and you would check it. Here you type it, to be able to try a wrong number |
 | The database change was only tested on an empty table | The test now puts in an older inquiry first and checks that it survives |
 | On a phone, three totals stood on the left while their lines stood on the right | All on the right |
+| Links to a workflow, and to the phone number, left half a line of words showing under the bar | Clear of it at five widths. A test opens both |
 
 **Copy.** Every line on the 24 pages was read twice, by different editors. Agreed prices and promises were not touched. Three changes that show what the passes were for:
 
@@ -101,10 +102,10 @@ The two boxes in the opening follow the style sheet's own scroll timeline, so no
 | `npm run typecheck`, `npm run lint` | Clean |
 | `npm test` | 126 of 126 |
 | `npm run build` | Passes |
-| `npm run test:e2e` | 180 passed, 1 skipped, which is for a site built without the form. On such a build, which is how the live project is set: 169 passed and 12 that need the form were skipped |
+| `npm run test:e2e` | 181 passed, 1 skipped, which is for a site built without the form. On such a build, which is how the live project is set: 170 passed and 12 that need the form were skipped |
 | `npm run test:db` | Passes on a throwaway local Postgres 16. Neither migration is applied anywhere else |
 | `npm run release-check` | **Not ready to launch, 13 items** on this machine, 12 on the hosting project, which has the domain. Named under "Still open" |
-| Gitleaks | Version 8.30.1, on the staged change and on the whole history of 32 commits: no leaks found |
+| Gitleaks | Version 8.30.1, on the staged change and on the whole history of 33 commits: no leaks found |
 
 axe runs on every page, on every open menu and on each example in its first and last state: no violations. That is not a claim of conformance. Also run: 28 page states at 12 widths from 320 to 1920 px (no sideways scroll, no broken picture), 200% text, 400% enlargement, print, forced colours, no scripts, keyboard only, and every page for breaches of the site's own security rules.
 
