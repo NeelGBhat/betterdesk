@@ -13,23 +13,27 @@ export function WideShot({ crop, alt, zoom = 1, at = 0.5, lights = false, first 
 
 type Props = {
   crop: CropName;
-  /** A tighter composition for narrow screens. */
+  /** A tighter composition for narrow screens, and the width at which it takes over. */
   phone?: CropName;
+  narrow?: string;
   sizes: string;
+  phoneSizes?: string;
   alt: string;
+  /** The picture people see first: fetched at once, ahead of the rest. */
   first?: boolean;
+  /** On the first screen, but not the main thing: fetched at once, behind the rest. */
+  soon?: boolean;
   className?: string;
 };
 
 /** One picture, with its own phone composition when it has one. The browser fetches a single file. */
-export function Picture({ crop, phone, sizes, alt, first = false, className }: Props) {
+export function Picture({ crop, phone, narrow = "(max-width: 47.99rem)", sizes, phoneSizes = "100vw", alt, first = false, soon = false, className }: Props) {
   const wide = PHOTOS[crop];
   const small = phone ? PHOTOS[phone] : null;
-  const PHONE = "(max-width: 47.99rem)";
   return (
     <picture>
-      {small && <source media={PHONE} type="image/avif" srcSet={small.avif} sizes="100vw" width={small.width} height={small.height} />}
-      {small && <source media={PHONE} type="image/webp" srcSet={small.webp} sizes="100vw" width={small.width} height={small.height} />}
+      {small && <source media={narrow} type="image/avif" srcSet={small.avif} sizes={phoneSizes} width={small.width} height={small.height} />}
+      {small && <source media={narrow} type="image/webp" srcSet={small.webp} sizes={phoneSizes} width={small.width} height={small.height} />}
       <source type="image/avif" srcSet={wide.avif} sizes={sizes} />
       <img
         src={wide.src}
@@ -39,9 +43,9 @@ export function Picture({ crop, phone, sizes, alt, first = false, className }: P
         height={wide.height}
         alt={alt}
         className={className}
-        decoding="async"
-        loading={first ? "eager" : "lazy"}
-        fetchPriority={first ? "high" : undefined}
+        decoding={first ? "sync" : "async"}
+        loading={first || soon ? "eager" : "lazy"}
+        fetchPriority={first ? "high" : soon ? "low" : undefined}
       />
     </picture>
   );

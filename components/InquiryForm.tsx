@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import {
   EMPTY_INQUIRY, FAILURE_MESSAGE, FIELD_ORDER, HELPER_TEXT, ORDER_VOLUMES, SUCCESS_MESSAGE, SYSTEMS,
@@ -10,7 +10,7 @@ import { CONTACT_EMAIL } from "@/lib/site";
 
 const LABELS: Record<InquiryField, string> = {
   name: "Name", company: "Company", email: "Work email", phone: "Phone", sells: "What do you sell?",
-  volume: "Emailed orders per day", system: "Current system", notes: "Anything else?",
+  volume: "Emailed orders per day", system: "Current system", notes: "Your messiest order",
 };
 const OPTIONAL: InquiryField[] = ["phone", "notes"];
 const AUTO: Partial<Record<InquiryField, string>> = { name: "name", company: "organization", email: "email", phone: "tel" };
@@ -27,6 +27,13 @@ export function InquiryForm() {
   const summary = useRef<HTMLDivElement | null>(null);
   const result = useRef<HTMLDivElement | null>(null);
   const sentOnce = useRef(false);
+
+  // Anything typed before the scripts were ready is on the page but not in here yet. Take it over, or the next letter would wipe it.
+  const form = useRef<HTMLFormElement | null>(null);
+  useEffect(() => {
+    const typed = [...new FormData(form.current ?? undefined)].filter(([k, v]) => k in EMPTY_INQUIRY && v !== "");
+    if (typed.length) setValues((p) => ({ ...p, ...Object.fromEntries(typed) }));
+  }, []);
 
   const set = (k: InquiryField, v: string) => {
     setValues((p) => ({ ...p, [k]: v }));
@@ -84,7 +91,7 @@ export function InquiryForm() {
 
   if (status === "sent") {
     return (
-      <div ref={result} tabIndex={-1} role="status" className="paper rounded-[1.75rem] p-8 outline-none sm:p-10">
+      <div ref={result} tabIndex={-1} role="status" className="light card lift p-8 outline-none sm:p-10">
         <p className="h3">{SUCCESS_MESSAGE}</p>
       </div>
     );
@@ -104,7 +111,7 @@ export function InquiryForm() {
   const err = (k: InquiryField) => errors[k] && <p id={`f-${k}-e`} className="err">{errors[k]}</p>;
 
   return (
-    <form noValidate onSubmit={submit} className="paper rounded-[1.75rem] p-7 sm:p-10" aria-describedby="f-helper">
+    <form ref={form} noValidate onSubmit={submit} className="light card lift p-7 sm:p-10" aria-describedby="f-helper">
       <div ref={summary} tabIndex={-1} className="outline-none">
         {errorList.length > 0 && (
           <div role="alert" className="mb-5 rounded-2xl border border-bad p-4">
@@ -127,9 +134,13 @@ export function InquiryForm() {
         )}
       </div>
 
-      <p id="f-helper" className="soft mb-5">{HELPER_TEXT}</p>
-
       <div className="grid gap-5 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          {label("notes")}
+          <p className="hint !mt-0 mb-2" id="f-notes-h">Which part takes longest to type? Describe it in a sentence or two. <span id="f-helper">{HELPER_TEXT}</span></p>
+          <textarea className="input min-h-24" maxLength={2000} rows={3} {...common("notes")} aria-describedby={describe("notes", "f-notes-h")} onChange={(e) => set("notes", e.target.value)} />
+          {err("notes")}
+        </div>
         <div>{label("name")}<input className="input" type="text" maxLength={100} {...common("name")} aria-describedby={describe("name")} onChange={(e) => set("name", e.target.value)} />{err("name")}</div>
         <div>{label("company")}<input className="input" type="text" maxLength={120} {...common("company")} aria-describedby={describe("company")} onChange={(e) => set("company", e.target.value)} />{err("company")}</div>
         <div>{label("email")}<input className="input" type="email" inputMode="email" maxLength={254} {...common("email")} aria-describedby={describe("email")} onChange={(e) => set("email", e.target.value)} />{err("email")}</div>
@@ -150,11 +161,6 @@ export function InquiryForm() {
             {SYSTEMS.map((v) => <option key={v} value={v}>{v}</option>)}
           </select>
           {err("system")}
-        </div>
-        <div className="sm:col-span-2">
-          {label("notes")}
-          <textarea className="input min-h-32" maxLength={2000} rows={4} {...common("notes")} aria-describedby={describe("notes")} onChange={(e) => set("notes", e.target.value)} />
-          {err("notes")}
         </div>
       </div>
 

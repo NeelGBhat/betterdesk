@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { BookButton } from "./BookButton";
-import { Picture, WideShot } from "./Picture";
+import { Picture } from "./Picture";
 import { DEMO_LABEL, FOUNDER_NAME } from "@/lib/site";
 
-export type Tone = "light" | "grey" | "dark";
+export type Tone = "light" | "sun" | "dark";
 
 /** One full-width tile. The change of colour is the divider, so tiles carry no borders. */
 export function Tile({ tone = "light", className = "", children, ...rest }: { tone?: Tone; className?: string; children: React.ReactNode; id?: string; "aria-labelledby"?: string }) {
@@ -36,41 +36,40 @@ export function Buttons({ demoHref = "/demo" }: { demoHref?: string }) {
 export function PageIntro({ title, children, tone = "light", action }: { title: React.ReactNode; children?: React.ReactNode; tone?: Tone; action?: React.ReactNode }) {
   return (
     <Tile tone={tone} className="page-hero">
-      <div className="frame center">
-        <div className="head-copy">
-          <h1 className="h1">{title}</h1>
-          {children && <div className="lead mx-auto mt-5 max-w-[40rem]">{children}</div>}
-          {action && <div className="mt-7">{action}</div>}
-        </div>
+      <div className="frame">
+        <h1 className="h1 head-copy">{title}</h1>
+        {children && <div className="lead mt-6 max-w-[40rem]">{children}</div>}
+        {action && <div className="mt-8">{action}</div>}
       </div>
     </Tile>
   );
 }
 
-/** The last thing on a page: one question, one action, and the tree somebody had to ask about. */
+/** The last thing on a page: one question and one way to answer it. The footer's landscape carries straight on from here. */
 export function Closing({ who = true }: { who?: boolean }) {
   const name = who && FOUNDER_NAME;
   return (
-    <Tile tone="dark" className="!pb-0">
-      <div className="frame center">
-        <div data-reveal="rise">
-          <h2 className="display">Tell us about your <br className="max-sm:hidden" />messiest order.</h2>
-          <p className="lead mx-auto mt-6 max-w-[34rem]">In 15 minutes we’ll tell you honestly whether BetterDesk can handle it.</p>
-          <div className="mt-8"><BookButton large /></div>
-          {name && (
-            <div className="who">
-              <span className="face"><Picture crop="neel-bhat" sizes="3rem" alt="" /></span>
-              <p className="soft small">You will talk to <Link className="link" href="/about">{name}</Link>,<br />who runs BetterDesk.</p>
-            </div>
-          )}
+    <Tile tone="dark" className="closing">
+      <div className="frame closing-in">
+        <h2 className="display"><span className="print block">Tell us about your messiest order.</span></h2>
+        <div>
+          <p className="lead">Which part takes longest to type? Describe it in a sentence or two. There’s no need to send the order.</p>
+          <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-5">
+            <BookButton large />
+            {name && (
+              <div className="who">
+                <span className="face"><Picture crop="neel-bhat" sizes="3rem" alt="" /></span>
+                <p className="small">You’ll talk to <Link className="link" href="/about">{name}</Link>,<br />who runs BetterDesk.</p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-      <WideShot crop="solo" alt="" zoom={1.6} at={0.49} lights className="mt-4" />
     </Tile>
   );
 }
 
 /** Shown only in private drafts. The release check refuses to launch while any of these remain. */
 export function FillIn({ what }: { what: string }) {
-  return <span className="rounded-md bg-check px-1.5 py-0.5 text-check-ink">[FILL IN: {what}]</span>;
+  return <span className="rounded-md bg-ask-wash px-1.5 py-0.5 text-ask">[FILL IN: {what}]</span>;
 }

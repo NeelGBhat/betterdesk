@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import { CALC_DEFAULTS, CALC_FIELDS, calculate, hoursText, money, type CalcInputs, type CalcKey, type CalcResult } from "@/lib/calculator";
 import { PRICING, usd } from "@/lib/pricing";
@@ -52,10 +52,21 @@ export function Calculator() {
     }
   }
 
+  // A number typed before the scripts were ready is on the page but not in the sums yet.
+  const sheet = useRef<HTMLDivElement | null>(null);
+  const early = useEffectEvent(() => {
+    const boxes = [...(sheet.current?.querySelectorAll("input") ?? [])];
+    const typed = CALC_FIELDS.filter((f, i) => boxes[i] && boxes[i].value !== inputs[f.key]).map((f) => [f.key, boxes[CALC_FIELDS.indexOf(f)].value.slice(0, 12)]);
+    if (!typed.length) return;
+    setEdited(true);
+    setInputs({ ...inputs, ...Object.fromEntries(typed) });
+  });
+  useEffect(() => early(), []);
+
   const isDefault = CALC_FIELDS.every((f) => inputs[f.key] === CALC_DEFAULTS[f.key]);
   const r = out.ok ? out.result : null;
   const judged = !r ? "Fix the marked numbers to see a result."
-    : r.afterFee < 0 || r.ordersPerDay < 10 ? "At this volume, BetterDesk probably isn’t worth it yet." : "";
+    : r.afterFee < 0 || r.ordersPerDay < 10 ? "At these numbers, BetterDesk probably isn’t worth it." : "";
   const says = paused ? judged : mark.says;
   /** Marks a result that ended up different once the typing stopped. */
   const moved = (k: keyof CalcResult) => (paused && r && mark.n > 0 && mark.was?.[k] !== r[k] ? mark.n : 0);
@@ -69,9 +80,9 @@ export function Calculator() {
       </div>
 
       <div className="calc mt-10 md:mt-14">
-        <div className="grey">
-          <p className="soft">These starting numbers are assumptions. Change them to match your order desk.</p>
-          <div className="mt-3">
+        <div>
+          <p className="soft">These starting numbers are our guesses. Change them to match your order desk.</p>
+          <div ref={sheet} className="mt-3">
             {CALC_FIELDS.map((f) => {
               const err = out.ok || !paused ? undefined : out.errors[f.key];
               return (
@@ -104,10 +115,10 @@ export function Calculator() {
           </button>
         </div>
 
-        <div className="dark calc-out flex flex-col">
+        <div className="dark flex flex-col">
           <dl data-testid="calc-result">
             <div className="sheet-net pb-7">
-              <dt className="lead">Each month, after the fee</dt>
+              <dt className="lead text-balance">Time saved each month, minus our fee</dt>
               <dd key={moved("afterFee")} className={`num mt-1 ${moved("afterFee") ? "changed" : ""}`} data-long={r && Math.abs(r.afterFee) >= 1e5 ? "" : undefined} data-testid="calc-after">{r ? (Math.abs(r.afterFee) >= 1e5 ? money(r.afterFee).slice(0, -3) : money(r.afterFee)) : <None />}</dd>
             </div>
             <Out label="Hours spent typing orders" value={r && hoursText(r.hours)} after=" hours" mark={moved("hours")} />
@@ -118,7 +129,7 @@ export function Calculator() {
           <p className="border-t border-rule py-4 font-semibold" data-testid="calc-cover">
             {!r ? "–" : cover && cover > 36 ? `At these numbers, the ${usd(PRICING.setupCents, { whole: true })} setup takes more than three years to cover.` : cover ? `At these numbers, the ${usd(PRICING.setupCents, { whole: true })} setup is covered in about ${cover} ${cover === 1 ? "month" : "months"}.` : "At these numbers, the setup fee is never covered."}
           </p>
-          {says && <p className="font-semibold text-check-ink" data-testid="calc-says">{says}</p>}
+          {says && <p className="font-semibold text-ask" data-testid="calc-says">{says}</p>}
           {r?.overIncludedVolume && (
             <p className="note-flag mt-4" data-testid="calc-over">
               <strong className="font-semibold">That is more than 1,000 orders a month.</strong> The $400 here only illustrates the math. Above 1,000 orders a new price has to be agreed, so this is not a quote.

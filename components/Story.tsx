@@ -3,92 +3,91 @@
 import { useEffect, useRef, useState } from "react";
 import { Picture, type CropName } from "./Picture";
 import { SAMPLES, whole } from "@/lib/demo/fixtures";
+import { follow, progress } from "@/lib/scroll";
 import { usd } from "@/lib/pricing";
 
 const d = SAMPLES.nursery;
-const SHOTS: { crop: CropName; alt: string }[] = [
-  { crop: "lav12", alt: "Twelve pots of lavender in flower." },
-  { crop: "box6", alt: "Six round boxwoods in larger pots." },
-  { crop: "fes20", alt: "Twenty small pots of blue fescue grass." },
-  { crop: "maples", alt: "Two red Japanese maples: one in a black pot, a larger one in a wooden box." },
-];
+const [lavender, boxwood, fescue] = d.lines;
 
-/** Dana's email in four parts, each with the words before it. */
-const said = [...d.lines.map((l) => `${l.qty} ${l.phrase}`), `one of ${d.maple.phrase}`];
-const parts = said.map((words, i) => {
-  const from = i ? d.email.indexOf(said[i - 1]) + said[i - 1].length : 0;
-  const at = d.email.indexOf(words);
-  return { before: d.email.slice(from, at), words };
-});
-const last = said[said.length - 1];
-const rest = d.email.slice(d.email.indexOf(last) + last.length);
+/** Dana's email in three parts. Each part starts where the one before it ends. */
+const BEATS: { words: string[]; crop: CropName; alt: string; lines: typeof d.lines }[] = [
+  { words: [`${lavender.qty} ${lavender.phrase}`], crop: "lav12", alt: "Twelve pots of lavender in flower.", lines: [lavender] },
+  { words: [`${boxwood.qty} ${boxwood.phrase}`, `${fescue.qty} ${fescue.phrase}`], crop: "shrubs", alt: "Six round boxwoods and twenty small pots of blue fescue grass.", lines: [boxwood, fescue] },
+  { words: [d.maple.phrase], crop: "both", alt: "Two red Japanese maples: a smaller one in a black pot, a larger one in a wooden box.", lines: [] },
+];
+const cuts = BEATS.flatMap((b, i) => b.words.map((words) => ({ words, i, at: d.email.indexOf(words) })));
+/** Where each part ends. The question mark after the last one belongs to it, so it never starts a line by itself. */
+const ends = cuts.map((c) => c.at + c.words.length + (c.i === 2 ? 1 : 0));
 
 /**
- * One email, read line by line. With movement allowed it stays in place while the page scrolls and the step follows the
- * scroll position, in both directions. Without scripts, with less movement or on a very short window it is a plain list.
+ * One email becoming one prepared order. On a wide window it stays in place for a short stretch while the page scrolls, and the
+ * step follows the scroll position both ways. Everywhere else, and without scripts, the three steps are simply one after the other.
  */
 export function Story() {
   const run = useRef<HTMLDivElement | null>(null);
-  const [step, setStep] = useState(0);
+  const pin = useRef<HTMLDivElement | null>(null);
+  /** null: not pinned, so every step is shown. */
+  const [step, setStep] = useState<number | null>(null);
 
   useEffect(() => {
-    const el = run.current;
-    if (!el) return;
-    let frame = 0;
-    const read = () => {
-      frame = 0;
-      const r = el.getBoundingClientRect(), length = r.height - innerHeight;
-      if (length <= innerHeight) return; // The plain list.
-      const at = Math.min(0.999, Math.max(0, -r.top / length));
-      setStep(Math.floor(at * SHOTS.length));
-    };
-    const ask = () => { frame ||= requestAnimationFrame(read); };
-    ask();
-    window.addEventListener("scroll", ask, { passive: true });
-    window.addEventListener("resize", ask);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", ask); window.removeEventListener("resize", ask); };
+    let next: number | null = null;
+    return follow({
+      read: () => {
+        const outer = run.current, inner = pin.current;
+        if (!outer || !inner) return;
+        // The style sheet decides whether the block is pinned. Asking it means the step and the pin can never disagree.
+        if (getComputedStyle(inner).position !== "sticky") { next = null; return; }
+        const o = outer.getBoundingClientRect(), travel = o.height - inner.offsetHeight;
+        next = Math.min(BEATS.length - 1, Math.floor(progress(-o.top + inner.offsetHeight * 0.12, travel) * BEATS.length));
+      },
+      draw: () => setStep(next),
+    });
   }, []);
 
+  const state = (i: number) => (step === null ? undefined : i === step ? "now" : i < step ? "done" : "next");
   return (
-    <div ref={run} className="story-run" data-step={step}>
-      <div className="story-pin">
+    <div ref={run} className="story-run" data-step={step ?? "all"}>
+      <div ref={pin} className="story-pin">
         <div className="frame story-in">
-          <div>
-            <p className="soft mb-2 max-[56rem]:text-[0.9375rem] md:mb-3">An email from {d.from}</p>
-            <p className="story-mail">
-              {parts.map((p, i) => (
-                <span key={p.words}>
-                  {p.before}
-                  <span className="part" data-ask={i === 3 ? "" : undefined} data-on={i === step ? "" : undefined} data-was={i < step ? "" : undefined}>{whole(p.words).replace(/^(\d+) /, "$1\u00a0")}</span>
-                </span>
-              ))}
-              {rest}
-            </p>
+          <div className="story-letter">
+            <p className="soft">{d.from}, by email</p>
+            <blockquote className="story-mail">
+              {cuts.map((c, k) => {
+                const from = k ? ends[k - 1] : 0;
+                return (
+                  <span key={c.words}>
+                    {d.email.slice(from, c.at)}
+                    <span className={c.i === 2 ? "part-end" : undefined}><span className="part" data-ask={c.i === 2 ? "" : undefined} data-state={state(c.i)}>
+                      {whole(c.words).replace(/^(\d+) /, "$1\u00a0")}
+                      {c.i === 2 && (
+                        <svg className="stroke" viewBox="0 0 300 13" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
+                          <path pathLength={1} d="M2 4.5C38 11 96 11.6 158 8.4 210 5.7 262 5.2 298 7.6" />
+                        </svg>
+                      )}
+                    </span>{d.email.slice(c.at + c.words.length, ends[k])}</span>
+                  </span>
+                );
+              })}
+              {d.email.slice(ends[ends.length - 1])}
+            </blockquote>
           </div>
           <ol className="story-steps">
-            {SHOTS.map((s, i) => {
-              const line = d.lines[i];
-              return (
-                <li key={s.crop} className="story-step" data-on={i === step ? "" : undefined} data-ask={line ? undefined : ""}>
-                  <div className="story-shot"><Picture crop={s.crop} sizes="(min-width: 56rem) 38rem, 92vw" alt={s.alt} /></div>
-                  <div className="story-line">
-                    {line ? (
-                      <>
-                        <p className="code num" translate="no">{line.code}</p>
-                        <p>{whole(line.name)}</p>
-                        <p className="soft num">{line.qty} × {usd(line.unitCents)} = {usd(line.qty * line.unitCents)}</p>
-                      </>
-                    ) : (
-                      <>
-                        <p className="code">Which one is “big”?</p>
-                        <p>15 gallon or 24-inch box. Both are on the list.</p>
-                        <p className="soft">BetterDesk stops here and asks your team.</p>
-                      </>
-                    )}
+            {BEATS.map((b, i) => (
+              <li key={b.crop} className="story-step" data-state={state(i)}>
+                <div className="story-shot"><Picture crop={b.crop} sizes="(min-width: 64rem) 40rem, (min-width: 40rem) 34rem, 92vw" alt={b.alt} /></div>
+                {b.lines.map((l) => (
+                  <div key={l.code} className="story-line">
+                    <p><b className="num" translate="no">{l.code}</b> <span>{whole(l.name)}</span></p>
+                    <p className="num"><span className="soft">{l.qty} × {usd(l.unitCents)} =</span> <b>{usd(l.qty * l.unitCents)}</b></p>
                   </div>
-                </li>
-              );
-            })}
+                ))}
+                {!b.lines.length && (
+                  <div className="story-line" data-ask="">
+                    <p><b>Two sizes match.</b> <span>BetterDesk stops and asks.</span></p>
+                  </div>
+                )}
+              </li>
+            ))}
           </ol>
         </div>
       </div>

@@ -1,4 +1,4 @@
-/** The green check. It appears only after a person approves. */
+/** The green check. It appears only after a person approves: a short stroke down, then the long one up. */
 export function InkCheck({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 48 48" className={`ink-check ${className}`} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">

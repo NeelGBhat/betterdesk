@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useReducer, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useReducer, useRef, useState } from "react";
 import { InkCheck, Tick } from "./InkCheck";
-import { Picture } from "./Picture";
+import { Picture, type CropName } from "./Picture";
 import { track } from "@/lib/analytics";
 import { moves } from "@/lib/moves";
 import { APPROVED_TEXT, DEMO_LABEL_TEXT, SAMPLE_ORDER, SAMPLES, whole, type FixedLine, type SampleId } from "@/lib/demo/fixtures";
 import {
-  canApprove, fresh, isStopped, parseQty, qtyError, reduce, remainingChecks, total,
+  canApprove, fresh, isLocked, isStopped, parseQty, qtyError, reduce, remainingChecks, total,
   type DemoAction, type DemoState,
 } from "@/lib/demo/state";
 import { usd } from "@/lib/pricing";
@@ -16,55 +16,56 @@ import { usd } from "@/lib/pricing";
 type CheckId = "maple" | "bundles" | "purple" | "duplicate";
 type Mark = { phrase: string; check?: CheckId; done?: boolean };
 
+const { maple } = SAMPLES.nursery;
+const { bundle } = SAMPLES.packaging;
+const { purple, duplicate } = SAMPLES.cleaning;
+const CONTAINER: Record<(typeof maple.options)[number]["code"], CropName> = { "MAP-15": "pot15", "MAP-24": "box24" };
+
 const purpleDone = (s: DemoState) => s.purple === "remove" || (s.purple === "degreaser" && parseQty(s.qtyInput) !== null);
 
 function marksFor(s: DemoState): Mark[] {
   const lines = (l: readonly FixedLine[]): Mark[] => l.map(({ phrase }) => ({ phrase }));
-  if (s.sample === "nursery") return [...lines(SAMPLES.nursery.lines), { phrase: SAMPLES.nursery.maple.phrase, check: "maple", done: s.maple !== null }];
-  if (s.sample === "packaging") return [{ phrase: SAMPLES.packaging.bundle.phrase, check: "bundles", done: s.bundlesConfirmed }, ...lines(SAMPLES.packaging.lines)];
+  if (s.sample === "nursery") return [...lines(SAMPLES.nursery.lines), { phrase: maple.phrase, check: "maple", done: s.maple !== null }];
+  if (s.sample === "packaging") return [{ phrase: bundle.phrase, check: "bundles", done: s.bundlesConfirmed }, ...lines(SAMPLES.packaging.lines)];
   return [
-    { phrase: SAMPLES.cleaning.duplicate.phrase, check: "duplicate", done: s.duplicate === "new" },
+    { phrase: duplicate.phrase, check: "duplicate", done: s.duplicate === "new" },
     ...lines(SAMPLES.cleaning.lines),
-    { phrase: SAMPLES.cleaning.purple.phrase, check: "purple", done: purpleDone(s) },
+    { phrase: purple.phrase, check: "purple", done: purpleDone(s) },
   ];
 }
 
-const Code = ({ children }: { children: React.ReactNode }) => <span className="num" translate="no">{children}</span>;
+const Code = ({ children }: { children: React.ReactNode }) => <span className="num whitespace-nowrap" translate="no">{children}</span>;
 
-function Line({ phrase, item, qty, price, sum }: { phrase: string; item: React.ReactNode; qty: string; price: string; sum: string }) {
+/** One line of the order: the customer's words, then your item. */
+function Line({ phrase, item, math, sum }: { phrase: string; item?: React.ReactNode; math?: React.ReactNode; sum?: string }) {
   return (
-    <li className="line">
+    <>
       <p className="line-said"><span className="sr-only">From the email: </span>“{phrase}”</p>
       <p className="line-item">{item}</p>
-      <p className="line-math num"><span className="sr-only">Quantity </span>{qty} × <span className="sr-only">price </span>{price}</p>
-      <p className="line-sum num"><span className="sr-only">Line total </span>{sum}</p>
-    </li>
+      <p className="line-math num">{math}</p>
+      <p className="line-sum num">{sum && <><span className="sr-only">Line total </span>{sum}</>}</p>
+    </>
   );
 }
+const fixed = (l: Pick<FixedLine, "phrase" | "code" | "name" | "qty" | "unitCents">, glue = " ") => ({
+  phrase: l.phrase,
+  item: <><Code>{l.code}</Code>{glue}{whole(l.name)}</>,
+  math: <><span className="sr-only">Quantity </span>{l.qty} × <span className="sr-only">price </span>{usd(l.unitCents)}</>,
+  sum: usd(l.qty * l.unitCents),
+});
 
-const fixed = (l: FixedLine) => (
-  <Line key={l.code} phrase={l.phrase} item={<><Code>{l.code}</Code> {whole(l.name)}</>} qty={String(l.qty)} price={usd(l.unitCents)} sum={usd(l.qty * l.unitCents)} />
-);
+const totalText = (n: DemoState) => {
+  const t = total(n);
+  return `${t.partial ? "Subtotal" : "Total"} ${usd(t.cents)}.`;
+};
 
-/** A line that still needs a person, or was taken out by one. It keeps its place, so the list never jumps when it is answered. */
-const Waiting = ({ phrase, item, note, open = true }: { phrase: string; item: React.ReactNode; note: string; open?: boolean }) => (
-  <li className="line" data-open={open ? "" : undefined}>
-    <p className="line-said"><span className="sr-only">From the email: </span>“{phrase}”</p>
-    <p className="line-item">{item}</p>
-    <p className="line-note">{note}</p>
-  </li>
-);
-
-/** One question about the order. The amber words in the email lead here. */
-function Check({ done, lit, onLeave, children, ...rest }: { id: string; "aria-labelledby": string; done: boolean; lit: boolean; onLeave: () => void; children: React.ReactNode }) {
-  return (
-    <div {...rest} role="group" tabIndex={-1} className="check" data-done={done ? "" : undefined} data-lit={lit ? "" : undefined} onBlur={onLeave}>
-      {children}
-    </div>
-  );
+/** One question about the order. The words in the email that raised it lead here. */
+function Check({ lit, onLeave, children, ...rest }: { id: string; "aria-labelledby": string; lit: boolean; onLeave: () => void; children: React.ReactNode }) {
+  return <div {...rest} role="group" tabIndex={-1} className="check" data-lit={lit ? "" : undefined} onBlur={onLeave}>{children}</div>;
 }
 
-export function OrderDemo({ headingLevel = 2, showLinks = false }: { headingLevel?: 2 | 3; showLinks?: boolean }) {
+/** told: the page has just shown the whole nursery email, so here it is quoted, with the full text one press away. full: every matched line is open from the start. */
+export function OrderDemo({ headingLevel = 2, showLinks = false, told = false, full = false }: { headingLevel?: 2 | 3; showLinks?: boolean; told?: boolean; full?: boolean }) {
   const [s, send] = useReducer(reduce, undefined, () => fresh("nursery"));
   const [said, setSaid] = useState("");
   const [lit, setLit] = useState<CheckId | null>(null);
@@ -77,35 +78,38 @@ export function OrderDemo({ headingLevel = 2, showLinks = false }: { headingLeve
   const body = useRef<HTMLDivElement | null>(null);
   const before = useRef<SampleId>("nursery");
   const outcome = useRef<HTMLDivElement | null>(null);
-  const approve = useRef<HTMLButtonElement | null>(null);
-  const travel = useRef<HTMLSpanElement | null>(null);
+  const place = useRef<HTMLSpanElement | null>(null);
+  const ghost = useRef<HTMLImageElement | null>(null);
   const trip = useRef<Animation | null>(null);
+  const home = useRef<Animation | null>(null);
   const uid = useId();
   const H = `h${headingLevel}` as "h2" | "h3";
   const Sub = `h${headingLevel + 1}` as "h3" | "h4";
 
   const sample = SAMPLES[s.sample];
   const stopped = isStopped(s);
-  const locked = s.approved || stopped;
+  const locked = isLocked(s);
   const checks = remainingChecks(s);
   const sum = total(s);
   const ready = canApprove(s);
+  const qty = parseQty(s.qtyInput);
+  const size = maple.options.find((o) => o.code === s.maple);
 
-  // One white thumb sits behind the chosen order and slides to the next. It is the whole track, clipped to one label, so its
-  // corners never stretch. Until it is measured, a plain white pill does the job.
+  // One light thumb sits behind the chosen order and slides to the next. It is the whole track, clipped to one label, so its
+  // corners never stretch. Until it is measured, a plain background does the job.
   useEffect(() => {
     const box = row.current, bar = thumb.current, tab = tabs.current[s.sample];
     if (!box || !bar || !tab) return;
-    const place = () => {
+    const put = () => {
       const a = tab.getBoundingClientRect(), o = box.getBoundingClientRect();
-      bar.style.clipPath = `inset(${a.top - o.top}px ${o.right - a.right}px ${o.bottom - a.bottom}px ${a.left - o.left}px round 99px)`;
+      bar.style.clipPath = `inset(${a.top - o.top}px ${o.right - a.right}px ${o.bottom - a.bottom}px ${a.left - o.left}px round 8px)`;
     };
-    place();
+    put();
     const shown = requestAnimationFrame(() => { box.dataset.ruled = ""; });
-    const size = new ResizeObserver(place);
-    size.observe(box);
-    size.observe(tab);
-    return () => { cancelAnimationFrame(shown); size.disconnect(); };
+    const resized = new ResizeObserver(put);
+    resized.observe(box);
+    resized.observe(tab);
+    return () => { cancelAnimationFrame(shown); resized.disconnect(); };
   }, [s.sample]);
 
   // The next order comes in from the side its name is on. The words are already the new ones; only their place moves.
@@ -113,24 +117,40 @@ export function OrderDemo({ headingLevel = 2, showLinks = false }: { headingLeve
     const from = before.current;
     before.current = s.sample;
     if (from === s.sample || !moves()) return;
-    const x = SAMPLE_ORDER.indexOf(s.sample) > SAMPLE_ORDER.indexOf(from) ? 12 : -12;
-    const slide = [...(body.current?.querySelectorAll(".letter, .order-lines ul, .check-in") ?? [])].map((el) =>
-      el.animate([{ opacity: 0.4, transform: `translateX(${x}px)` }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }));
+    const x = SAMPLE_ORDER.indexOf(s.sample) > SAMPLE_ORDER.indexOf(from) ? 10 : -10;
+    const slide = [...(body.current?.querySelectorAll(".order-ask > *, .answer") ?? [])].map((el) =>
+      el.animate([{ opacity: 0.4, transform: `translateX(${x}px)` }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(0.2, 0, 0, 1)" }));
     return () => slide.forEach((m) => m.cancel());
   }, [s.sample]);
 
-  // The travelling rule is aimed at one place on the screen. If the window changes shape, it stops.
+  // The travelling container is aimed at one place on the screen. If the window changes shape, it stops.
   useEffect(() => {
-    const stop = () => trip.current?.cancel();
+    const stop = () => { trip.current?.cancel(); home.current?.cancel(); };
     window.addEventListener("resize", stop);
-    return () => window.removeEventListener("resize", stop);
+    return () => { window.removeEventListener("resize", stop); stop(); };
   }, []);
 
+  /** A change of mind halfway: the container turns round where it is and goes back to its own place, while the other one sets off. */
+  function turnBack() {
+    const t = trip.current, g = ghost.current;
+    if (!g || t?.playState !== "running" || !moves()) return t?.cancel();
+    const e = t.effect as KeyframeEffect, now = getComputedStyle(g).transform;
+    const start = e.getKeyframes()[0].transform as string, gone = e.getComputedTiming().progress ?? 0;
+    const copy = g.cloneNode() as HTMLImageElement;
+    g.after(copy);
+    t.cancel();
+    home.current?.cancel();
+    const back = copy.animate([{ opacity: 1, transform: now }, { opacity: 1, transform: start }], { duration: 120 + 150 * gone, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+    back.onfinish = back.oncancel = () => copy.remove();
+    home.current = back;
+  }
+
   function act(a: DemoAction, announce?: (next: DemoState) => string) {
+    if (a.type === "maple" || a.type === "reset") turnBack();
+    else { trip.current?.cancel(); home.current?.cancel(); }
     if (a.type === "select" || a.type === "reset") {
       started.current = false;
       completed.current = false;
-      trip.current?.cancel();
       setLit(null);
     }
     if (a.type !== "reset" && !started.current) {
@@ -150,43 +170,46 @@ export function OrderDemo({ headingLevel = 2, showLinks = false }: { headingLeve
     }
   }
 
-  /** The amber rule under the words travels to the check they belong to, but only when both are on screen. */
-  function lead(from: HTMLElement, id: CheckId) {
-    const to = document.getElementById(`${uid}-${id}`), box = root.current, dot = travel.current;
-    trip.current?.cancel();
-    if (!to || !box || !dot || !moves() || !window.matchMedia("(min-width: 56rem)").matches) return;
-    const rects = from.getClientRects();
-    const a = rects[rects.length - 1], b = to.getBoundingClientRect(), o = box.getBoundingClientRect();
-    if (a.top < 0 || a.bottom > innerHeight || b.top < 0 || b.top + 48 > innerHeight) return;
-    trip.current = dot.animate(
-      [
-        { opacity: 1, transform: `translate(${a.left - o.left}px, ${a.bottom - o.top - 4}px) scale(${a.width}, 2)` },
-        { opacity: 1, transform: `translate(${a.left - o.left}px, ${b.top - o.top}px) scale(${a.width}, 2)`, offset: 0.8 },
-        { opacity: 0, transform: `translate(${b.left - o.left}px, ${b.top - o.top}px) scale(${b.width}, 2)` },
-      ],
-      { duration: 420, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
-    );
+  // A size picked in the moment before the scripts were ready is already marked on the page. Take it as the choice it is.
+  const early = useEffectEvent(() => {
+    const pick = maple.options.find((o) => root.current?.querySelector<HTMLInputElement>(`input[value="${o.code}"]`)?.checked);
+    if (pick && s.maple === null) act({ type: "maple", choice: pick.code }, (n) => `${pick.name} chosen at ${usd(pick.unitCents)}. ${totalText(n)}`);
+  });
+  useEffect(() => early(), []);
+
+  /** “Stop” ends the order at once, so the arrow keys only move between these two. The space bar chooses. */
+  function step(e: React.KeyboardEvent<HTMLElement>) {
+    if (!/^Arrow/.test(e.key)) return;
+    e.preventDefault();
+    const [a, b] = e.currentTarget.querySelectorAll("input");
+    (e.target === a ? b : a).focus();
   }
 
-  function follow(e: React.MouseEvent<HTMLAnchorElement>, id: CheckId) {
+  /** The chosen container goes to its place on the order. The order itself is already up to date: this is a picture of a picture, and nobody can press or read it. */
+  function carry(from: HTMLElement) {
+    const img = from.closest(".pick")?.querySelector("img"), to = place.current, box = root.current, g = ghost.current;
+    if (!img || !to || !box || !g || !moves()) return;
+    const a = img.getBoundingClientRect(), b = to.getBoundingClientRect(), o = box.getBoundingClientRect();
+    if (a.top < 0 || b.bottom > innerHeight || !a.width) return;
+    g.src = img.currentSrc;
+    const at = (r: DOMRect) => `translate(${r.left - o.left}px, ${r.top - o.top}px) scale(${r.width / 100})`;
+    trip.current = g.animate([{ opacity: 1, transform: at(a) }, { opacity: 1, transform: at(b) }], { duration: 270, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
+    const wait = to.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 250 });
+    trip.current.oncancel = () => wait.cancel();
+  }
+
+  function goTo(e: React.MouseEvent<HTMLAnchorElement>, id: CheckId) {
     e.preventDefault();
     const to = document.getElementById(`${uid}-${id}`);
     if (!to) return;
     const r = to.getBoundingClientRect();
-    lead(e.currentTarget, id);
     to.focus({ preventScroll: true });
     setLit(id); // After the focus: leaving the words clears the mark.
     if (r.top < 0 || r.bottom > innerHeight) to.scrollIntoView({ block: r.height > innerHeight * 0.8 ? "start" : "nearest", behavior: moves() ? "smooth" : "instant" });
   }
 
-  const totalText = (n: DemoState) => {
-    const t = total(n);
-    return `${t.partial ? "Subtotal" : "Total"} ${usd(t.cents)}.`;
-  };
-
   /** The customer's words, unchanged. Words with a question link to their check. */
-  function letter() {
-    const text = sample.email;
+  function letter(text: string = sample.email) {
     const parts: React.ReactNode[] = [];
     let at = 0;
     for (const m of marksFor(s).sort((a, b) => text.indexOf(a.phrase) - text.indexOf(b.phrase))) {
@@ -203,7 +226,7 @@ export function OrderDemo({ headingLevel = 2, showLinks = false }: { headingLeve
           data-done={m.done ? "" : undefined}
           onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setLit(id); }}
           onBlur={() => setLit(null)}
-          onClick={(e) => follow(e, id)}
+          onClick={(e) => goTo(e, id)}
         >
           {m.phrase}
           <span className="sr-only">{m.done ? " (checked)" : " (needs checking)"}</span>
@@ -215,58 +238,38 @@ export function OrderDemo({ headingLevel = 2, showLinks = false }: { headingLeve
     return parts;
   }
 
-  const checkProps = (id: CheckId, done: boolean) => ({
+  const checkProps = (id: CheckId) => ({
     id: `${uid}-${id}`,
     "aria-labelledby": `${uid}-${id}-q`,
-    done,
     lit: lit === id,
     onLeave: () => setLit((l) => (l === id ? null : l)),
   });
 
-  const maple = SAMPLES.nursery.maple;
-  const size = maple.options.find((o) => o.code === s.maple);
-  const bundle = SAMPLES.packaging.bundle;
-  const { purple, duplicate } = SAMPLES.cleaning;
-  const qty = parseQty(s.qtyInput);
-  /** Every line of the email, in its order, so what is listed always adds up to the total. */
-  function lines() {
-    const rows = sample.lines.map(fixed);
-    if (s.sample === "nursery") {
-      rows.push(size
-        ? fixed({ phrase: maple.phrase, code: size.code, name: size.name, qty: maple.qty, unitCents: size.unitCents })
-        : <Waiting key="maple" phrase={maple.phrase} item="Not matched yet" note="Needs a size" />);
-    } else if (s.sample === "packaging") {
-      rows.unshift(<Line key={bundle.code} phrase={bundle.phrase} item={<><Code>{bundle.code}</Code>, {bundle.name}</>} qty={String(bundle.qty)} price={usd(bundle.unitCents)} sum={usd(bundle.qty * bundle.unitCents)} />);
-    } else if (s.purple === "degreaser" && qty !== null) {
-      rows.push(fixed({ phrase: purple.phrase, code: purple.option.code, name: purple.option.name, qty, unitCents: purple.option.unitCents }));
-    } else {
-      rows.push(s.purple === "remove"
-        ? <Waiting key="purple" phrase={purple.phrase} item="Removed from this order" note="Ask the customer" open={false} />
-        : <Waiting key="purple" phrase={purple.phrase} item={s.purple ? <><Code>{purple.option.code}</Code> {whole(purple.option.name)}</> : "Not matched yet"} note={s.purple ? "Needs a quantity" : "Needs an answer"} />);
-    }
-    return rows;
+  /** The line somebody has to answer for. It always has its place on the order, so the list never jumps when it is filled in. */
+  function answer() {
+    if (s.sample === "nursery") return size ? fixed({ ...size, phrase: maple.phrase, qty: maple.qty }) : { phrase: maple.phrase };
+    if (s.sample === "packaging") return fixed(bundle, ", ");
+    if (s.purple === "remove") return { phrase: purple.phrase, item: "Removed. Ask the customer later." };
+    if (s.purple === "degreaser") return qty === null ? { phrase: purple.phrase, item: <><Code>{purple.option.code}</Code> {whole(purple.option.name)}</> } : fixed({ ...purple.option, phrase: purple.phrase, qty });
+    return { phrase: purple.phrase };
   }
 
-  /** On a phone the total and the button are well below the choice, so the panel carries both. It is always there, so nothing below it moves. */
-  const next = (
-    <p className="check-next">
-      <span>
-        {stopped ? "Nothing was approved." : <>{sum.partial ? "Subtotal" : "Total"} <b className="num">{usd(sum.cents)}</b>{sum.partial ? " so far." : "."}</>}
-        {s.approved && " Approved."}
-      </span>
-      {ready && <button type="button" className="link" onClick={() => { approve.current?.focus({ preventScroll: true }); approve.current?.scrollIntoView({ block: "center", behavior: moves() ? "smooth" : "instant" }); }}>Go to Approve</button>}
-    </p>
-  );
   const qtyErr = s.purple === "degreaser" && s.qtyInput.trim() !== "" ? qtyError(s.qtyInput) : null;
+  const quoted = told && s.sample === "nursery";
+  const matched = sample.lines.length;
+  const sumLabel = s.sample === "nursery" ? (sum.partial ? "Subtotal before the maple" : "Total")
+    : s.sample === "packaging" ? (s.bundlesConfirmed ? "Total" : `Total with ${bundle.qty} bundles`)
+    : sum.partial ? "Subtotal before the purple stuff" : s.purple === "remove" ? "Total without the purple stuff" : "Total";
 
   return (
-    <section ref={root} aria-labelledby={`${uid}-title`} className="order paper on-stand demo">
+    <section ref={root} aria-labelledby={`${uid}-title`} className="order demo">
       <div className="order-bar">
         <H id={`${uid}-title`} className="order-label">{DEMO_LABEL_TEXT}</H>
         <div ref={row} role="group" aria-label="Sample order" className="samples">
           {SAMPLE_ORDER.map((id) => (
             <button
               key={id}
+              id={`sample-${id}`}
               type="button"
               ref={(el) => { tabs.current[id] = el; }}
               aria-pressed={s.sample === id}
@@ -281,204 +284,170 @@ export function OrderDemo({ headingLevel = 2, showLinks = false }: { headingLeve
       </div>
 
       <div ref={body} className="order-body" data-sample={s.sample}>
-        <div className="order-cell order-email">
+        <div className="order-ask">
           <Sub className="cell-name"><span className="sr-only">Email from </span>{sample.from}</Sub>
-          <p className="letter mt-2" data-testid="demo-email">{letter()}</p>
+          {quoted ? (
+            <>
+              <p className="letter letter-large">“…and one of {letter(maple.phrase)}?”</p>
+              <details className="fold" key="told">
+                <summary>Read Dana’s email<Chevron /></summary>
+                <p className="letter" data-testid="demo-email">{sample.email}</p>
+              </details>
+            </>
+          ) : <p key={s.sample} className="letter" data-testid="demo-email">{letter()}</p>}
           <noscript><p className="hint mt-3">Turn on JavaScript to choose a size and approve this order.</p></noscript>
-        </div>
 
-        {s.sample === "nursery" && (
-          <Check key="maple" {...checkProps("maple", !!size)}>
-            <div className="check-in">
-              <div className="check-ask" data-testid="maple-line">
-                <p className="soft">“{maple.phrase}”</p>
-                <p className="check-flag">{size ? <><Code>{size.code}</Code> {size.name}</> : maple.flag}</p>
-                <Sub id={`${uid}-maple-q`} className="check-q">{size ? "You chose this maple." : "Which maple did Dana mean?"}</Sub>
-              </div>
-              <div className="check-do">
-                <fieldset disabled={locked}>
-                  <legend className="sr-only">Maple size</legend>
-                  <div className="picks">
-                    {maple.options.map((o) => (
-                      <label key={o.code} className="pick">
-                        <input
-                          type="radio"
-                          name={`${uid}-maple`}
-                          checked={s.maple === o.code}
-                          onChange={() => act({ type: "maple", choice: o.code }, (n) => `${o.name} chosen at ${usd(o.unitCents)}. ${totalText(n)}`)}
-                        />
-                        <span className="leading-snug">
-                          <span className="font-semibold"><Code>{o.code}</Code></span>
-                          <span className="block">{whole(o.name)}</span>
-                          <span className="num block font-semibold">{usd(o.unitCents)}</span>
-                        </span>
-                        <span className="pick-art"><Picture crop={o.code === "MAP-15" ? "pot15" : "box24"} sizes="6rem" alt="" /></span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <p className="hint">The pictures show the container, not the height of the tree.</p>
-                {next}
-              </div>
-            </div>
-          </Check>
-        )}
-
-        {s.sample === "packaging" && (
-          <Check key="bundles" {...checkProps("bundles", s.bundlesConfirmed)}>
-            <div className="check-in">
-              <div className="check-ask">
-                <p className="soft">“{bundle.phrase}”</p>
-                <p className="font-semibold"><Code>{bundle.code}</Code>, {bundle.name}</p>
-                <p className="check-flag">{s.bundlesConfirmed ? <><Tick />You confirmed 12 bundles.</> : bundle.flag}</p>
-              </div>
-              <div className="check-do">
-                <Sub id={`${uid}-bundles-q`} className="check-q !mt-0">300 boxes make 12 bundles of 25.</Sub>
-                <p className="num mt-2">{bundle.requested} ÷ {bundle.perBundle} = {bundle.qty} bundles</p>
-                <fieldset disabled={locked} className="mt-4 max-w-[24rem]">
-                  <legend className="sr-only">Bundles</legend>
-                  <label className="pick">
-                    <input type="checkbox" checked={s.bundlesConfirmed} onChange={(e) => act({ type: "bundles", confirmed: e.target.checked }, () => (e.target.checked ? "12 bundles confirmed." : "Confirmation removed."))} />
-                    <span>Yes, 12 bundles is right</span>
-                  </label>
-                </fieldset>
-                {next}
-              </div>
-            </div>
-          </Check>
-        )}
-
-        {s.sample === "cleaning" && (
-          <Check key="duplicate" {...checkProps("duplicate", s.duplicate !== null)}>
-            <div className="check-in">
-              <Sub id={`${uid}-duplicate-q`} className="check-ask check-q !mt-0">{duplicate.flag}</Sub>
-              <div className="check-do">
-                <fieldset disabled={locked}>
-                  <legend className="sr-only">Duplicate order</legend>
-                  <div className="picks">
-                    <label className="pick">
-                      <input type="radio" name={`${uid}-dup`} checked={s.duplicate === "new"} onChange={() => act({ type: "duplicate", choice: "new" }, () => "Marked as a new order.")} />
-                      <span>{duplicate.newOrder}</span>
-                    </label>
-                    <label className="pick">
-                      <input type="radio" name={`${uid}-dup`} checked={s.duplicate === "stop"} onChange={() => act({ type: "duplicate", choice: "stop" }, () => "")} />
-                      <span>{duplicate.stop}</span>
-                    </label>
-                  </div>
-                </fieldset>
-              </div>
-            </div>
-          </Check>
-        )}
-
-        {s.sample === "cleaning" && (
-          <Check key="purple" {...checkProps("purple", purpleDone(s))}>
-            <div className="check-in">
-              <div className="check-ask">
-                <p className="soft">“{purple.phrase}”</p>
-                <p className="check-flag">
-                  {s.purple === "remove" ? "Removed from this order. Marked to ask the customer."
-                    : s.purple === "degreaser" ? <><Code>{purple.option.code}</Code> {purple.option.name}</>
-                    : purple.flag}
-                </p>
-                <Sub id={`${uid}-purple-q`} className="check-q">
-                  {s.purple === "remove" ? "Ask the customer first." : s.purple === "degreaser" ? "Matched to the degreaser." : "What is the purple stuff?"}
-                </Sub>
-              </div>
-              <div className="check-do">
-                <fieldset disabled={locked}>
-                  <legend className="sr-only">The purple stuff</legend>
-                  <div className="picks">
-                    <label className="pick">
-                      <input type="radio" name={`${uid}-purple`} checked={s.purple === "degreaser"} onChange={() => act({ type: "purple", choice: "degreaser" }, () => "Purple Degreaser chosen. Enter a quantity.")} />
-                      <span className="leading-snug">
-                        <span className="font-semibold"><Code>{purple.option.code}</Code></span>
-                        <span className="block">{purple.option.name}</span>
-                        <span className="num block font-semibold">{usd(purple.option.unitCents)}</span>
+          {s.sample === "nursery" && (
+            <Check key="maple" {...checkProps("maple")}>
+              <Sub id={`${uid}-maple-q`} className="check-q">Which maple did Dana mean?</Sub>
+              <fieldset disabled={locked}>
+                <legend className="sr-only">Maple size</legend>
+                <div className="picks">
+                  {maple.options.map((o) => (
+                    <label key={o.code} className="pick pick-pot">
+                      <input
+                        type="radio"
+                        name={`${uid}-maple`}
+                        value={o.code}
+                        autoComplete="off"
+                        checked={s.maple === o.code}
+                        onChange={(e) => { act({ type: "maple", choice: o.code }, (n) => `${o.name} chosen at ${usd(o.unitCents)}. ${totalText(n)}`); carry(e.currentTarget); }}
+                      />
+                      <span className="pick-words">
+                        <span className="pick-name"><span className="sr-only">Japanese Maple, </span>{whole(o.name.split(", ")[1])}</span>
+                        <span className="soft"><Code>{o.code}</Code></span>
+                        <span className="num pick-price">{usd(o.unitCents)}</span>
                       </span>
+                      <span className="pick-art"><Picture crop={CONTAINER[o.code]} sizes="7rem" alt="" /></span>
                     </label>
-                    <label className="pick">
-                      <input type="radio" name={`${uid}-purple`} checked={s.purple === "remove"} onChange={() => act({ type: "purple", choice: "remove" }, (n) => `Line removed and marked to ask the customer. ${totalText(n)}`)} />
-                      <span className="leading-snug">Remove the line and ask the customer</span>
-                    </label>
-                  </div>
-                  <div className="mt-4">
-                    <label htmlFor={`${uid}-qty`} className="field-label">How many?</label>
-                    <input
-                      id={`${uid}-qty`}
-                      className="input num max-w-[9rem]"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      disabled={locked || s.purple !== "degreaser"}
-                      value={s.qtyInput}
-                      aria-invalid={qtyErr ? true : undefined}
-                      aria-describedby={`${uid}-qty-msg`}
-                      onChange={(e) => act({ type: "qty", value: e.target.value })}
-                      onBlur={() => { if (qty !== null) setSaid(`Quantity ${qty}. ${totalText(s)}`); }}
-                    />
-                    <p id={`${uid}-qty-msg`} className={qtyErr ? "err" : "hint"}>
-                      {qtyErr ?? (s.purple === "remove" ? "No quantity needed. Nothing is sent from this demo." : "The email doesn’t say. Enter the number the customer gives you.")}
-                    </p>
-                  </div>
-                </fieldset>
-                {next}
-              </div>
-            </div>
-          </Check>
-        )}
+                  ))}
+                </div>
+              </fieldset>
+              <details className="fold fold-small" open={full}>
+                <summary>About the sizes<Chevron /></summary>
+                <p className="hint">The pictures show the container, not the height of the tree.</p>
+              </details>
+            </Check>
+          )}
 
-        <div className="order-cell order-lines">
-          <Sub className="cell-name">Matched to your item codes</Sub>
-          <ul className="mt-1">{lines()}</ul>
+          {s.sample === "packaging" && (
+            <Check key="bundles" {...checkProps("bundles")}>
+              <Sub id={`${uid}-bundles-q`} className="check-q">300 boxes. Is 12 bundles right?</Sub>
+              <p className="equation num">{bundle.requested} ÷ {bundle.perBundle} = {bundle.qty} bundles</p>
+              <fieldset disabled={locked} className="mt-4 max-w-[24rem]">
+                <legend className="sr-only">Bundles</legend>
+                <label className="pick">
+                  <input type="checkbox" checked={s.bundlesConfirmed} onChange={(e) => act({ type: "bundles", confirmed: e.target.checked }, () => (e.target.checked ? "12 bundles confirmed." : "Confirmation removed."))} />
+                  <span>Yes, 12 bundles is right</span>
+                </label>
+              </fieldset>
+              <p className="hint">{s.bundlesConfirmed ? <><Tick />You confirmed 12 bundles.</> : `${bundle.flag}.`}</p>
+            </Check>
+          )}
+
+          {s.sample === "cleaning" && (
+            <Check key="duplicate" {...checkProps("duplicate")}>
+              <Sub id={`${uid}-duplicate-q`} className="check-q">{duplicate.flag}</Sub>
+              <fieldset disabled={locked}>
+                <legend className="sr-only">Duplicate order</legend>
+                <div className="picks" onKeyDown={step}>
+                  <label className="pick">
+                    <input type="radio" name={`${uid}-dup`} checked={s.duplicate === "new"} onChange={() => act({ type: "duplicate", choice: "new" }, () => "Marked as a new order.")} />
+                    <span>{duplicate.newOrder}</span>
+                  </label>
+                  <label className="pick">
+                    <input type="radio" name={`${uid}-dup`} checked={s.duplicate === "stop"} onChange={() => act({ type: "duplicate", choice: "stop" }, () => "")} />
+                    <span>{duplicate.stop}</span>
+                  </label>
+                </div>
+              </fieldset>
+            </Check>
+          )}
+
+          {s.sample === "cleaning" && (
+            <Check key="purple" {...checkProps("purple")}>
+              <Sub id={`${uid}-purple-q`} className="check-q">What is “the purple stuff”?</Sub>
+              <fieldset disabled={locked}>
+                <legend className="sr-only">The purple stuff</legend>
+                <div className="picks">
+                  <label className="pick">
+                    <input type="radio" name={`${uid}-purple`} checked={s.purple === "degreaser"} onChange={() => act({ type: "purple", choice: "degreaser" }, () => "Purple Degreaser chosen. Enter a quantity.")} />
+                    <span className="pick-words">
+                      <span className="pick-name">{whole(purple.option.name)}</span>
+                      <span className="soft"><Code>{purple.option.code}</Code></span>
+                      <span className="num pick-price">{usd(purple.option.unitCents)}</span>
+                    </span>
+                  </label>
+                  <label className="pick">
+                    <input type="radio" name={`${uid}-purple`} checked={s.purple === "remove"} onChange={() => act({ type: "purple", choice: "remove" }, (n) => `Line removed. Ask the customer later. ${totalText(n)}`)} />
+                    <span>Remove the line and ask the customer</span>
+                  </label>
+                </div>
+                <div className="how-many">
+                  <label htmlFor={`${uid}-qty`} className="field-label">How many?</label>
+                  <input
+                    id={`${uid}-qty`}
+                    className="input num"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    disabled={locked || s.purple !== "degreaser"}
+                    value={s.qtyInput}
+                    aria-invalid={qtyErr ? true : undefined}
+                    aria-describedby={`${uid}-qty-msg`}
+                    onChange={(e) => act({ type: "qty", value: e.target.value })}
+                    onBlur={() => { if (qty !== null) setSaid(`Quantity ${qty}. ${totalText(s)}`); }}
+                  />
+                  <p id={`${uid}-qty-msg`} className={qtyErr ? "err" : "hint"}>
+                    {qtyErr ?? (s.purple === "remove" ? "No quantity needed. Nothing is sent from this demo." : "The email doesn’t say. Your team would ask. Here, try 2.")}
+                  </p>
+                </div>
+              </fieldset>
+            </Check>
+          )}
+
         </div>
 
-        <div className="order-cell order-foot">
-          <div id={`${uid}-why`} className="open-checks">
-            <div ref={outcome} tabIndex={-1} className="outline-none">
-              {s.approved && (
-                <div className="flex items-center gap-4">
-                  <InkCheck />
-                  <p className="font-semibold leading-snug" data-testid="approved">{APPROVED_TEXT}</p>
-                </div>
-              )}
-              {stopped && (
-                <p className="font-semibold leading-snug" data-testid="stopped">
-                  Stopped as a duplicate. Nothing was approved.
-                  <span className="soft block font-normal">Start again or pick another sample.</span>
-                </p>
-              )}
-            </div>
-            {!locked && (checks.length > 0
-              ? <ul className="font-medium">{checks.map((c) => <li key={c}>{c}</li>)}</ul>
-              : <p className="font-medium">Everything is checked. Approving is up to you.</p>)}
+        <div className="order-ready">
+          <div className="answer" data-testid="answer-line" data-empty={s.sample === "nursery" && !size ? "" : undefined}>
+            {s.sample === "nursery" && <span ref={place} className="answer-art" aria-hidden="true">{size && <Picture crop={CONTAINER[size.code]} sizes="7rem" alt="" />}</span>}
+            <div className="line"><Line {...answer()} /></div>
           </div>
-          <div>
+
+          <div className="order-foot">
             <div className="order-total">
-              <p className="font-semibold">
-                {sum.partial ? "Subtotal" : "Total"}
-                <span className="soft small block font-normal">
-                  {s.sample === "nursery" ? (sum.partial ? "The maple isn’t in it yet." : "With the maple you chose.")
-                    : s.sample === "packaging" ? "12 bundles and 2 cases."
-                    : sum.partial ? "The purple stuff isn’t in it yet." : s.purple === "remove" ? "Without the purple stuff." : "With the degreaser."}
-                </span>
-              </p>
-              <p key={sum.cents} className="num" data-testid="order-total">{usd(sum.cents)}</p>
+              <p>{sumLabel}</p>
+              <p className="num" data-testid="order-total">{usd(sum.cents)}</p>
             </div>
-            <div className="mt-4 flex flex-wrap gap-3">
-              {/* It keeps its place after approval, so a second tap cannot land on “Start again” and lose the order. */}
-              {!stopped && (
-                <button ref={approve} type="button" className="btn btn-primary approve" data-approved={s.approved ? "" : undefined} disabled={!ready} aria-describedby={`${uid}-why`} onClick={() => act({ type: "approve" })}>{s.approved ? "Approved" : "Approve"}</button>
-              )}
+            <div className="order-do">
+              {/* Both keep their places after approval, so a second tap cannot land on “Start again” and lose the order. */}
+              {!stopped && <button type="button" className="btn btn-primary approve" data-approved={s.approved ? "" : undefined} disabled={!ready} aria-describedby={`${uid}-why`} onClick={() => act({ type: "approve" })}>{s.approved ? "Approved" : "Approve"}</button>}
               <button type="button" className="btn btn-quiet" onClick={() => act({ type: "reset" }, () => "Started again with the nursery order.")}>Start again</button>
             </div>
-            {(showLinks || s.approved) && (
-              <p className="mt-4">Next, <Link className="link" href="/pricing">see pricing</Link> or <Link className="link" href="/contact">send an inquiry</Link>.</p>
-            )}
+            <div id={`${uid}-why`} className="order-why">
+              <div ref={outcome} tabIndex={-1} className="outline-none">
+                {s.approved && <div className="approved"><InkCheck /><p data-testid="approved">{APPROVED_TEXT}</p></div>}
+                {stopped && <p data-testid="stopped"><b>Stopped as a duplicate. Nothing was approved.</b> Start again or pick another sample.</p>}
+              </div>
+              {!locked && (checks.length > 0
+                ? <ul>{checks.map((c) => <li key={c}>{c}</li>)}</ul>
+                : <p>Everything is checked. Approving is up to you.</p>)}
+            </div>
           </div>
+
+          <details className="fold matched" key={s.sample} open={full}>
+            <summary>{matched} matched {matched === 1 ? "item" : "items"}<Chevron /></summary>
+            <ul>{sample.lines.map((l) => <li key={l.code} className="line"><Line {...fixed(l)} /></li>)}</ul>
+          </details>
+          {(showLinks || s.approved) && <p className="order-next">Next, <Link className="link" href="/pricing">see pricing</Link> or <Link className="link" href="/contact">talk to us</Link>.</p>}
         </div>
       </div>
-      <span ref={travel} className="travel" aria-hidden="true" />
+      {/* eslint-disable-next-line @next/next/no-img-element -- it only ever repeats a picture the browser already has */}
+      <img ref={ghost} className="ghost" alt="" aria-hidden="true" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" width={100} height={100} />
       <p className="sr-only" role="status" aria-live="polite">{said}</p>
     </section>
   );
 }
+
+const Chevron = () => (
+  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 5.5L8 11l5.5-5.5" /></svg>
+);

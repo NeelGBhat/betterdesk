@@ -60,11 +60,11 @@ test.describe("inquiry form", () => {
       return route.continue();
     });
     await fill(page);
-    await page.getByLabel("Anything else?").fill("Synthetic test note");
+    await page.getByLabel("Your messiest order").fill("Synthetic test note");
     await page.getByRole("button", { name: "Send inquiry" }).click();
     await expect(page.getByTestId("inquiry-failed")).toContainText(FAIL);
     await expect(page.getByLabel("Name")).toHaveValue("Test Person");
-    await expect(page.getByLabel("Anything else?")).toHaveValue("Synthetic test note");
+    await expect(page.getByLabel("Your messiest order")).toHaveValue("Synthetic test note");
     await expect(page.getByLabel("Emailed orders per day")).toHaveValue("15 to 39");
     expect(await events(page)).toEqual([]);
     fail = false;

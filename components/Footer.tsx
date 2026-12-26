@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { LastLeaf } from "./LastLeaf";
+import { Picture } from "./Picture";
 import { CONTACT_EMAIL, CONTACT_PHONE, LEGAL_NAME, SITE_NAME, telHref } from "@/lib/site";
 
 const GROUPS = [
@@ -13,19 +15,21 @@ const GROUPS = [
     { href: "/security", label: "Security" },
     { href: "/contact", label: "Contact" },
   ] },
-  { name: "Details", links: [
+  { name: "Legal", links: [
     { href: "/privacy", label: "Privacy" },
     { href: "/terms", label: "Terms" },
   ] },
 ];
 
+/** The nursery at the end of the day, printed in two inks, then the plain links on a solid ground. */
 export function Footer() {
   return (
-    <footer className="site-footer grey" data-tone="grey">
+    <footer className="site-footer dark" data-tone="dark">
+      <div className="field" aria-hidden="true">
+        <Picture crop="lane" phone="lane_phone" sizes="100vw" alt="" />
+        <LastLeaf />
+      </div>
       <div className="frame">
-        <p className="foot-note">
-          BetterDesk is a new service. The orders, customers, items and prices in the demo and in our examples are made up. The product pictures are computer-made and do not show real stock.
-        </p>
         <nav aria-label="Footer" className="foot-groups">
           {GROUPS.map((g) => (
             <div key={g.name}>
@@ -40,11 +44,14 @@ export function Footer() {
               <p className="foot-name" id="foot-reach">Reach us</p>
               <ul aria-labelledby="foot-reach">
                 {CONTACT_PHONE && <li><a className="foot-link num" href={telHref(CONTACT_PHONE)}>{CONTACT_PHONE}</a></li>}
-                {CONTACT_EMAIL && <li><a className="foot-link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></li>}
+                {CONTACT_EMAIL && <li><a className="foot-link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL.split("@")[0]}<wbr />@{CONTACT_EMAIL.split("@")[1]}</a></li>}
               </ul>
             </div>
           )}
         </nav>
+        <p className="foot-note">
+          BetterDesk is a new service. The orders, customers, items and prices in the demo and in our examples are made up. The product pictures are <span className="whitespace-nowrap">computer-made</span> and do not show real stock.
+        </p>
         <div className="foot-base">
           <p>© {new Date().getFullYear()} {LEGAL_NAME ?? SITE_NAME}</p>
           <a href="#top" className="foot-link">Back to top</a>

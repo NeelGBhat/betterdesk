@@ -1,21 +1,21 @@
-import type { Metadata } from "next";
 import { Picture } from "@/components/Picture";
 import { Closing, FillIn, PageIntro, Tile } from "@/components/ui";
 import { CONTACT_EMAIL, CONTACT_PHONE, FOUNDER_BIO, FOUNDER_NAME, telHref } from "@/lib/site";
+import { meta } from "@/lib/meta";
 
-export const metadata: Metadata = {
-  title: "About",
-  description: "BetterDesk is a new, local service for small wholesalers in Fremont, Newark, Union City and Hayward.",
-  alternates: { canonical: "/about" },
-};
+export const metadata = meta(
+  "About",
+  "BetterDesk is a new, local service for small wholesalers in Fremont, Newark, Union City and Hayward.",
+  "/about",
+);
 
 export default function Page() {
   return (
     <>
       <PageIntro title={<>A new service. <span className="quiet">Close to home.</span></>}>
-        <p>BetterDesk is just starting, with small wholesalers in Fremont, Newark, Union City and Hayward first and the wider Bay Area after that.</p>
+        <p>BetterDesk is just starting. It is for small wholesalers in Fremont, Newark, Union City and Hayward first, then the wider Bay Area.</p>
       </PageIntro>
-      <Tile tone="grey" aria-labelledby="who">
+      <Tile tone="sun" aria-labelledby="who">
         <div className="frame person">
           {FOUNDER_NAME ? (
             <div className="person-photo"><Picture crop="neel-bhat" sizes="(min-width: 48rem) 20rem, 18rem" alt={`${FOUNDER_NAME} in a dark suit and tie.`} first /></div>
@@ -35,7 +35,7 @@ export default function Page() {
       <Tile>
         <div className="frame">
           <h2 className="h2 head-copy" data-reveal="rise">One person, start to finish.</h2>
-          <p className="lead mt-6 max-w-[46rem]">You deal with one person, who sets up the service, learns your item list and fixes things when they change. If BetterDesk is not a good fit for your volume, we will say so.</p>
+          <p className="lead mt-6 max-w-[46rem]">The same person sets up your service, learns your item list and updates it when it changes.</p>
         </div>
       </Tile>
       <Closing who={false} />

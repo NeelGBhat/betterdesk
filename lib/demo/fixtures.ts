@@ -34,7 +34,7 @@ export const SAMPLES = {
       phrase: "300 of the 12x12x12 boxes",
       code: "BX-121212",
       name: "sold in bundles of 25",
-      flag: "Please confirm 12 bundles",
+      flag: "Not right? Leave it unchecked and ask the customer",
       requested: 300,
       perBundle: 25,
       qty: 12,

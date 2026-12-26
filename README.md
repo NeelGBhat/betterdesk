@@ -21,7 +21,7 @@ npm run release-check  # fails until every founder input, legal review and backe
 
 ## How it is put together
 - `app/` pages. `components/OrderDemo.tsx`, `Calculator.tsx` and `InquiryForm.tsx` are the three interactive parts.
-- `components/Codes.tsx` (the row of codes under the opening picture) and `Story.tsx` (one email read line by line) are the two pieces that follow the scroll. `Reveals.tsx` lets headings arrive. All three leave finished content in the HTML.
+- `components/LeafScene.tsx` with `lib/leaves/` (the gust in the opening) and `Story.tsx` (one email becoming one order) are the two pieces that follow the scroll, through the one listener in `lib/scroll.ts`. `Reveals.tsx` lets headings arrive. All of them leave finished content in the HTML.
 - `lib/demo/` made-up orders and the demo's rules. `lib/calculator.ts` the savings math. `lib/pricing.ts` prices and agreed pricing copy.
 - `lib/inquiry/` validation shared by browser and server, the request handler, and the storage and email adapters.
 - `supabase/migrations/` the inquiry tables. **Not applied anywhere yet.** Row security is on with no policies; only the server's service role can call the three functions.
@@ -36,10 +36,10 @@ npm run release-check  # fails until every founder input, legal review and backe
 
 Analytics: the site names five events (`lib/analytics.ts`) but no provider is attached, so nothing is collected until one is chosen and connected.
 
-The folders `docs/`, `scripts/*.mjs`, `BETTERDESK_*` and `run_betterdesk_overnight.py` belong to the earlier cleaning-contractor version and are kept only as history.
+The folders inside `docs/`, `scripts/*.mjs` except `release-check.mjs`, `BETTERDESK_*` and `run_betterdesk_overnight.py` belong to the earlier cleaning-contractor version and are kept only as history. `docs/design-resources.md`, `design-system.md`, `motion-system.md` and `design-audit.md` are current.
 
 ## Pictures
-The product pictures are our own. `scripts/studio.py` models and lights them in Blender (`pip install bpy`, no graphics card needed) and `scripts/shots.py` turns the results into the files in `public/photos` and the list in `lib/photos.ts`. The only photograph is the founder's portrait.
+The product pictures are our own. `scripts/studio.py` models the goods, `scripts/sunlight.py` lights and renders them in Blender (`pip install bpy numpy pillow`, no graphics card needed), and `scripts/shots.py` turns the results into the files in `public/photos`, the list in `lib/photos.ts` and the leaf positions in `lib/leaves/`. The commands are in `docs/motion-system.md`. The only photograph is the founder's portrait.
 
 ## Coding skills in this repository
-`.claude/skills/` holds seven small skill folders at fixed commits. See `.claude/skills/README.md`. They are not part of the site and never deploy.
+`.claude/skills/` and `.claude/agents/` hold small skill folders and briefs at fixed commits. See `.claude/skills/README.md`. They are not part of the site and never deploy.

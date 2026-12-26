@@ -1,12 +1,12 @@
 import { HELPER_TEXT } from "@/lib/inquiry/schema";
 
-const ASKS = ["Your name and company, and what you sell", "About how many orders arrive by email each day", "The system you type them into", "The best way to reach you"];
+const ASKS = ["Your name and company, and what you sell", "About how many orders arrive by email each day", "The system you type them into", "Which part takes longest to type"];
 
 /** Stands in for the form until there is somewhere safe to store what people send. It opens the visitor's own email. */
 export function WriteInstead({ email }: { email: string }) {
   const body = ["Hi,", "", ...ASKS.flatMap((a) => [`${a}:`, "", ""])].join("\r\n");
   return (
-    <div className="paper rounded-[1.75rem] p-7 sm:p-10">
+    <div className="light card lift p-7 sm:p-10">
       <h2 className="h2">Or write.</h2>
       <p className="soft mt-4">Four things help us give you a straight answer:</p>
       <ul className="grid-rows mt-4 border-y border-rule">{ASKS.map((a) => <li key={a} className="py-3.5">{a}</li>)}</ul>

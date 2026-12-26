@@ -1,15 +1,19 @@
-import type { Metadata } from "next";
 import { LegalNote } from "@/components/LegalNote";
 import { FillIn, PageIntro } from "@/components/ui";
 import { CONTACT_EMAIL, FOUNDER_NAME, INQUIRY_FORM, LEGAL_NAME, MAILING_ADDRESS } from "@/lib/site";
+import { meta } from "@/lib/meta";
 
-export const metadata: Metadata = { title: "Privacy", description: "What this website collects and how it is used.", alternates: { canonical: "/privacy" } };
+export const metadata = meta(
+  "Privacy",
+  "What this website collects and how it is used.",
+  "/privacy",
+);
 
 export default function Page() {
   return (
     <>
       <PageIntro title="Privacy" />
-      <div className="frame narrow pb-20 md:pb-28" data-tone="light"><div className="prose mx-auto">
+      <div className="frame pb-20 md:pb-28" data-tone="light"><div className="prose">
         <LegalNote />
         <h2 className="h3">Who we are</h2>
         <p>

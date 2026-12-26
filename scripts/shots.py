@@ -1,70 +1,82 @@
-"""Turns finished studio pictures into web files: python scripts/shots.py <folder with the PNGs>
-Writes public/photos/<name>-<width>.<hash>.avif|webp and lib/photos.ts. Needs numpy and Pillow with AVIF. Pictures on black lose their
-transparency and fade out at the bottom, so they have no edge on a black tile."""
-import hashlib, io, re, sys
+"""Turns the passes from scripts/sunlight.py into web files: python scripts/shots.py <folder with the PNGs>
+Writes public/photos/<name>-<width>.<hash>.avif|webp, lib/photos.ts and lib/leaves/cast.*.ts. Needs bpy, numpy and Pillow with AVIF."""
+import hashlib, io, json, re, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 from PIL import Image
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import prints, studio as st
 
 SRC, ROOT = Path(sys.argv[1]), Path(__file__).resolve().parent.parent
 OUT = ROOT / "public/photos"
-BLACK = {"lineup": (780, 1180, 1600, 2400), "phone": (420, 780, 1040), "lav12": (420, 760, 1040), "box6": (420, 760, 1040), "fes20": (420, 760, 1040),
-         "maples": (420, 760, 1200), "purple": (760, 1280, 2200), "solo": (760, 1280, 2200)}
-CLEAR = {"pot15": (200, 400), "box24": (200, 400), "cartons": (420, 840, 1200), "range": (760, 1280, 2200)}
-CROP = {"pot15": (.22, .20, .78, .76), "box24": (.16, .22, .84, .90), "cartons": (.14, .12, .88, .90), "range": (0, .10, 1, .98), "solo": (0, .02, 1, .97), "purple": (0, .12, 1, 1)}
-
-
-def fade(im, part=0.2):
-    h, w = im.height, im.width
-    ramp = Image.linear_gradient("L").rotate(180).resize((w, max(1, round(h * part))), Image.Resampling.BICUBIC).point(lambda v: round(255 * max(0, (v - 6) / 249) ** 1.5))
-    mask = Image.new("L", (w, h), 255); mask.paste(ramp, (0, h - ramp.height))
-    return Image.composite(im, Image.new("RGB", im.size), mask)
-
-
-def feather(im):
-    """Lets the soft shadow of a light picture run out in an oval well before the edge. The goods themselves stay solid."""
-    a = np.asarray(im.getchannel("A"), float) / 255; h, w = a.shape; ys, xs = np.nonzero(a > .97)
-    cx, cy = (xs.min() + xs.max()) / 2, ys.max() - (ys.max() - ys.min()) * .22
-    y, x = np.mgrid[:h, :w]; d = np.hypot((x - cx) / min(cx, w - cx), (y - cy) / np.where(y > cy, h - cy, cy)); f = np.clip((1 - d) / .55, 0, 1); f = f * f * (3 - 2 * f)
-    im = im.copy(); im.putalpha(Image.fromarray(np.round(255 * np.maximum(np.where(a > .97, a, 0), a * f)).astype("uint8"))); return im
+# name: (how it is printed, web widths, which part of the render is used: left, top, right, bottom)
+ALL = (0, 0, 1, 1)
+SHOTS = {
+    "hero": (prints.picture, (1024, 1440, 1920, 2400), ALL), "hero_loose": (prints.loose, (1024, 1440, 1920, 2400), ALL),
+    "hero_phone": (prints.picture, (480, 780, 1170, 1600), ALL), "hero_phone_loose": (prints.loose, (480, 780, 1170, 1600), ALL),
+    "lav12": (prints.picture, (420, 760, 1280), (0, .10, 1, .84)), "shrubs": (prints.picture, (420, 760, 1280), (0, .06, 1, .89)), "both": (prints.picture, (420, 760, 1280), (0, .09, 1, .94)),
+    "pot15": (prints.picture, (120, 240, 400), (.11, .09, .89, .87)), "box24": (prints.picture, (120, 240, 400), (.11, .15, .89, .93)),
+    "cartons": (prints.picture, (420, 840, 1280), (0, .04, 1, .92)), "range": (prints.picture, (760, 1280, 2200), ALL),
+    "purple": (prints.stage, (760, 1280, 2200), ALL), "lane": (prints.two_inks, (1024, 1600, 2400), ALL), "lane_phone": (prints.two_inks, (480, 780, 1170), ALL),
+    "leaf": (prints.picture, (80, 160, 240), (.18, .28, .74, .70)),
+}
 
 
 def save(im, name, w, kind, q):
     b = io.BytesIO(); small = im if im.width == w else im.resize((w, round(im.height * w / im.width)), Image.Resampling.LANCZOS)
-    small.save(b, kind, quality=q, **({"speed": 4, "subsampling": "4:4:4"} if kind == "AVIF" else {"method": 6}))
+    small.save(b, kind, quality=q, **({"speed": 2, "subsampling": "4:4:4"} if kind == "AVIF" else {"method": 6}))
     f = f"{name}-{w}.{hashlib.sha256(b.getvalue()).hexdigest()[:8]}.{kind.lower()}"
     (OUT / f).write_bytes(b.getvalue()); return f"/photos/{f} {w}w", len(b.getvalue())
 
 
-old = (ROOT / "lib/photos.ts").read_text()
-rows = [re.search(r'  "neel-bhat": \{.*?\n  \},\n', old, re.S).group(0)]
-keep = set(re.findall(r"/photos/(neel-bhat[^\s\"]+)", rows[0]))
-
-
-def shot(job):
-    name, widths = job
-    im = Image.open(SRC / f"{name}.png")
-    if im.mode != "RGBA": im = im.convert("RGBA")
-    if name in CROP: im = im.crop(tuple(round(c * s) for c, s in zip(CROP[name], (im.width, im.height) * 2)))
-    if name in BLACK:
-        flat = Image.new("RGBA", im.size, (0, 0, 0, 255)); flat.alpha_composite(im); im = flat.convert("RGB")
-        if name != "solo": im = fade(im)
-    else: im = feather(im)
+def files(name, widths, im):
     widths = sorted({min(w, im.width) for w in widths})
-    a = [save(im, name, w, "AVIF", 62 if w > 1000 else 66) for w in widths]; b = [save(im, name, w, "WEBP", 82) for w in widths]
-    print(f"{name:8} {im.width}x{im.height}  avif " + " ".join(f"{w}:{n // 1024}k" for w, (_, n) in zip(widths, a)))
+    # The small sizes are drawn on phones with two or three dots to a pixel, where a third less weight cannot be seen.
+    a = [save(im, name, w, "AVIF", 58 if w > 1200 else 52) for w in widths]; b = [save(im, name, w, "WEBP", 80) for w in widths]
+    print(f"{name:16} {im.width}x{im.height} {im.mode:4} avif " + " ".join(f"{w}:{n // 1024}k" for w, (_, n) in zip(widths, a)), flush=True)
     return {x[0].split(" ")[0].split("/")[-1] for x in a + b}, f'  "{name}": {{\n    avif: "{", ".join(x[0] for x in a)}",\n    webp: "{", ".join(x[0] for x in b)}",\n    src: "{b[len(b) // 2][0].split(" ")[0]}", width: {im.width}, height: {im.height},\n  }},\n'
 
 
-with ThreadPoolExecutor(4) as pool:
-    for files, row in pool.map(shot, {**BLACK, **CLEAR}.items()):
-        keep |= files; rows.append(row)
-for f in OUT.iterdir():
-    if f.name not in keep: f.unlink()
-(ROOT / "lib/photos.ts").write_text("""// Every picture on the site, by name and width. File names carry a content hash, so they can be cached for good.
-// The product pictures are our own: modelled and lit in scripts/studio.py, prepared by scripts/shots.py.
+def cast(name, to):
+    """Where every loose leaf hangs, how it is turned, and its colour as it was printed, for the script that lets it go."""
+    c = json.loads((SRC / f"{name}.cast.json").read_text()); num = lambda v, n: [round(x, n) for x in v]
+    im = np.asarray(prints.loose(SRC, name), float) / 255; h, w, _ = im.shape; view = np.array(c["view"]).reshape(4, 4).T; tpl = st.maple_leaf()[0]
+    for l in c["leaves"]:
+        q = np.c_[tpl * .7, np.ones(len(tpl))] @ np.array(l["m"]).reshape(3, 4).T; q = np.c_[q, np.ones(len(q))] @ view.T; x, y = (q[:, 0] / q[:, 3] + 1) / 2 * w, (1 - q[:, 1] / q[:, 3]) / 2 * h
+        v = im[np.clip(y.astype(int), 0, h - 1), np.clip(x.astype(int), 0, w - 1)]; v = v[v[:, 3] > .9]; mid = np.median(v[:, :3], 0) if len(v) > 4 else np.zeros(3)
+        l["rgb"] = (mid if mid[0] > .3 else np.array([.72, .16, .07])).tolist()  # Too few dots to measure, or a leaf in full shade: the usual red.
+    rows = ",\n".join("  " + json.dumps([l["c"], *num(l["m"], 4), *num(l["rgb"], 3)], separators=(",", ":")) for l in c["leaves"])
+    (ROOT / f"lib/leaves/cast.{to}.ts").write_text(f"""// Written by scripts/shots.py from the render of the opening. Do not edit by hand.
+import type {{ Cast }} from "./flight";
+
+export const cast: Cast = {{
+  ratio: {c["ratio"]},
+  view: {json.dumps(num(c["view"], 5), separators=(",", ":"))},
+  eye: {json.dumps(num(c["eye"], 4))},
+  sun: {json.dumps(num(c["sun"], 4))},
+  // Per leaf: its tip, its place and turn (three rows of four), its colour.
+  leaves: [
+{rows},
+  ],
+}};
+"""); print(f"cast.{to}: {len(c['leaves'])} leaves")
+
+
+if __name__ == "__main__":
+    old = (ROOT / "lib/photos.ts").read_text(); rows = [re.search(r'  "neel-bhat": \{.*?\n  \},\n', old, re.S).group(0)]; keep = set(re.findall(r"/photos/(neel-bhat[^\s\"]+)", rows[0]))
+    jobs = []
+    for name, (how, widths, part) in SHOTS.items():  # Blender reads the files, one at a time.
+        im = how(SRC, name.removesuffix("_loose"), **({"part": part} if how is prints.picture else {})); jobs.append((name, widths, im.crop(tuple(round(c * s) for c, s in zip(part, im.size * 2))) if part != ALL else im))
+    with ThreadPoolExecutor(3) as pool:
+        for f, row in pool.map(lambda j: files(*j), jobs): keep |= f; rows.append(row)
+    for f in OUT.iterdir():
+        if f.name not in keep: f.unlink()
+    (ROOT / "lib/photos.ts").write_text("""// Every picture on the site, by name and width. File names carry a content hash, so they can be cached for good.
+// The product pictures are our own: modelled and lit in scripts/sunlight.py, printed by scripts/prints.py, prepared by scripts/shots.py.
 export type Crop = { avif: string; webp: string; src: string; width: number; height: number };
 
 export const PHOTOS = {
 """ + "".join(sorted(rows)) + "} satisfies Record<string, Crop>;\n")
+    (ROOT / "lib/leaves").mkdir(exist_ok=True)
+    for name, to in (("hero", "wide"), ("hero_phone", "phone")): cast(name, to)

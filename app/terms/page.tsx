@@ -1,15 +1,19 @@
-import type { Metadata } from "next";
 import { LegalNote } from "@/components/LegalNote";
 import { FillIn, PageIntro } from "@/components/ui";
 import { FOUNDER_NAME, LEGAL_NAME } from "@/lib/site";
+import { meta } from "@/lib/meta";
 
-export const metadata: Metadata = { title: "Terms", description: "Terms for using the BetterDesk website.", alternates: { canonical: "/terms" } };
+export const metadata = meta(
+  "Terms",
+  "Terms for using the BetterDesk website.",
+  "/terms",
+);
 
 export default function Page() {
   return (
     <>
       <PageIntro title="Website terms" />
-      <div className="frame narrow pb-20 md:pb-28" data-tone="light"><div className="prose mx-auto">
+      <div className="frame pb-20 md:pb-28" data-tone="light"><div className="prose">
         <LegalNote />
         <p>These terms cover this website, run by {LEGAL_NAME ?? FOUNDER_NAME ?? <FillIn what="legal business name" />}. They do not cover client work.</p>
         <h2 className="h3">The demo is a sample</h2>

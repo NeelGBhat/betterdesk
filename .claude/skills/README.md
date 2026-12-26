@@ -13,5 +13,11 @@ The skill folders in this table were copied by hand from their public repositori
 | verification-before-completion | obra/superpowers | 522986dabe61efd8bee711a6ffe30df679cf6195 | LICENSE in folder |
 | apple-design | emilkowalski/skills | 82d613b20ae1ef6e8c1951232d8f8edabf784f95 | MIT, LICENSE in folder |
 | emil-design-eng | emilkowalski/skills | 82d613b20ae1ef6e8c1951232d8f8edabf784f95 | MIT, LICENSE in folder |
+| frontend-patterns | affaan-m/ECC | 88e768f5966094ce7ee163d205ce61c0a566ae31 | MIT, LICENSE in folder |
+| tdd-workflow | affaan-m/ECC | 88e768f5966094ce7ee163d205ce61c0a566ae31 | MIT, LICENSE in folder |
+| e2e-testing | affaan-m/ECC | 88e768f5966094ce7ee163d205ce61c0a566ae31 | MIT, LICENSE in folder |
+| verification-loop | affaan-m/ECC | 88e768f5966094ce7ee163d205ce61c0a566ae31 | MIT, LICENSE in folder |
+
+The four briefs in `../agents` (planner, architect, code-reviewer, e2e-runner) come from the same ECC commit (`LICENSE-ecc.txt`). Only these files were copied: no hooks, rules, installers, commands or MCP settings. Everything else that was studied, and why it was or was not used, is in `docs/design-resources.md`.
 
 `CLAUDE.md`, `PRODUCT.md` and `DESIGN.md` win over anything a skill says.

@@ -18,8 +18,8 @@ export function usd(cents: number, opts: { whole?: boolean } = {}): string {
 }
 
 export const PRICE_ROWS = [
-  { item: "Setup for the first two clients", price: usd(PRICING.introSetupCents, { whole: true }) },
-  { item: "Setup, all other clients", price: usd(PRICING.setupCents, { whole: true }) },
+  { item: "The first two clients pay", price: usd(PRICING.introSetupCents, { whole: true }) },
+  { item: "Setup", price: usd(PRICING.setupCents, { whole: true }) },
   { item: "Monthly service", price: usd(PRICING.monthlyCents, { whole: true }) },
 ] as const;
 
@@ -63,7 +63,7 @@ export const COMPARE = {
 
 export const FAQ = [
   { q: "Do our customers have to change anything?", a: "No. They keep emailing orders to the address they already use, in their own words." },
-  { q: "What if it gets a line wrong?", a: "Nothing is entered until someone on your team approves it. Unclear lines are marked, so your team knows where to look first." },
+  { q: "What if it gets a line wrong?", a: "Your team checks every order and can correct any line. Nothing is entered until they approve it. Unclear lines are marked." },
   { q: "What if it isn’t accurate enough?", a: "We agree on a target in writing before work starts. If the trial misses it, you get back everything you paid for setup." },
   { q: "Does it replace our accounting system?", a: "No. It prepares orders for the system you already use. We confirm what your system can accept before promising anything." },
   { q: "Is there a long contract?", a: "No. It is month to month with 30 days’ notice." },

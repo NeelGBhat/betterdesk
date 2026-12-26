@@ -1,6 +1,6 @@
-"""The studio. Draws every product picture on the site with Blender: python scripts/studio.py <shot> <out.png> [width] [samples]
+"""The goods: pots, plants, cartons and bottles, modelled in Blender for scripts/sunlight.py, which lights and photographs them.
 Needs the `bpy` package. Everything is modelled here, so there is nothing to license and nothing that looks like a real brand."""
-import sys, math
+import math
 import numpy as np
 import bpy
 from mathutils import Matrix, Vector
@@ -296,32 +296,43 @@ def spray():
     return [a, b, collar, head, stem, nose, lever]
 
 
-def sweep(pts, rx, ry, n=28):
-    """A closed, flattened tube along a line of points: one finger, or the palm."""
-    pts, a, vs = np.asarray(pts, float), np.linspace(0, 2 * math.pi, n, endpoint=False), []
-    for i, p in enumerate(pts):
-        f = frame(pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)], (0, 1, 0)); vs.append(p + np.outer(np.cos(a) * rx[i], f[:, 0]) + np.outer(np.sin(a) * ry[i], f[:, 1]))
-    m = len(pts); return np.concatenate(vs), [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(m - 1) for j in range(n)] + [list(range(n))[::-1], list(range((m - 1) * n, m * n))]
+def limp(edge, top):
+    """One thin glove hanging out of its box: gathered at the slot, flat over the front edge, each finger with a curl of its own.
+    edge: how far in front of the slot the box ends. top: how high it is."""
+    n = .0009; X, Y = np.meshgrid(np.arange(-.100, .064, n), np.arange(-.006, .236, n)); far = np.full(X.shape, 9.0); soft = lambda a, b, t: (lambda u: u * u * (3 - 2 * u))(np.clip((t - a) / (b - a), 0, 1))
+    def bone(ax, ay, bx, by, ra, rb):
+        t = np.clip(((X - ax) * (bx - ax) + (Y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1); return np.hypot(X - ax - t * (bx - ax), Y - ay - t * (by - ay)) - (ra + (rb - ra) * t)
+    palm = np.maximum(np.abs(X) - (.040 + .006 * np.clip((Y - .05) / .06, 0, 1)), np.maximum(-Y, Y - .118))
+    fingers = [bone(-.0335, .110, -.046, .176, .0120, .0100), bone(-.0110, .112, -.0135, .196, .0122, .0102), bone(.0112, .112, .0145, .187, .0117, .0100), bone(.0335, .108, .049, .160, .0106, .0088), bone(-.030, .060, -.080, .122, .0170, .0102)]
+    for d, k in zip([palm] + fingers, (.004, .003, .003, .003, .003, .008)):
+        h = np.clip(.5 + .5 * (far - d) / k, 0, 1); far = far + (d - far) * h - k * h * (1 - h)
+    inside = far < n * .35; q = inside[:-1, :-1] & inside[1:, :-1] & inside[:-1, 1:] & inside[1:, 1:]; full = np.zeros(X.shape, int); full[:-1, :-1] += q; full[1:, :-1] += q; full[:-1, 1:] += q; full[1:, 1:] += q
+    use, rim = full > 0, (full > 0) & (full < 4); gy, gx = np.gradient(far, n); x, y = np.where(rim, X - gx * far, X), np.where(rim, Y - gy * far, Y); deep = np.clip(-far, 0, .040)
+    out = soft(.112, .135, y)  # 1 along the fingers, 0 in the palm.
+    crease = np.sin(150 * x + 34 * y + 1.1 * np.sin(38 * y + 20 * x)) * .7 + np.sin(-60 * x + 96 * y + .9 * np.sin(50 * x)) * .3
+    thick = np.where(rim, 0, np.sqrt(np.clip(deep / .010, 0, 1)) * (.0022 * out + (1 - out) * (.0017 + .0004 * crease)) + .0004)
+    # The way out of the slot, over the edge and down. Fingers swing clear of the box by different amounts.
+    s0 = y - .036; bend = soft(edge - .018, edge + .016, s0); swing = np.interp(x, [-.09, -.055, -.040, -.012, .014, .040], [20, 20, 17, 5, 15, 27]) * soft(.104, .190, y)
+    turn = np.radians(-70 * (1 - soft(-.012, .014, s0)) + 90 * bend - swing); ds = np.diff(s0, axis=0, prepend=s0[:1] - n)
+    fwd, up = np.cumsum(np.cos(turn) * ds, 0), -np.cumsum(np.sin(turn) * ds, 0); zero = int(np.argmin(np.abs(Y[:, 0] - .036))); fwd, up = fwd - fwd[zero], up - up[zero]
+    tight = 1 - .45 * (1 - soft(.0, .050, s0)); pleat = .0036 * np.sin(x * 330) * (1 - soft(.0, .045, s0)) + .0036 * crease * (1 - .72 * out) * soft(0, .03, s0)
+    lift = .0062 + .006 * np.exp(-((s0 - .5 * edge) / .02) ** 2) + pleat; nx, nz = np.sin(turn), np.cos(turn)
+    a = np.cumsum(use.ravel()).reshape(use.shape) - 1; k = use.sum(); own = use & ~rim; b = np.where(own, k + np.cumsum(own.ravel()).reshape(own.shape) - 1, a)
+    at = lambda sel, sgn: np.c_[(x * tight)[sel], -(fwd + (lift + sgn * thick) * nx)[sel], (top + up + (lift + sgn * thick) * nz)[sel]]
+    r, c = np.nonzero(q); side = lambda t, o: np.c_[t[r, c], t[r, c + 1], t[r + 1, c + 1], t[r + 1, c]][:, ::o]
+    return np.r_[at(use, 1), at(own, -1)], np.r_[side(a, -1), side(b, 1)]
 
 
 def gloves():
-    """A box of gloves with one glove standing out of the top. Purple as well."""
-    card = mat("carton", (0.86, 0.86, 0.875), 0.46)[0]; w, d, h = 0.235, 0.118, 0.072
+    """A box of gloves with one pulled half out, hanging limp over the front. Purple as well."""
+    card = mat("carton", (0.86, 0.86, 0.875), 0.46)[0]; w, d, h = 0.236, 0.106, 0.128
     b = box("box", (w, d, h), (0, 0, h / 2), card, 0.0016)
     a = np.linspace(0, 2 * math.pi, 80, endpoint=False)
-    hole = mesh("hole", np.c_[0.058 * np.cos(a), 0.020 * np.sin(a), np.full(80, h + 0.0004)], [list(range(80))], mat("dark", (0.03, 0.012, 0.08), 0.8)[0], False)
-    m, nt, p = mat("nitrile", (0.25, 0.040, 0.50), 0.40, **{"Subsurface Weight": 0.2, "Coat Weight": 0.25, "Coat Roughness": 0.3}); bump(nt, p, noise(nt, 70, 5).outputs["Fac"], 0.45, 0.003)
-    t = np.linspace(0, 1, 26); tip = np.sqrt(np.clip(1 - np.clip((t - .86) / .14, 0, 1) ** 2, 1e-4, 1)); V, F = [], []
-    def add(v, f): k = sum(len(x) for x in V); V.append(v); F.extend([[i + k for i in q] for q in f])
-    add(*sweep(np.c_[.002 * np.sin(t * 5), .003 * np.sin(t * 4), h - .012 + t * .098], (.036 - .007 * np.sin(np.clip(t * 1.5, 0, 1) * math.pi) + .006 * t) * np.minimum(1, tip + .55), .0105 + .004 * np.sin(t * math.pi)))
-    for x, ln, lean, back, r in [(-.0305, .052, -.30, .10, .0082), (-.0105, .066, -.08, .02, .0092), (.0105, .070, .07, -.12, .0094), (.0305, .060, .24, .16, .0090)]:
-        add(*sweep(np.c_[x + lean * t * ln * (.6 + .5 * t), back * t * t * ln, h + .066 + t * (ln + .012)], r * tip, r * .74 * tip))
-    add(*sweep(np.c_[.026 + .050 * t ** .8, -.004 - .010 * t, h + .022 + .052 * t ** 1.25], .0105 * tip, .0088 * tip))
-    g = mesh("glove", np.concatenate(V), F, m)
-    rm = g.modifiers.new("r", "REMESH"); rm.mode, rm.voxel_size, rm.use_smooth_shade = "VOXEL", 0.0011, True
-    sm = g.modifiers.new("s", "SMOOTH"); sm.factor, sm.iterations = 0.5, 9
-    tx = D.textures.new("folds", "CLOUDS"); tx.noise_scale = 0.022; dp = g.modifiers.new("d", "DISPLACE"); dp.texture, dp.strength, dp.mid_level = tx, 0.0042, 0.5
-    return [b, hole, g]
+    hole = mesh("hole", np.c_[0.062 * np.cos(a), 0.019 * np.sin(a), np.full(80, h + 0.0004)], [list(range(80))], mat("dark", (0.03, 0.012, 0.08), 0.8)[0], False)
+    m, nt, p = mat("nitrile", (0.22, 0.035, 0.45), 0.46, **{"Subsurface Weight": 0.12, "Coat Weight": 0.12, "Coat Roughness": 0.35}); bump(nt, p, noise(nt, 420, 3).outputs["Fac"], 0.10, 0.0006)
+    v, f = limp(d / 2, h); g = mesh("glove", v, f, m); sm = g.modifiers.new("s", "SMOOTH"); sm.factor, sm.iterations = 0.5, 16
+    band = box("band", (w + .0006, d + .0006, .013), (0, 0, .0265), mat("ink", (0.20, 0.040, 0.38), 0.5)[0], 0.0016)
+    return [b, band, hole, g]
 
 
 # ---------- plants ----------
@@ -438,11 +449,6 @@ def lavender(rad, z, n=130):
 
 
 # ---------- light, floor, camera ----------
-def area(loc, target, size, power, color=(1, 1, 1), size_y=None):
-    l = D.lights.new("a", "AREA"); l.energy, l.color, l.size = power, color, size
-    if size_y: l.shape, l.size_y = "RECTANGLE", size_y
-    o = D.objects.new("a", l); bpy.context.collection.objects.link(o); o.location = loc
-    o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler(); return o
 
 
 def camera(loc, target, lens, fstop=None, focus=None):
@@ -450,21 +456,6 @@ def camera(loc, target, lens, fstop=None, focus=None):
     o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler(); bpy.context.scene.camera = o
     if fstop: c.dof.use_dof, c.dof.aperture_fstop, c.dof.focus_distance = True, fstop, focus
     return o
-
-
-def world(v):
-    w = D.worlds.new("w"); bpy.context.scene.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (v, v, v, 1)
-
-
-def black_floor(rough=0.13):
-    m = mat("floor", (0.0, 0.0, 0.0), rough, **{"Specular IOR Level": 0.34})[0]; return mesh("floor", [(-40, -40, 0), (40, -40, 0), (40, 40, 0), (-40, 40, 0)], [[0, 1, 2, 3]], m, False)
-
-
-def spare_floor(floor):
-    """The lamps light the goods and leave the floor black, so the picture has no edge on a black page."""
-    c = D.collections.new("floor only"); c.objects.link(floor); c.collection_objects[0].light_linking.link_state = "EXCLUDE"
-    for o in D.objects:
-        if o.type == "LIGHT": o.light_linking.receiver_collection = c
 
 
 def glow(x, y, z, w, h, power):
@@ -479,29 +470,7 @@ def glow(x, y, z, w, h, power):
     o.visible_camera = o.visible_glossy = o.visible_diffuse = o.visible_shadow = False; return o
 
 
-def dark_studio(c=(0, 0, .3), s=1.0, k=1.0):
-    """Two long strips behind for the edges, one wide soft light above, a breath of fill in front."""
-    world(0.0); floor = black_floor(); x, y, z = c
-    area((x - 1.9 * s, y + 1.5 * s, z + 1.1 * s), c, 2.4 * s, 95 * k * s * s, (.93, .96, 1), .5 * s)
-    area((x + 1.9 * s, y + 1.5 * s, z + 1.1 * s), c, 2.4 * s, 95 * k * s * s, (1, .965, .93), .5 * s)
-    area((x, y + .2 * s, z + 2.3 * s), c, 2.0 * s, 62 * k * s * s, (1, 1, 1), 1.2 * s)
-    area((x - 1.0 * s, y - 2.6 * s, z + 1.0 * s), c, 1.6 * s, 34 * k * s * s, (1, 1, 1))
-    for side in (-1, 1):
-        area((x + side * 2.3 * s, y - .35 * s, z * .9), (x, y, z * .7), 1.5 * s, 46 * k * s * s, (.96, .98, 1), .8 * s)
-    spare_floor(floor)
-
-
-def catcher():
-    f = mesh("floor", [(-40, -40, 0), (40, -40, 0), (40, 40, 0), (-40, 40, 0)], [[0, 1, 2, 3]], mat("f", (.9, .9, .9), .9)[0], False); f.is_shadow_catcher = True; return f
-
-
-def light_studio(c=(0, 0, .2), s=1.0, k=1.0):
-    world(.62); catcher(); x, y, z = c
-    area((x - 1.5 * s, y - 1.0 * s, z + 2.0 * s), c, 1.5 * s, 62 * k * s * s, (1, .985, .965))
-    area((x + 2.0 * s, y + .8 * s, z + 1.3 * s), c, 1.6 * s, 34 * k * s * s, (.95, .97, 1), .7 * s)
-
-
-# ---------- shots ----------
+# ---------- arranging ----------
 def pick(obs, *a, **k): return group(obs, *a, **k)
 
 
@@ -519,90 +488,3 @@ def rows(make, cols, n, gap, deep, turn=True):
         if i:
             for o in obs: bpy.context.collection.objects.link(o)
         group(obs, (x, y, 0), R.uniform(0, 6.3) if turn else 0)
-
-
-def lineup():
-    """The first picture: everything a small wholesaler ships, in one row, each thing over its own item code."""
-    dark_studio((0, 0, .35), 1.25, 1.0)
-    pick(carton(), (-1.36, .02, 0), .50); pick(pot(.175, .175) + lavender(.125, .16), (-.985, -.08, 0)); pick(pot(.24, .235) + fescue(.18, .215), (-.615, -.04, 0))
-    pick(crate() + tree_on(maple(1.24, 1.0, 12000), .44), (0, .22, 0), .22)
-    pick(pot(.28, .27) + boxwood(.175, .41), (.63, -.02, 0)); pick(jug(), (1.0, -.05, 0), .36); pick(gloves(), (1.36, -.06, 0), -.30)
-    glow(1.0, .12, .12, .30, .34, 2.2)
-    camera((0, -6.2, .86), (0, 0, .62), 66)
-    MARKS.update(carton=(-1.36, -.2, 0), lavender=(-.985, -.2, 0), fescue=(-.615, -.2, 0), maple=(0, -.2, 0), boxwood=(.63, -.2, 0), jug=(1.0, -.2, 0), gloves=(1.36, -.2, 0))
-
-
-def phone():
-    """The same row for a narrow screen: the tree behind, four things in front."""
-    dark_studio((0, 0, .35), 1.15, 1.0)
-    pick(crate() + tree_on(maple(1.06), .44), (0, .42, 0), .22)
-    pick(carton(), (-.60, -.30, 0), .50, .92); pick(pot(.175, .175) + lavender(.125, .16), (-.20, -.42, 0)); pick(pot(.25, .24) + boxwood(.145, .355), (.20, -.38, 0)); pick(jug(), (.60, -.36, 0), .36)
-    glow(.60, -.18, .12, .30, .34, 2.2)
-    camera((0, -6.2, .95), (0, 0, .60), 121)
-    MARKS.update(carton=(-.60, -.5, 0), lavender=(-.20, -.5, 0), boxwood=(.20, -.5, 0), jug=(.60, -.5, 0))
-
-
-def lav12(): dark_studio((0, 0, .15), .85, 1.35); rows(lambda: pot(.165, .17) + lavender(.12, .155), 4, 12, .275, .33); camera((0, -3.5, 2.1), (0, 0, .15), 98)
-def box6(): dark_studio((0, 0, .25), 1.0, 1.1); rows(lambda: pot(.28, .27) + boxwood(.175, .41), 3, 6, .46, .56); camera((0, -4.6, 2.3), (0, 0, .24), 98)
-def fes20(): dark_studio((0, 0, .15), .95, 1.7); rows(lambda: pot(.165, .17) + fescue(.125, .155, 1500), 5, 20, .275, .275); camera((0, -4.2, 1.75), (0, 0, .11), 97)
-
-
-def maples():
-    """The question: both trees that could be the big one."""
-    dark_studio((0, 0, .45), 1.35, 1.0)
-    pick(pot(.43, .40) + tree_on(maple(.70, .95, 4600, 9), .35), (-.66, -.10, 0)); pick(crate() + tree_on(maple(1.02), .44), (.46, .15, 0), .30); camera((-.07, -6.6, 1.0), (-.07, 0, .60), 78)
-
-
-def solo(seed=12):
-    """The last picture: the tree somebody had to ask about."""
-    dark_studio((0, 0, .55), 1.25, .85); pick(crate() + tree_on(maple(1.24, 1.05, 12000, seed), .44), (0, 0, 0), .22); camera((0, -6.4, .80), (0, 0, .70), 62)
-
-
-def purple():
-    """Three things that could be “the purple stuff”."""
-    dark_studio((0, 0, .14), .42, .62)
-    glow(.01, .20, .12, .30, .34, 2.0); glow(-.225, .10, .08, .15, .22, 2.0)
-    pick(jug(), (0, .02, 0), .30); pick(spray(), (-.225, -.03, 0), .5); pick(gloves(), (.265, -.03, 0), -.38)
-    camera((0, -1.95, .235), (0, 0, .125), 70)
-
-
-def sizes():
-    light_studio((0, 0, .2), 1.1); pick(pot(.43, .40), (-.42, 0, 0)); pick(crate(), (.40, .06, 0), .34); camera((.06, -4.3, 1.12), (.06, 0, .225), 82)
-
-
-def pot15(): light_studio(); pick(pot(.43, .40), (0, 0, 0)); camera((0, -3.1, 1.02), (0, 0, .195), 105)
-def box24(): light_studio(); pick(crate(), (0, 0, 0), .5); camera((0, -3.7, 1.2), (0, 0, .235), 95)
-
-
-def cartons():
-    light_studio((0, 0, .2), 1.0); pick(carton(), (0, 0, 0), .62); pick(roll(), (.27, -.24, 0)); r2 = pick(roll(), (.27, -.24, .0484)); camera((.05, -2.5, .92), (.05, 0, .155), 85)
-
-
-def range_():
-    """Four containers, smallest first, for the nursery page."""
-    light_studio((0, 0, .25), 1.5, 1.0)
-    pick(pot(.165, .17) + lavender(.12, .155), (-1.02, -.08, 0)); pick(pot(.28, .27) + boxwood(.175, .41), (-.62, 0, 0)); pick(pot(.43, .40) + tree_on(maple(.70, .95, 4600, 9), .35), (-.06, .02, 0)); pick(crate() + tree_on(maple(1.02, 1.0, 9000), .44), (.80, .10, 0), .22)
-    camera((.14, -7.6, 1.0), (.14, 0, .58), 72)
-
-
-MARKS = {}
-SHOTS = dict(lineup=(lineup, 1.9), phone=(phone, .95), lav12=(lav12, 1), box6=(box6, 1), fes20=(fes20, 1), maples=(maples, 1), solo=(solo, 2), purple=(purple, 1.6), sizes=(sizes, 1.6), pot15=(pot15, 1), box24=(box24, 1), cartons=(cartons, 1.45), range=(range_, 1.75))
-
-
-def main():
-    a = sys.argv[1:]; shot, out = a[0], a[1]; w = int(a[2]) if len(a) > 2 else 900; spp = int(a[3]) if len(a) > 3 else 32
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    fn, ratio = SHOTS[shot]; fn(*map(int, a[4:])); s = bpy.context.scene
-    s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.samples = spp; s.cycles.use_denoising = True; s.cycles.denoiser = "OPENIMAGEDENOISE"; s.cycles.adaptive_threshold = .02
-    s.cycles.max_bounces, s.cycles.transmission_bounces, s.cycles.transparent_max_bounces = 10, 10, 10; s.cycles.sample_clamp_indirect = 6; s.cycles.caustics_refractive = False; s.cycles.caustics_reflective = False
-    s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = w, round(w / ratio), 100
-    s.render.film_transparent = True
-    s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Medium High Contrast"; s.view_settings.exposure = 0.0
-    s.render.image_settings.file_format = "PNG"; s.render.image_settings.color_mode = "RGBA"; s.render.image_settings.color_depth = "16"; s.render.filepath = out
-    if MARKS:
-        from bpy_extras.object_utils import world_to_camera_view as at
-        bpy.context.view_layer.update(); print("MARKS", {k: round(at(s, s.camera, Vector(v)).x * 100, 1) for k, v in MARKS.items()}, flush=True)
-    bpy.ops.render.render(write_still=True)
-
-
-main()

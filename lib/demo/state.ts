@@ -53,7 +53,7 @@ export const isLocked = (s: DemoState) => s.approved || isStopped(s);
 /** What still needs a person before this order can be approved. */
 export function remainingChecks(s: DemoState): string[] {
   const out: string[] = [];
-  if (s.sample === "nursery" && s.maple === null) out.push("Choose a size before you approve.");
+  if (s.sample === "nursery" && s.maple === null) out.push("Choose a size to approve.");
   if (s.sample === "packaging" && !s.bundlesConfirmed) out.push("Confirm the 12 bundles before you approve.");
   if (s.sample === "cleaning") {
     if (s.duplicate === null) out.push("Say whether PO 7731 is a duplicate.");

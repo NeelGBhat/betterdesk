@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** Our security rules forbid building code from text. Without this the library tries it once, and the browser reports it. */
+z.config({ jitless: true });
+
 export const ORDER_VOLUMES = ["under 10", "10 to 14", "15 to 39", "40 or more"] as const;
 export const SYSTEMS = ["QuickBooks Online", "QuickBooks Desktop", "NetSuite", "Spreadsheet", "Other", "Not sure"] as const;
 
@@ -25,7 +28,7 @@ export const inquirySchema = z.strictObject({
 export type Inquiry = z.infer<typeof inquirySchema>;
 export type InquiryField = keyof Inquiry;
 
-export const FIELD_ORDER: InquiryField[] = ["name", "company", "email", "phone", "sells", "volume", "system", "notes"];
+export const FIELD_ORDER: InquiryField[] = ["notes", "name", "company", "email", "phone", "sells", "volume", "system"];
 
 export const EMPTY_INQUIRY: Record<InquiryField, string> = {
   name: "", company: "", email: "", phone: "", sells: "", volume: "", system: "", notes: "",

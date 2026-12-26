@@ -5,6 +5,8 @@ const ROUTES = ["/", "/how-it-works", "/demo", "/pricing", "/industries/wholesal
 const WIDTHS = [320, 360, 768, 1280, 1600];
 const events = (page: Page) => page.evaluate(() => (window as unknown as { __bdEvents?: string[] }).__bdEvents ?? []);
 const axe = async (page: Page) => {
+  // The fixed bar hides whatever has scrolled under it, as every fixed bar does. The page is judged from its top, where the bar covers nothing.
+  await page.evaluate(() => new Promise((go) => { scrollTo({ top: 0, behavior: "instant" }); requestAnimationFrame(() => requestAnimationFrame(go)); }));
   // Colours are judged at rest, not halfway through a fade.
   // Pictures lit by the scroll position never "finish", so only timed movement is waited for.
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.timeline === document.timeline).map((a) => a.finished.catch(() => undefined))));
@@ -117,23 +119,18 @@ test.describe("agreed copy and prices", () => {
     for (const t of [
       "A new service for small wholesalers.",
       "BetterDesk reads each order, matches it to your item codes and gets it ready for your system. Your team approves every one.",
-      "Dana’s order is ready, except for one line. Pick the maple, then approve it.",
-      "Common names, botanical names and shorthand can all lead to the same item on your list.",
-      "300 boxes ÷ 25 in a bundle = 12 bundles. You confirm it.",
-      "Same PO number as yesterday? It asks before anything goes in twice.",
-      "A person on your team approves every order. Always.",
-      "BetterDesk does not guess when something is unclear. It asks. Nothing is entered until someone on your team approves it.",
-      "We agree on the target in writing before work starts, then test BetterDesk on your own past orders.",
-      "We set it up and test it on those orders. If it misses the target, you get back everything you paid for setup.",
+      "Your customer orders 300 boxes. You sell them in bundles of 25. Your team checks that the order says 12 bundles.",
+      "Yesterday’s order used PO 7731. Today’s email uses it again. Your team decides whether to stop it.",
+      "BetterDesk marks the line and asks your team which item it is.",
+      "During setup, we match the words your customers use to your item list.",
       "Setup is $1,500. The first two clients pay $750. Month to month, up to 1,000 orders.",
-      "In 15 minutes we’ll tell you honestly whether BetterDesk can handle it.",
+      "We agree on an accuracy target in writing before work starts, then test BetterDesk on your own past orders. If it misses the target, you get back everything you paid for setup.",
+      "Which part takes longest to type? Describe it in a sentence or two. There’s no need to send the order.",
       "Demo with made-up orders.",
     ]) await expect(page.getByText(t, { exact: true }).first()).toBeVisible();
-    for (const h of ["They write it their way. You get it in yours.", "Now you’re the order desk.", "“And the purple stuff again.”", "What could it save you? Use your own numbers.", "Accurate on your orders, or your setup fee back.", "Your customers keep emailing. Your team stops typing.", "Simple pricing.", "Tell us about your messiest order."]) {
+    for (const h of ["You’re the order desk.", "300 boxes. How many bundles?", "What if it came through twice?", "“And the purple stuff again.”", "You call it LAV-01. Dana writes “lavender 1 gal.”", "$400 a month", "What could it save you? Use your own numbers.", "Tell us about your messiest order."]) {
       await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
     }
-    const compare = page.getByRole("table", { name: "Three ways to handle emailed orders" });
-    await expect(compare.getByRole("row", { name: /When a line is unclear/ })).toContainText("It stops and asks your team");
     // Nothing offers to book a time while there is no booking page.
     await expect(page.getByRole("link", { name: "Talk to us" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: /Book a/ })).toHaveCount(0);
@@ -142,8 +139,10 @@ test.describe("agreed copy and prices", () => {
 
   test("pricing page shows the full offer, terms and questions", async ({ page }) => {
     await page.goto("/pricing");
-    const cards = page.locator(".prices > li");
-    await expect(cards).toHaveText([/Monthly service\s*\$400\s*a month, for up to 1,000 orders\./, /Setup for the first two clients\s*\$750.*Setup, all other clients\s*\$1,500/s]);
+    const compare = page.getByRole("table", { name: "Three ways to take orders" });
+    await expect(compare.getByRole("row", { name: /When a line is unclear/ })).toContainText("It stops and asks your team");
+    const cards = page.locator(".fees > li");
+    await expect(cards).toHaveText([/Monthly service\s*\$400\s*a month, for up to 1,000 orders\./, /Setup\s*\$1,500.*The first two clients pay\s*\$750/s]);
     // Every answer is in the page before anyone opens it, and opens with one press.
     for (const q of await page.locator(".faq summary").all()) await q.click();
     for (const t of [
@@ -155,7 +154,7 @@ test.describe("agreed copy and prices", () => {
       "Is there a long contract?", "No. It is month to month with 30 days’ notice.", "What if we get few orders?", "Below about 10 a day, it probably isn’t worth it, and we’ll tell you.",
       "When do we pay?", "Half of setup to start, half when it goes live. Monthly fees begin the month after.", "What if it isn’t accurate enough?",
       "We agree on a target in writing before work starts. If the trial misses it, you get back everything you paid for setup.", "What costs extra?", "Custom reports, extra systems and more than 1,000 orders a month.",
-    ]) await expect(page.getByText(t, { exact: true })).toBeVisible();
+    ]) await expect(page.getByText(t, { exact: true }).first()).toBeVisible();
   });
 
   test("no page shows a price that is not on the price list", async ({ page }) => {
@@ -185,7 +184,7 @@ test.describe("agreed copy and prices", () => {
       await expect(page.getByText("needs legal review before launch")).toBeVisible();
     }
     await page.goto("/how-it-works");
-    for (const t of ["Emails, PDFs and spreadsheets.", "Unknown items, unclear sizes, unusual quantities, possible duplicates.", "Check, correct, approve.", "20 past orders, your item list and a short training session.", "Approve orders by itself, take phone orders or replace your accounting system."]) await expect(page.getByText(t, { exact: true })).toBeVisible();
+    for (const t of ["Emails, PDFs and spreadsheets.", "Unknown items, unclear sizes, unusual quantities, possible duplicates.", "Check, correct, approve.", "20 past orders, your item list and a short training session.", "We put the accuracy target in writing. You share your item list and 20 past orders by a secure route.", "Approve orders by itself, take phone orders or replace your accounting system."]) await expect(page.getByText(t, { exact: true })).toBeVisible();
   });
 });
 
@@ -196,11 +195,13 @@ for (const where of ["/", "/demo"]) {
     test("nursery: both sizes, changing the choice, approval and start again", async ({ page }) => {
       const approve = page.getByRole("button", { name: "Approve", exact: true });
       expect(await emailText(page)).toBe("Hi, can we get 12 lavender 1 gal, 6 boxwood 5 gal, 20 blue fescue 1 gal, and one of the big Japanese maples? Need it Thursday. Thanks, Dana, Example Landscaping");
-      await expect(page.locator(".demo").getByText("Two sizes could match")).toBeVisible();
+      // One question, one reason, one subtotal. Nothing says it twice.
+      await expect(page.locator(".demo").getByText("Which maple did Dana mean?")).toHaveCount(1);
       await expect(total(page)).toHaveText("$301.00");
-      await expect(page.getByText("The maple isn’t in it yet.")).toBeVisible();
+      await expect(page.locator(".demo").getByText("Subtotal before the maple")).toBeVisible();
+      await expect(page.getByTestId("answer-line")).not.toContainText("$");
       await expect(approve).toBeDisabled();
-      await expect(page.getByText("Choose a size before you approve.")).toBeVisible();
+      await expect(page.getByText("Choose a size to approve.")).toBeVisible();
       expect(await events(page)).toEqual([]);
       await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
 
@@ -208,7 +209,12 @@ for (const where of ["/", "/demo"]) {
       await expect(total(page)).toHaveText("$541.00");
       await page.getByRole("radio", { name: /MAP-15/ }).check();
       await expect(total(page)).toHaveText("$396.00");
+      await expect(page.getByTestId("answer-line")).toContainText(/MAP-15.*Japanese Maple.*\$95\.00/s);
       await expect(page.getByText("Demo with made-up orders.")).toBeVisible();
+      // The lines nobody had to ask about are one press away, with their prices.
+      const matched = page.locator(".demo details.matched");
+      if (where === "/") { await expect(matched).not.toHaveAttribute("open"); await matched.locator("summary").click(); }
+      await expect(matched.locator("li")).toHaveText([/LAV-01.*12 × price \$6\.50.*\$78\.00/s, /BOX-05.*\$108\.00/s, /FES-01.*\$115\.00/s]);
       await axe(page);
 
       await approve.focus();
@@ -231,16 +237,20 @@ for (const where of ["/", "/demo"]) {
     test("packaging: 12 bundles must be confirmed and the total stays $378.00", async ({ page }) => {
       await page.getByRole("button", { name: "Packaging" }).click();
       expect(await emailText(page)).toBe("PO 1042. Please send 300 of the 12x12x12 boxes and 2 cases clear tape. Example Shipping Co.");
-      await expect(page.getByText("Please confirm 12 bundles")).toBeVisible();
-      await expect(page.getByText("300 ÷ 25 = 12 bundles")).toBeVisible();
+      await expect(page.locator(".demo").getByText("Not right? Leave it unchecked and ask the customer.")).toBeVisible();
+      await expect(page.locator(".demo").getByText("300 ÷ 25 = 12 bundles")).toBeVisible();
       await expect(total(page)).toHaveText("$378.00");
       const approve = page.getByRole("button", { name: "Approve", exact: true });
       await expect(approve).toBeDisabled();
       const box = page.getByRole("checkbox", { name: "Yes, 12 bundles is right" });
+      // Before anyone has said yes, the sum says what it assumes.
+      await expect(page.locator(".demo").getByText("Total with 12 bundles", { exact: true })).toBeVisible();
       await box.check();
       await expect(approve).toBeEnabled();
+      await expect(page.locator(".demo").getByText("Total with 12 bundles", { exact: true })).toHaveCount(0);
       await box.uncheck();
       await expect(approve).toBeDisabled();
+      await expect(page.locator(".demo").getByText("Total with 12 bundles", { exact: true })).toBeVisible();
       await box.check();
       await expect(total(page)).toHaveText("$378.00");
       await approve.click();
@@ -256,7 +266,8 @@ for (const where of ["/", "/demo"]) {
       await page.getByRole("button", { name: "Cleaning supplies" }).click();
       expect(await emailText(page)).toBe("Same PO as yesterday I think, 7731. 10 boxes large nitrile gloves and the purple stuff again. Example Property Services");
       await expect(page.locator(".demo").getByText("PO 7731 was already used yesterday. Is this a duplicate?")).toBeVisible();
-      await expect(page.getByText("No clear match on your list")).toBeVisible();
+      await expect(page.locator(".demo").getByText("What is “the purple stuff”?")).toBeVisible();
+      await expect(page.locator(".demo").getByText("Subtotal before the purple stuff")).toBeVisible();
       const approve = page.getByRole("button", { name: "Approve", exact: true });
       await expect(total(page)).toHaveText("$92.50");
 
@@ -277,7 +288,7 @@ for (const where of ["/", "/demo"]) {
 
       await page.getByRole("radio", { name: "Remove the line and ask the customer" }).check();
       await expect(total(page)).toHaveText("$92.50");
-      await expect(page.getByText("Removed from this order. Marked to ask the customer.")).toBeVisible();
+      await expect(page.getByTestId("answer-line").getByText("Removed. Ask the customer later.")).toBeVisible();
       await page.getByRole("radio", { name: /CLN-DEG-1/ }).check();
       await expect(page.getByLabel("How many?")).toHaveValue("");
       await expect(approve).toBeDisabled();
@@ -343,7 +354,7 @@ for (const where of ["/", "/pricing"]) {
       const share = page.getByLabel(/Share of typing time saved/);
       await orders.fill("0");
       await expect(after(page)).toHaveText("−$400.00");
-      await expect(page.getByText("At this volume, BetterDesk probably isn’t worth it yet.")).toBeVisible();
+      await expect(page.getByText("At these numbers, BetterDesk probably isn’t worth it.")).toBeVisible();
       await expect(orders).toBeFocused();
       expect(await events(page)).toEqual(["calculator_used"]);
       await axe(page);
@@ -448,6 +459,7 @@ test.describe("which maple: words, check and pictures", () => {
   test("the marked words lead to their check by keyboard, and nothing is chosen on the way", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
+    await expect(page.locator(".demo").getByText("Demo with made-up orders.")).toBeVisible();
     const check = page.getByRole("group", { name: "Which maple did Dana mean?" });
     await phrase(page).focus();
     await page.keyboard.press("Enter");
@@ -476,13 +488,13 @@ test.describe("which maple: words, check and pictures", () => {
   });
 
   test("each width downloads one opening picture, made for it", async ({ browser }) => {
-    for (const [width, crop] of [[390, "phone-"], [767, "phone-"], [768, "lineup-"], [1440, "lineup-"]] as const) {
+    for (const [width, crop] of [[390, "hero_phone"], [1023, "hero_phone"], [1024, "hero"], [1440, "hero"]] as const) {
       const page = await browser.newPage({ viewport: { width, height: 800 } });
       const pics: string[] = [];
-      page.on("request", (r) => { if (/\/photos\/(phone|lineup)-/.test(r.url())) pics.push(r.url().split("/").pop()!); });
+      page.on("request", (r) => { const m = /\/photos\/(hero[a-z_]*)-/.exec(r.url()); if (m) pics.push(m[1]); });
       await page.goto("/", { waitUntil: "networkidle" });
-      expect(pics, String(width)).toHaveLength(1);
-      expect(pics[0]).toContain(crop);
+      // The picture, and the few leaves that can leave it.
+      expect(pics.sort(), String(width)).toEqual([crop, `${crop}_loose`]);
       await page.close();
     }
   });
@@ -516,22 +528,22 @@ test.describe("the pinned story", () => {
     scrollTo({ top: scrollY + r.top + (r.height - innerHeight) * p, behavior: "instant" });
   }, part);
 
-  for (const [width, height] of [[1440, 900], [390, 844], [844, 600]]) {
+  for (const [width, height] of [[1440, 900], [1024, 768], [1920, 1080]]) {
     test(`follows the scroll in both directions at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto("/");
-      const lines = [/LAV-01.*12 × \$6\.50 = \$78\.00/s, /BOX-05.*6 × \$18\.00 = \$108\.00/s, /FES-01.*20 × \$5\.75 = \$115\.00/s, /Which one is “big”\?/];
-      for (const i of [0, 1, 2, 3, 1, 0]) {
-        await go(page, (i + 0.5) / 4);
+      const lines = [/LAV-01.*12 × \$6\.50 = \$78\.00/s, /BOX-05.*6 × \$18\.00 = \$108\.00.*FES-01.*20 × \$5\.75 = \$115\.00/s, /Two sizes match\. BetterDesk stops and asks\./];
+      for (const i of [0, 1, 2, 1, 0]) {
+        await go(page, [0.05, 0.4, 0.85][i]);
         await expect(run(page)).toHaveAttribute("data-step", String(i));
-        const on = page.locator(".story-step[data-on]");
+        const on = page.locator('.story-step[data-state="now"]');
         await expect(on).toHaveCount(1);
         await expect(on).toHaveText(lines[i]);
-        await expect(on).toHaveCSS("opacity", "1");
-        await expect(on.locator(".story-line")).toBeInViewport({ ratio: 1 });
+        await expect(on.locator(".story-shot")).toHaveCSS("opacity", "1");
+        for (const l of await on.locator(".story-line").all()) await expect(l).toBeInViewport({ ratio: 1 });
         // The picture has real room, and the email it explains is on the same screen.
-        expect((await on.locator("img").boundingBox())!.height).toBeGreaterThan(120);
-        await expect(page.locator(".story-mail .part[data-on]")).toBeInViewport({ ratio: 1 });
+        expect((await on.locator("img").boundingBox())!.height).toBeGreaterThan(160);
+        for (const l of await page.locator('.story-mail .part[data-state="now"]').all()) await expect(l).toBeInViewport({ ratio: 1 });
       }
     });
   }
@@ -539,31 +551,165 @@ test.describe("the pinned story", () => {
   test("is a plain list, with every line readable, when less movement is asked for or the window is very short", async ({ page }) => {
     const plain = async () => {
       expect(await run(page).evaluate((e) => getComputedStyle(e.querySelector(".story-pin")!).position)).toBe("static");
-      expect(await page.locator(".story-step").evaluateAll((s) => s.map((x) => getComputedStyle(x).opacity))).toEqual(["1", "1", "1", "1"]);
+      expect(await page.locator(".story-step :is(.story-shot, .story-line)").evaluateAll((s) => s.every((x) => getComputedStyle(x).opacity === "1"))).toBe(true);
+      expect(await page.locator(".story-line").count()).toBe(4);
     };
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await plain();
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.setViewportSize({ width: 800, height: 400 });
-    await page.goto("/");
-    await plain();
+    for (const [width, height] of [[1280, 500], [820, 1180], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      await plain();
+    }
   });
 });
 
-test("the codes under the opening always end up readable, scrolled to or not", async ({ page }) => {
-  for (const [width, height, shown] of [[1440, 900, 7], [820, 1180, 7], [390, 844, 5], [390, 560, 5], [320, 640, 5]]) {
+test("the one match in the opening stands clear, inside the window, at every width", async ({ page }) => {
+  for (const [width, height] of [[1920, 1080], [1440, 900], [1024, 768], [820, 1180], [390, 844], [320, 640]]) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    await page.locator(".codes").scrollIntoViewIfNeeded();
-    await page.mouse.wheel(0, 200);
-    await expect(page.locator(".codes li:visible")).toHaveCount(shown);
-    await expect.poll(() => page.locator(".codes li:visible :is(.code, .say)").evaluateAll((c) => c.every((x) => getComputedStyle(x).opacity === "1"))).toBe(true);
-    // The words themselves, not their boxes: none leaves the window and none touches another.
-    const words = await page.locator(".codes li:visible").evaluateAll((l) => l.map((x) => { const g = document.createRange(); g.selectNodeContents(x); const r = g.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, text: x.textContent }; }));
-    for (const w of words) { expect(w.l, `${width}: ${w.text}`).toBeGreaterThanOrEqual(0); expect(w.r, `${width}: ${w.text}`).toBeLessThanOrEqual(width); }
-    for (const [i, x] of words.entries()) for (const y of words.slice(i + 1)) expect(x.l < y.r && y.l < x.r && x.t < y.b && y.t < x.b, `${width}: ${x.text} stands clear of ${y.text}`).toBe(false);
+    const m = page.locator(".match");
+    await expect(m).toHaveText(/“lavender 1 gal”\s*is\s*LAV-01/);
+    const [a, words, stage] = await Promise.all([m.boundingBox(), page.locator(".poster-words").boundingBox(), page.locator(".poster").boundingBox()]);
+    expect(a!.x, String(width)).toBeGreaterThanOrEqual(0);
+    expect(a!.x + a!.width, String(width)).toBeLessThanOrEqual(width);
+    expect(a!.y, String(width)).toBeGreaterThan(words!.y + words!.height);
+    expect(a!.y + a!.height, String(width)).toBeLessThanOrEqual(stage!.y + stage!.height + 1);
   }
+});
+
+test.describe("the leaves in the opening", () => {
+  const stage = (page: Page) => page.locator("[data-stage]");
+  const to = async (page: Page, y: number) => { await page.evaluate((v) => scrollTo({ top: v, behavior: "instant" }), y); await page.waitForTimeout(120); };
+  /** A short sum of what is on the canvas, to tell two drawings apart. */
+  const drawn = (page: Page) => page.locator(".leaves").evaluate((c: HTMLCanvasElement) => { const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data; let n = 0, h = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) { n++; h = (h * 31 + i + d[i]) % 1000000007; } return { n, h }; });
+
+  test("follow the scroll both ways, and the same place always looks the same", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(stage(page)).not.toHaveAttribute("data-leaves");
+    await to(page, 72);
+    const early = await drawn(page);
+    await to(page, 300);
+    await expect(stage(page)).toHaveAttribute("data-leaves", "live");
+    await expect(page.locator(".poster-loose")).toHaveCSS("visibility", "hidden");
+    const first = await drawn(page);
+    expect(first.n).toBeGreaterThan(1000);
+    await to(page, 460);
+    expect((await drawn(page)).h).not.toBe(first.h);
+    await to(page, 3000);
+    await to(page, 300);
+    expect(await drawn(page)).toEqual(first);
+    await to(page, 72);
+    expect(await drawn(page)).toEqual(early);
+    await to(page, 0);
+    await expect(stage(page)).not.toHaveAttribute("data-leaves");
+    await expect(page.locator(".poster-loose")).toHaveCSS("visibility", "visible");
+  });
+
+  test("do nothing while the page rests", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await to(page, 300);
+    const frames = await page.evaluate(() => new Promise<number>((done) => {
+      let n = 0; const p = CanvasRenderingContext2D.prototype, was = p.clearRect;
+      p.clearRect = function (...a) { n++; return was.apply(this, a); };
+      setTimeout(() => { p.clearRect = was; done(n); }, 500);
+    }));
+    expect(frames).toBe(0);
+  });
+
+  test("stay on the tree for the keyboard, for less movement and when a file does not come", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.keyboard.press("PageDown");
+    await page.waitForTimeout(500);
+    await expect(stage(page)).not.toHaveAttribute("data-leaves");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await to(page, 300);
+    await expect(stage(page)).not.toHaveAttribute("data-leaves");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.route(/hero_loose/, (r) => r.abort());
+    await page.goto("/");
+    await page.waitForTimeout(600);
+    await to(page, 300);
+    await expect(stage(page)).not.toHaveAttribute("data-leaves");
+  });
+
+  test("fit the window at once after a resize, and are there again after Back", async ({ page }) => {
+    const fits = () => page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>(".leaves")!; return Math.abs(c.width - c.getBoundingClientRect().width * Math.min(devicePixelRatio, 2)); });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await to(page, 300);
+    await expect(stage(page)).toHaveAttribute("data-leaves", "live");
+    await page.setViewportSize({ width: 1390, height: 800 });
+    await expect.poll(fits).toBeLessThanOrEqual(1);
+    await page.goto("/pricing");
+    await page.goBack();
+    await expect(stage(page)).toHaveAttribute("data-leaves", "live");
+  });
+
+  test("a resize across the two pictures starts again at rest, then follows", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await to(page, 260);
+    await expect(stage(page)).toHaveAttribute("data-leaves", "live");
+    await page.setViewportSize({ width: 800, height: 1100 });
+    await page.waitForTimeout(700);
+    await to(page, 300);
+    await expect(stage(page)).toHaveAttribute("data-leaves", "live");
+    await to(page, 0);
+    await expect(stage(page)).not.toHaveAttribute("data-leaves");
+  });
+});
+
+test("the two links to the other samples open them, and never throw away an answer", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Check that order" }).click();
+  await expect(page.getByRole("button", { name: "Packaging" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".demo")).toBeInViewport();
+  await page.getByRole("checkbox", { name: "Yes, 12 bundles is right" }).check();
+  await page.getByRole("link", { name: "Check that order" }).click();
+  await expect(page.getByRole("checkbox", { name: "Yes, 12 bundles is right" })).toBeChecked();
+  await page.getByRole("link", { name: "Check PO 7731" }).click();
+  await expect(page.getByRole("button", { name: "Cleaning supplies" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a change of mind while the container travels sends it home, and leaves one picture and one price", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/demo");
+  await page.locator(".demo").scrollIntoViewIfNeeded();
+  const seen = await page.evaluate(async () => {
+    const [small, big] = [...document.querySelectorAll<HTMLInputElement>(".demo input[type=radio]")];
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    small.click();
+    await wait(110);
+    big.click();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const travelling = document.querySelectorAll(".ghost").length;
+    await wait(450);
+    return { travelling, left: document.querySelectorAll(".ghost").length };
+  });
+  expect(seen).toEqual({ travelling: 2, left: 1 });
+  await expect(page.locator(".order-total")).toContainText("$541.00");
+  await expect(page.locator(".order-total")).not.toContainText("$396.00");
+});
+
+test("each page has its own title and description, and a picture for shared links", async ({ request }) => {
+  const seen = new Set<string>();
+  for (const path of ["/", "/how-it-works", "/demo", "/pricing", "/industries/wholesale-nurseries", "/security", "/about", "/contact", "/privacy", "/terms"]) {
+    const html = await (await request.get(path)).text();
+    const read = (re: RegExp) => html.match(re)?.[1] ?? "";
+    const title = read(/<title>([^<]+)</), about = read(/<meta name="description" content="([^"]+)"/);
+    expect(title, path).toBeTruthy();
+    expect(about.length, path).toBeGreaterThan(20);
+    expect(read(/<meta property="og:image" content="([^"]+)"/), path).toContain("opengraph-image");
+    expect(read(/<meta property="og:image:alt" content="([^"]+)"/), path).toContain("Stop retyping emailed orders");
+    seen.add(title).add(about);
+  }
+  expect(seen.size).toBe(20);
 });
 
 test("tabbing through the bar never moves the page", async ({ page }) => {
@@ -594,14 +740,8 @@ test("the open phone menu can be read with stronger contrast on", async ({ brows
   const page = await c.newPage();
   await page.goto("/");
   await page.getByRole("button", { name: /menu/i }).click();
-  await expect(page.locator(".bar-glass")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(page.locator(".bar-glass")).toHaveCSS("background-color", "rgb(255, 249, 238)");
   await c.close();
-});
-
-test("the story stands clear of its heading when it is a plain list", async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
-  await page.goto("/");
-  expect(await page.locator(".story-in").evaluate((s) => s.getBoundingClientRect().top - s.closest("section")!.querySelector("h2")!.getBoundingClientRect().bottom)).toBeGreaterThan(24);
 });
 
 test("very large numbers stay on one line in the calculator", async ({ page }) => {
@@ -620,8 +760,8 @@ test("the bar takes the tone of the section under it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   const bar = page.locator(".site-header");
-  await expect(bar).toHaveAttribute("data-tone", "dark");
-  for (const [id, tone] of [["details", "light"], ["purple", "dark"], ["price", "grey"]]) {
+  await expect(bar).toHaveAttribute("data-tone", "light");
+  for (const [id, tone] of [["desk", "sun"], ["purple", "dark"], ["words", "light"], ["price", "sun"]]) {
     await page.evaluate((i) => scrollTo({ top: scrollY + document.getElementById(i)!.closest(".tile")!.getBoundingClientRect().top + 60, behavior: "instant" }), id);
     await expect(bar).toHaveAttribute("data-tone", tone);
   }
@@ -642,12 +782,68 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
   });
 }
 
+test("no page breaks its own security rules", async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    Object.assign(window, { broken: seen });
+    document.addEventListener("securitypolicyviolation", (e) => seen.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+  for (const path of ["/", "/demo", "/pricing", "/contact", "/about"]) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    expect(await page.evaluate(() => (window as unknown as { broken: string[] }).broken), path).toEqual([]);
+  }
+});
+
+test("the button in the menu bar stays on one line, inside the window, on every common phone width", async ({ page }) => {
+  await page.goto("/");
+  for (let width = 304; width <= 430; width += 2) {
+    await page.setViewportSize({ width, height: 800 });
+    const [height, menuEnd] = await page.evaluate(() => [document.querySelector(".header-cta .btn")!.getBoundingClientRect().height, document.querySelector(".menu-btn")!.getBoundingClientRect().right]);
+    expect(height, String(width)).toBeLessThan(42);
+    expect(menuEnd, String(width)).toBeLessThanOrEqual(width);
+  }
+});
+
 test("the three sample names share one row on every common phone width", async ({ page }) => {
   await page.goto("/demo");
-  for (let width = 360; width <= 430; width += 2) {
+  for (let width = 320; width <= 430; width += 2) {
     await page.setViewportSize({ width, height: 800 });
     const tops = await page.locator(".sample").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     expect(new Set(tops).size, String(width)).toBe(1);
+    const past = await page.locator(".samples").evaluate((e) => Math.max(...[...e.querySelectorAll(".sample")].map((b) => b.getBoundingClientRect().right)) - e.getBoundingClientRect().right);
+    expect(past, `past the edge at ${width}`).toBeLessThanOrEqual(0);
+  }
+});
+
+test("words never lie on the things in a picture", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [1024, 1100, 1280, 1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [end, bottle] = await page.evaluate(() => {
+      const words = document.createRange(), pic = document.querySelector(".stage-side img")!.getBoundingClientRect();
+      words.selectNodeContents(document.querySelector(".stage-side .stage-in")!);
+      return [Math.max(...[...words.getClientRects()].map((r) => r.right)), pic.left + pic.width * 0.47];
+    });
+    expect(end, `${width}`).toBeLessThan(bottle - 12);
+  }
+});
+
+test("a phone on its side shows the headline, the way in and the tree together", async ({ page }) => {
+  for (const [width, height] of [[568, 320], [667, 375], [844, 390], [932, 430]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const area = async (what: string) => (await page.locator(what).first().boundingBox())!, button = await area(".poster-do .btn"), art = await area(".poster-art img"), lead = await area(".poster-lead");
+    expect(button.y + button.height, `${width}`).toBeLessThanOrEqual(height);
+    expect(art.y, `${width}`).toBeLessThan(height * 0.4);
+    expect(lead.x + lead.width, `${width}`).toBeLessThanOrEqual(art.x + 1);
+  }
+});
+
+test("Dana’s email breaks into the same six lines at every wide width", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [1024, 1180, 1280, 1366, 1440, 1600, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => { const e = document.querySelector(".story-mail")!; return Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)); }), `${width}`).toBe(6);
   }
 });
 
@@ -706,9 +902,13 @@ test.describe("text that arrives on scroll", () => {
     expect(await result()).toEqual({ blink: [], moved: 0 });
   });
 
-  test("a jump, the End key’s destination and reduced motion show finished text at once", async ({ page }) => {
+  test("a jump, the End key and reduced motion show finished text at once", async ({ page }) => {
     await page.goto("/");
-    await page.evaluate(() => document.getElementById("details")!.scrollIntoView());
+    await page.evaluate(() => document.getElementById("words")!.scrollIntoView());
+    expect((await state(page)).every((o) => o === 1)).toBe(true);
+    await page.goto("/");
+    await page.keyboard.press("End");
+    await page.waitForFunction(() => innerHeight + scrollY >= document.documentElement.scrollHeight - 2);
     expect((await state(page)).every((o) => o === 1)).toBe(true);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
@@ -733,7 +933,7 @@ test.describe("footer", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/pricing");
     const foot = page.getByRole("contentinfo");
-    for (const g of ["Explore", "BetterDesk", "Details"]) await expect(foot.getByRole("list", { name: g })).toBeVisible();
+    for (const g of ["Explore", "BetterDesk", "Legal"]) await expect(foot.getByRole("list", { name: g })).toBeVisible();
     await expect(foot).toContainText("The product pictures are computer-made and do not show real stock.");
     await foot.getByRole("link", { name: "Back to top" }).click();
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
@@ -748,15 +948,17 @@ test.describe("without JavaScript", () => {
     await page.goto("/");
     await expect(page.locator("h1")).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Pricing" })).toBeVisible();
-    for (const s of ["LAV-01", "MAP-15", "MAP-24", "$240.00", "$301.00"]) await expect(page.locator(".demo").getByText(s).first()).toBeVisible();
+    for (const s of ["MAP-15", "MAP-24", "$240.00", "$301.00"]) await expect(page.locator(".demo").getByText(s).first()).toBeVisible();
     await expect(page.locator(".demo noscript p")).toHaveText("Turn on JavaScript to choose a size and approve this order.");
     await expect(page.locator(".demo noscript p")).toBeVisible();
     await page.locator(".demo").getByRole("link", { name: /the big Japanese maples/ }).first().click();
     await expect(page.getByText("Which maple did Dana mean?")).toBeInViewport();
-    // The story is a plain list, and the codes under the opening are simply there.
-    expect(await page.locator(".story-step, .codes .code").evaluateAll((s) => s.every((x) => getComputedStyle(x).opacity === "1"))).toBe(true);
+    // The story is a plain list, and what is folded opens without a script.
+    await page.locator(".demo details.matched summary").click();
+    await expect(page.locator(".demo").getByText("LAV-01").first()).toBeVisible();
+    expect(await page.locator(".story-step :is(.story-shot, .story-line)").evaluateAll((s) => s.every((x) => getComputedStyle(x).opacity === "1"))).toBe(true);
     await page.goto("/pricing");
-    await expect(page.locator(".prices")).toContainText("$1,500");
+    await expect(page.locator(".fees")).toContainText("$1,500");
     await page.getByText("When do we pay?").click();
     await expect(page.getByText("Half of setup to start, half when it goes live.").last()).toBeVisible();
   });
@@ -789,7 +991,7 @@ test("the amber words keep their mark after a click, and a turned tablet shows n
     const w = window as unknown as { ghost: number };
     w.ghost = 0;
     const nav = document.querySelector(".main-nav")!;
-    const look = () => { const c = getComputedStyle(nav); if (innerWidth < 832 && c.visibility === "visible" && Number(c.opacity) > 0) w.ghost++; requestAnimationFrame(look); };
+    const look = () => { const c = getComputedStyle(nav); if (innerWidth < 896 && c.visibility === "visible" && Number(c.opacity) > 0) w.ghost++; requestAnimationFrame(look); };
     look();
   });
   await page.setViewportSize({ width: 768, height: 1024 });
@@ -833,7 +1035,7 @@ test("a new page opens at the top and Back returns to the same place", async ({ 
   const before = await page.evaluate(() => scrollY);
   expect(before).toBeGreaterThan(1000);
   await link.click();
-  await expect(page.getByRole("heading", { level: 1, name: "Simple pricing." })).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 1, name: "What it costs." })).toBeInViewport();
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: /Stop retyping/ })).toBeAttached();
@@ -847,8 +1049,21 @@ test.describe("contact form", () => {
     for (const [label, value] of Object.entries(answers)) await page.getByLabel(label, { exact: true }).fill(value);
     await page.getByLabel("Emailed orders per day").selectOption({ index: 2 });
     await page.getByLabel("Current system").selectOption({ index: 1 });
-    await page.getByLabel(/Anything else/).fill("A made-up note.");
+    await page.getByLabel(/Your messiest order/).fill("A made-up note.");
   };
+
+  test("a name typed before the scripts are ready is kept", async ({ page }) => {
+    let open = () => {};
+    const ready = new Promise<void>((go) => { open = go; });
+    await page.route("**/_next/static/**/*.js", async (r) => { await ready; await r.continue(); });
+    await page.goto("/contact", { waitUntil: "commit" });
+    await page.getByLabel("Name", { exact: true }).fill("Sam");
+    open();
+    await page.waitForLoadState("load");
+    await page.waitForTimeout(400);
+    await page.getByLabel("Company").fill("Example Nursery");
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Sam");
+  });
 
   test("missing answers are listed with links, and nothing already typed is lost", async ({ page }) => {
     await page.goto("/contact");
@@ -877,7 +1092,7 @@ test.describe("contact form", () => {
     await expect(page.getByTestId("inquiry-failed")).toBeVisible();
     expect(attempts).toHaveLength(1);
     for (const [label, value] of Object.entries(answers)) await expect(page.getByLabel(label, { exact: true })).toHaveValue(value);
-    await expect(page.getByLabel(/Anything else/)).toHaveValue("A made-up note.");
+    await expect(page.getByLabel(/Your messiest order/)).toHaveValue("A made-up note.");
     await expect(page.getByLabel("Current system")).not.toHaveValue("");
     expect(page.url()).not.toContain("Sample");
     fail = false;
@@ -886,4 +1101,105 @@ test.describe("contact form", () => {
     expect(attempts).toHaveLength(2);
     expect(attempts[1]).toBe(attempts[0]);
   });
+});
+
+test.describe("used before the scripts are ready", () => {
+  /** Holds every script file back until told to let go. */
+  async function slowly(page: Page, route: string) {
+    let open = () => {};
+    const ready = new Promise<void>((go) => { open = go; });
+    await page.route("**/_next/static/**/*.js", async (r) => { await ready; await r.continue().catch(() => undefined); });
+    await page.goto(route, { waitUntil: "commit" });
+    await page.locator("footer").waitFor();
+    return open;
+  }
+
+  test("a size picked early counts, and the order can be approved", async ({ page }) => {
+    const open = await slowly(page, "/demo");
+    await page.getByRole("radio", { name: /MAP-24/ }).check();
+    await expect(total(page)).toHaveText("$301.00");
+    open();
+    await expect(total(page)).toHaveText("$541.00");
+    await expect(page.getByTestId("answer-line")).toContainText("MAP-24");
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect(page.getByTestId("approved")).toBeVisible();
+  });
+
+  test("a number typed early is part of the sum", async ({ page }) => {
+    const open = await slowly(page, "/pricing");
+    await page.getByLabel(/^Orders a day/).fill("30");
+    await expect(page.getByTestId("calc-after")).toHaveText("$450.50");
+    open();
+    // 30 × 10 × 21 ÷ 60 × $27 × 60% − $400
+    await expect(page.getByTestId("calc-after")).toHaveText("$1,301.00");
+    await expect(page.getByLabel(/^Orders a day/)).toHaveValue("30");
+  });
+
+  test("the story can be read while the scripts are missing", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await slowly(page, "/");
+    await page.locator(".story-run").scrollIntoViewIfNeeded();
+    const boxes = await page.locator(".story-step").evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; }));
+    expect(boxes).toHaveLength(3);
+    expect(boxes[1][0]).toBeGreaterThanOrEqual(boxes[0][1]);
+    expect(boxes[2][0]).toBeGreaterThanOrEqual(boxes[1][1]);
+  });
+});
+
+test.describe("what a screen reader hears in the demo", () => {
+  test("each answer is spoken once, and the result takes the focus", async ({ page }) => {
+    await page.goto("/demo");
+    const said = page.locator(".demo [role=status]");
+    await expect(said).toHaveText("");
+    await page.getByRole("radio", { name: /MAP-15/ }).check();
+    await expect(said).toHaveText(/15 gal.* chosen at \$95\.00\. Total \$396\.00\./);
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect(page.locator(":focus")).toContainText("Approved. In a real setup, this would now go into your system.");
+    await page.getByRole("button", { name: "Start again" }).click();
+    await expect(said).toHaveText("Started again with the nursery order.");
+    await page.getByRole("button", { name: "Cleaning supplies" }).click();
+    await expect(said).toHaveText("Cleaning supplies sample order.");
+    await page.getByRole("radio", { name: "Stop, it’s a duplicate." }).check();
+    await expect(page.locator(":focus")).toContainText("Stopped as a duplicate. Nothing was approved.");
+  });
+
+  test("the arrow keys never stop an order by accident", async ({ page }) => {
+    await page.goto("/demo");
+    await page.getByRole("button", { name: "Cleaning supplies" }).click();
+    const fresh = page.getByRole("radio", { name: "New order" }), stop = page.getByRole("radio", { name: "Stop, it’s a duplicate." });
+    await fresh.focus();
+    await page.keyboard.press("Space");
+    await expect(fresh).toBeChecked();
+    await page.keyboard.press("ArrowDown");
+    await expect(stop).toBeFocused();
+    await expect(stop).not.toBeChecked();
+    await expect(page.getByTestId("stopped")).toHaveCount(0);
+    await page.keyboard.press("Space");
+    await expect(page.getByTestId("stopped")).toBeVisible();
+  });
+});
+
+test("the calculator says its result once the typing stops", async ({ page }) => {
+  await page.goto("/pricing");
+  const said = page.locator("#calculator [role=status]");
+  await expect(said).toHaveText("");
+  await page.getByLabel(/^Orders a day/).fill("30");
+  await expect(said).toHaveText("After the fee: $1,301.00 a month.");
+});
+
+test("on paper every fold is open and no label lies on the picture", async ({ page }) => {
+  await page.goto("/");
+  await page.emulateMedia({ media: "print" });
+  const art = await page.locator(".poster-art picture img").first().boundingBox(), tag = await page.locator(".match").boundingBox();
+  expect(tag!.y).toBeGreaterThanOrEqual(art!.y + art!.height - 1);
+  await page.goto("/pricing");
+  const folded = await page.locator("details").evaluateAll((l) => l.filter((d) => d.getBoundingClientRect().height < d.querySelector("summary")!.getBoundingClientRect().height + 8).length);
+  expect(folded).toBe(0);
+});
+
+test("with forced colours every button and choice has an edge", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/demo");
+  const bare = await page.locator(".btn, .pick").evaluateAll((l) => l.filter((e) => e.getClientRects().length && parseFloat(getComputedStyle(e).borderTopWidth) < 1).map((e) => e.textContent));
+  expect(bare).toEqual([]);
 });

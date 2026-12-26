@@ -3,23 +3,15 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
-const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 /** The longest a block may wait once it is on screen. After this it plays by itself, so nothing can be left unseen. */
-const HOLD = 400;
+const HOLD = 300;
 
-type Kind = "rise" | "group";
-type Move = [el: Element, frames: Keyframe[], duration: number, delay?: number];
-
-const rise = (y: number): Keyframe[] => [{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: "none" }];
-
-/** "rise": one block. "group": its children, a beat apart, and never more than a third of a second in all. */
-function movesFor(el: HTMLElement): Move[] {
-  if ((el.dataset.reveal as Kind) === "group") {
-    const kids = [...el.children], beat = Math.min(70, 330 / Math.max(1, kids.length));
-    return kids.map((c, i) => [c, rise(28), 700, i * beat]);
-  }
-  return [[el, rise(24), 800]];
-}
+/** Up out of its own line, a short way. The lower edge of the mask lets go before the end, so no descender is ever cut. */
+const RISE: Keyframe[] = [
+  { opacity: 0, transform: "translateY(12px)", clipPath: "inset(-10% -5% 30% -5%)" },
+  { opacity: 1, transform: "none", clipPath: "inset(-10% -5% -25% -5%)" },
+];
 
 /**
  * Text below the fold arrives once, as the reader scrolls to it. The page is complete without this: every block is
@@ -46,10 +38,10 @@ export function Reveals() {
     /** True while the last thing the reader did was scroll by hand. A key or a click means the next move is a jump. */
     let scrolling = false;
     const waiting = new Set<HTMLElement>();
-    const held = new Map<HTMLElement, Animation[]>();
+    const held = new Map<HTMLElement, Animation>();
 
     const forget = (el: HTMLElement) => { waiting.delete(el); near.unobserve(el); };
-    const show = (el: HTMLElement) => { held.get(el)?.forEach((a) => a.cancel()); held.delete(el); enter.unobserve(el); line.unobserve(el); };
+    const show = (el: HTMLElement) => { held.get(el)?.cancel(); held.delete(el); enter.unobserve(el); line.unobserve(el); };
 
     // First: the block comes within a third of a window below the bottom edge. Hold its starting frame there, unseen.
     const near = new IntersectionObserver((entries) => {
@@ -59,13 +51,10 @@ export function Reveals() {
         if (!scrolling) { if (el.getBoundingClientRect().top < innerHeight) forget(el); continue; }
         forget(el);
         if (el.getBoundingClientRect().top < innerHeight || el.contains(document.activeElement)) continue;
-        const run = movesFor(el).map(([target, frames, duration, delay = 0]) => {
-          const a = target.animate(frames, { duration, delay: HOLD + delay, easing: EASE, fill: "backwards" });
-          a.pause();
-          return a;
-        });
-        held.set(el, run);
-        Promise.all(run.map((a) => a.finished)).then(() => show(el), () => undefined);
+        const rise = el.animate(RISE, { duration: 500, delay: HOLD, easing: EASE, fill: "backwards" });
+        rise.pause();
+        held.set(el, rise);
+        rise.finished.then(() => show(el), () => undefined);
         enter.observe(el);
         line.observe(el);
       }
@@ -77,7 +66,7 @@ export function Reveals() {
         const el = e.target as HTMLElement;
         enter.unobserve(el);
         if (!scrolling || el.getBoundingClientRect().top < innerHeight * 0.7) show(el);
-        else held.get(el)?.forEach((a) => a.play());
+        else held.get(el)?.play();
       }
     });
     // Last: a little higher up, it plays.
@@ -86,7 +75,9 @@ export function Reveals() {
         if (!e.isIntersecting) continue;
         const el = e.target as HTMLElement;
         line.unobserve(el);
-        held.get(el)?.forEach((a) => { a.play(); if (Number(a.currentTime) < HOLD) a.currentTime = HOLD; });
+        const a = held.get(el);
+        a?.play();
+        if (a && Number(a.currentTime) < HOLD) a.currentTime = HOLD;
       }
     }, { rootMargin: "0px 0px -7% 0px" });
 
@@ -102,7 +93,7 @@ export function Reveals() {
     // Blocks that were already close by when the reader began to scroll are looked at again.
     const hand = () => { if (!scrolling) { scrolling = true; watch(); } };
     const jump = () => { scrolling = false; };
-    const key = () => { scrolling = false; [...held].forEach(([el, run]) => { if (run.every((a) => Number(a.currentTime) < HOLD)) show(el); }); };
+    const key = () => { scrolling = false; [...held].forEach(([el, a]) => { if (Number(a.currentTime) < HOLD) show(el); }); };
     const showAll = () => { [...waiting].forEach(forget); [...held.keys()].forEach(show); };
     const reach = (e: FocusEvent) => {
       for (const el of [...waiting, ...held.keys()]) if (el.contains(e.target as Node)) { forget(el); show(el); }

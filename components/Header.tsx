@@ -6,10 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { BookButton } from "./BookButton";
 import { NAV, SITE_NAME } from "@/lib/site";
 
-/** Pages that open on black. Everything else opens on white, so the bar has the right tone before any script runs. */
-const DARK_FIRST = new Set(["/"]);
-const GREY_FIRST = new Set(["/demo"]);
-const firstTone = (path: string) => (DARK_FIRST.has(path) ? "dark" : GREY_FIRST.has(path) ? "grey" : "light");
+/** The demo opens on the gold tile. Everything else opens on paper, so the bar has the right tone before any script runs. */
+const firstTone = (path: string) => (path === "/demo" ? "sun" : "light");
 
 export function Header() {
   const path = usePathname();
@@ -40,7 +38,7 @@ export function Header() {
 
   useEffect(() => {
     if (menu !== "closing") return;
-    const t = setTimeout(() => setMenu(null), 190);
+    const t = setTimeout(() => setMenu(null), 180);
     return () => clearTimeout(t);
   }, [menu]);
 
@@ -51,7 +49,7 @@ export function Header() {
     behind.forEach((el) => { el.inert = true; });
     document.documentElement.style.overflow = "hidden";
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") { close(); button.current?.focus(); } };
-    const wide = window.matchMedia("(min-width: 52rem)");
+    const wide = window.matchMedia("(min-width: 56rem)");
     const grow = () => { if (wide.matches) setMenu(null); };
     window.addEventListener("keydown", key);
     wide.addEventListener("change", grow);
@@ -70,9 +68,9 @@ export function Header() {
         <Link href="/" className="wordmark mr-auto" translate="no" onClick={close}>{SITE_NAME}</Link>
         <nav aria-label="Main" id="main-nav" className="main-nav">
           <ul>
-            {NAV.map((n, i) => (
-              <li key={n.href} style={{ "--i": i } as React.CSSProperties}>
-                <Link href={n.href} className="nav-link" aria-current={path === n.href ? "page" : undefined} onClick={close}>{n.label}</Link>
+            {NAV.map((n) => (
+              <li key={n.href}>
+                <Link href={n.href} className="nav-link" aria-current={path === n.href ? "page" : undefined} onClick={close}><span>{n.label}</span></Link>
               </li>
             ))}
           </ul>
