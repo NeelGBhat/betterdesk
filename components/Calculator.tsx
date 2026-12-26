@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import { advice, CALC_DEFAULTS, CALC_FIELDS, calculate, feeText, hoursText, money, setupText, type CalcInputs, type CalcKey, type CalcResult } from "@/lib/calculator";
-import { ESTIMATE_NOTE, TIME_NOTE } from "@/lib/estimate";
+import { ESTIMATE_NOTE, STARTING_NOTE, TIME_NOTE } from "@/lib/estimate";
 import { PRICING, usd } from "@/lib/pricing";
 import { contactAbout } from "@/lib/topics";
 
@@ -29,7 +29,7 @@ export function Calculator({ title, lead, foot, onInputs }: Props) {
 
   // Announce the result once the visitor pauses, not on every keystroke.
   const summary = !out.ok ? FIX
-    : `${hoursText(out.result.timeBack)} hours back each month. ${out.result.afterFee === null ? "Above 1,000 orders a month we agree on a new price." : `${money(out.result.afterFee)} a month after the fee, before setup.`}`;
+    : `${hoursText(out.result.timeBack)} hours saved each month. ${out.result.afterFee === null ? "Above 1,000 orders a month we agree on a new price." : `${money(out.result.afterFee)} a month after the fee, before setup.`}`;
   useEffect(() => {
     if (!edited) return;
     const t = setTimeout(() => setSaid(summary), 900);
@@ -89,8 +89,8 @@ export function Calculator({ title, lead, foot, onInputs }: Props) {
 
       <div className="calc mt-8 md:mt-10">
         <div>
-          <h3 className="cell-name">Example using editable numbers</h3>
-          <p className="soft mt-1">Put in your own. For the share saved, count only what’s left after checking and corrections.</p>
+          <h3 className="cell-name">Your orders</h3>
+          <p className="soft mt-1">We’ve filled in some numbers to start from. Change them to yours. For the share saved, count only what’s left after checking and corrections.</p>
           <div ref={sheet} className="mt-3">
             {CALC_FIELDS.map((f) => {
               const err = out.ok || !paused ? undefined : out.errors[f.key];
@@ -128,7 +128,7 @@ export function Calculator({ title, lead, foot, onInputs }: Props) {
           <h3 className="cell-name">Order entry</h3>
           <dl data-testid="calc-result" className="results">
             <div>
-              <dt>Estimated time back each month</dt>
+              <dt>Estimated time saved each month</dt>
               <dd key={`t${moved("timeBack")}`} className={`num ${moved("timeBack") ? "changed" : ""}`} data-long={r && r.timeBack >= 1e5 ? "" : undefined} data-testid="calc-time">{r ? <>{hoursText(r.timeBack)} <small>{hoursText(r.timeBack) === "1" ? "hour" : "hours"}</small></> : <None />}</dd>
             </div>
             {!over && (
@@ -160,14 +160,14 @@ export function Calculator({ title, lead, foot, onInputs }: Props) {
               <Out label="Hours of entry now" value={r && hoursText(r.hours)} mark={moved("hours")} />
               <Out label="Hours still spent checking" value={r && hoursText(r.remaining)} mark={moved("remaining")} />
               <Out label="What entry costs now" value={r && money(r.currentCost)} mark={moved("currentCost")} />
-              <Out label="Value of the time back" value={r && money(r.saved)} mark={moved("saved")} />
+              <Out label="Value of the time saved" value={r && money(r.saved)} mark={moved("saved")} />
               {!over && <Out label="Our monthly fee" value={`−${usd(PRICING.monthlyCents)}`} />}
               {!over && <Out label="Left after the fee" value={r && r.afterFee !== null ? money(r.afterFee) : null} mark={moved("afterFee")} />}
             </dl>
             {r && !over && feeText(r) && <p className="soft border-t border-rule py-4" data-testid="calc-hours">{feeText(r)}</p>}
           </details>
           <p className="soft small mt-auto pt-5">
-            {ESTIMATE_NOTE} {TIME_NOTE}
+            {isDefault && <>{STARTING_NOTE} </>}{ESTIMATE_NOTE} {TIME_NOTE}
           </p>
         </div>
       </div>

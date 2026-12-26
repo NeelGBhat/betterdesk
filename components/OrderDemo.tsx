@@ -11,7 +11,9 @@ import {
   canApprove, fresh, isHeld, isLocked, isStopped, reduce, remainingChecks, revised, revisionError, total,
   type DemoAction, type DemoState,
 } from "@/lib/demo/state";
+import { guide, IF_APPROVED, stepOf, STEPS, WHY } from "@/lib/demo/guide";
 import { bring } from "@/lib/bring";
+import { count as units } from "@/lib/demo/catalog";
 import { usd } from "@/lib/pricing";
 import { sampleFrom, SERVICES, UNTOUCHED } from "@/lib/services";
 
@@ -25,12 +27,13 @@ const CONTAINER: Record<(typeof maple.options)[number]["code"], CropName> = { "M
 
 function marksFor(s: DemoState): Mark[] {
   const lines = (l: readonly FixedLine[]): Mark[] => l.map(({ phrase }) => ({ phrase }));
-  if (s.sample === "nursery") return [...lines(SAMPLES.nursery.lines), { phrase: maple.phrase, check: "maple", done: s.maple !== null }];
+  if (s.sample === "nursery") return [...lines(SAMPLES.nursery.lines), { phrase: maple.phrase, check: "maple", done: s.maple !== null }, { phrase: SAMPLES.nursery.wanted.phrase }];
   if (s.sample === "packaging") return [{ phrase: bundle.phrase, check: "bundles", done: s.bundlesConfirmed }, ...lines(SAMPLES.packaging.lines)];
   // The new count has a question of its own only once somebody has said this is a change.
   return [
     { phrase: revision.reference, check: "revision", done: s.revision !== null },
     { phrase: revision.change, check: s.revision === "change" ? "count" : "revision", done: revised(s) !== null },
+    { phrase: SAMPLES.cleaning.wanted.phrase },
     { phrase: revision.before },
     { phrase: revision.item },
   ];
@@ -49,10 +52,10 @@ function Line({ phrase, item, math, sum }: { phrase: string; item?: React.ReactN
     </>
   );
 }
-const fixed = (l: Pick<FixedLine, "phrase" | "code" | "name" | "qty" | "unitCents">, glue = " ") => ({
+const fixed = (l: Pick<FixedLine, "phrase" | "code" | "name" | "qty" | "unit" | "unitCents">, glue = " ") => ({
   phrase: l.phrase,
   item: <><Code>{l.code}</Code>{glue}{whole(l.name)}</>,
-  math: <><span className="sr-only">Quantity </span>{l.qty} × <span className="sr-only">price </span>{usd(l.unitCents)}</>,
+  math: <><span className="sr-only">Quantity </span>{l.unit ? units(l.qty, l.unit) : l.qty} × <span className="sr-only">price </span>{usd(l.unitCents)}</>,
   sum: usd(l.qty * l.unitCents),
 });
 
@@ -77,9 +80,11 @@ type Props = {
   full?: boolean;
   /** Its own place on a page that shows several examples. */
   id?: string;
+  /** Just the one order. The others are on the demo page. */
+  solo?: boolean;
 };
 
-export function OrderDemo({ initial, headingLevel = 2, showLinks = false, told = false, full = false, id }: Props) {
+export function OrderDemo({ initial, headingLevel = 2, showLinks = false, told = false, full = false, id, solo = false }: Props) {
   const [s, send] = useReducer(reduce, undefined, () => fresh(initial));
   const [said, setSaid] = useState("");
   const [lit, setLit] = useState<CheckId | null>(null);
@@ -93,7 +98,7 @@ export function OrderDemo({ initial, headingLevel = 2, showLinks = false, told =
   const thumb = useRef<HTMLElement | null>(null);
   const body = useRef<HTMLDivElement | null>(null);
   const before = useRef<SampleId>(initial);
-  const outcome = useRef<HTMLDivElement | null>(null);
+  const outcome = useRef<HTMLDivElement | null>(null), draft = useRef<HTMLDivElement | null>(null);
   const place = useRef<HTMLSpanElement | null>(null);
   const sheet = useRef<HTMLDivElement | null>(null);
   const ghost = useRef<HTMLImageElement | null>(null);
@@ -184,10 +189,12 @@ export function OrderDemo({ initial, headingLevel = 2, showLinks = false, told =
     send(a);
     if (announce) setSaid(announce(next));
     // After a tap the page stays where it is. By keyboard the button that now has the focus has to be on the screen.
-    if (a.type === "reset") requestAnimationFrame(() => { const to = tabs.current[next.sample]; if (document.documentElement.dataset.input === "keys") bring(to); else to?.focus({ preventScroll: true }); });
+    if (a.type === "reset") requestAnimationFrame(() => { const to = tabs.current[next.sample] ?? body.current?.querySelector("input") ?? null; if (document.documentElement.dataset.input === "keys") bring(to); else to?.focus({ preventScroll: true }); });
     if ((a.type === "approve" && next.approved) || (a.type === "revision" && a.choice === "stop")) {
       requestAnimationFrame(() => bring(outcome.current));
     }
+    // The button that was pressed is gone, so the reading place moves to what it wrote.
+    if (a.type === "ask-bundles") requestAnimationFrame(() => bring(draft.current));
   }
 
   // An address like /demo#sample-packaging opens that order: on arrival, with Back, and from a link on this page. It is not yet somebody trying the demo.
@@ -310,27 +317,36 @@ export function OrderDemo({ initial, headingLevel = 2, showLinks = false, told =
     <section ref={root} id={id} tabIndex={id ? -1 : undefined} aria-labelledby={`${uid}-title`} className={`order demo ${id ? "example" : ""}`}>
       <div className="order-bar">
         <H id={`${uid}-title`} className="order-label">{DEMO_LABEL_TEXT}</H>
-        <div ref={row} role="group" aria-label="Sample order" className="samples">
-          {SAMPLE_ORDER.map((id) => (
-            <button
-              key={id}
-              id={`sample-${id}`}
-              type="button"
-              ref={(el) => { tabs.current[id] = el; }}
-              aria-pressed={s.sample === id}
-              onClick={() => act({ type: "select", sample: id }, () => `${SAMPLES[id].tab} sample order.`)}
-              className="sample"
-            >
-              <span data-label={SAMPLES[id].tab}>{SAMPLES[id].tab}</span>
-            </button>
-          ))}
-          <span className="thumb" aria-hidden="true"><i ref={thumb} /></span>
-        </div>
+        {!solo && (
+          <div ref={row} role="group" aria-label="Sample order" className="samples">
+            {SAMPLE_ORDER.map((id) => (
+              <button
+                key={id}
+                id={`sample-${id}`}
+                type="button"
+                ref={(el) => { tabs.current[id] = el; }}
+                aria-pressed={s.sample === id}
+                onClick={() => act({ type: "select", sample: id }, () => `${SAMPLES[id].tab} sample order.`)}
+                className="sample"
+              >
+                <span data-label={SAMPLES[id].tab}>{SAMPLES[id].tab}</span>
+              </button>
+            ))}
+            <span className="thumb" aria-hidden="true"><i ref={thumb} /></span>
+          </div>
+        )}
+      </div>
+
+      <div className="order-guide">
+        <ol className="order-steps">
+          {STEPS.map((name, i) => <li key={name} data-done={i < stepOf(s) ? "" : undefined} aria-current={i === stepOf(s) ? "step" : undefined}><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3.5 8.5 3 3 6-6.5" /></svg>{name}{i < stepOf(s) && <span className="sr-only">, done</span>}</li>)}
+        </ol>
+        <p data-testid="guide">{guide(s)}</p>
       </div>
 
       <div ref={body} className="order-body" data-sample={s.sample}>
         <div className="order-ask">
-          <Sub className="cell-name"><span className="sr-only">Email from </span>{sample.from}</Sub>
+          <Sub className="cell-name">Email from {sample.from}</Sub>
           {quoted ? (
             <>
               <p className="letter letter-large">“…and one of {letter(maple.phrase)}?”</p>
@@ -345,6 +361,7 @@ export function OrderDemo({ initial, headingLevel = 2, showLinks = false, told =
           {s.sample === "nursery" && (
             <Check key="maple" {...checkProps("maple")}>
               <Sub id={`${uid}-maple-q`} className="check-q">Which maple did Dana mean?</Sub>
+              <p className="check-why">{WHY.nursery}</p>
               <fieldset disabled={locked}>
                 <legend className="sr-only">Maple size</legend>
                 <div className="picks">
@@ -368,7 +385,7 @@ export function OrderDemo({ initial, headingLevel = 2, showLinks = false, told =
                   ))}
                 </div>
               </fieldset>
-              {!locked && <p className="hint">Not sure? Leave it open and ask Dana.</p>}
+              {!locked && <p className="hint">If you aren’t sure, leave it open and ask Dana.</p>}
               <details className="fold fold-small" open={full}>
                 <summary>About the sizes<Chevron /></summary>
                 <p className="hint">The pictures show the container, not the height of the tree.</p>
@@ -378,39 +395,37 @@ export function OrderDemo({ initial, headingLevel = 2, showLinks = false, told =
 
           {s.sample === "packaging" && (
             <Check key="bundles" {...checkProps("bundles")}>
-              <Sub id={`${uid}-bundles-q`} className="check-q">{bundle.requested} boxes. Is {bundle.qty} bundles right?</Sub>
-              <p className="equation num">{bundle.requested} ÷ {bundle.perBundle} = {bundle.qty} bundles</p>
-              <fieldset disabled={locked} className="mt-4 max-w-[24rem]">
-                <legend className="sr-only">Bundles</legend>
-                <label className="pick">
-                  <input type="checkbox" autoComplete="off" checked={s.bundlesConfirmed} onChange={(e) => act({ type: "bundles", confirmed: e.target.checked }, () => (e.target.checked ? "12 bundles confirmed." : "Confirmation removed."))} />
-                  <span>Yes, 12 bundles is right</span>
-                </label>
-              </fieldset>
+              <Sub id={`${uid}-bundles-q`} className="check-q">They want {bundle.requested} boxes. Is {bundle.qty} bundles right?</Sub>
+              <p className="equation num">{bundle.requested} boxes ÷ {bundle.perBundle} in a bundle = {bundle.qty} bundles</p>
+              <p className="check-why">{WHY.packaging}</p>
+              {/* The answer keeps its place and says what was answered. Pressed again, it takes the answer back. */}
+              <div className="answers">
+                <button type="button" className={`btn ${s.bundlesConfirmed ? "btn-quiet" : "btn-primary"} yes`} aria-pressed={s.bundlesConfirmed} disabled={locked} onClick={() => act({ type: "bundles", confirmed: !s.bundlesConfirmed }, (n) => (n.bundlesConfirmed ? `${bundle.qty} bundles confirmed. You can approve the order.` : "Answer taken back."))}>{s.bundlesConfirmed && <Tick />}Yes, {bundle.qty} bundles</button>
+                {!locked && !s.asked && !s.bundlesConfirmed && <button type="button" className="btn btn-quiet" onClick={() => act({ type: "ask-bundles" }, () => `On hold. Here is a draft question. ${UNTOUCHED}`)}>Ask the customer</button>}
+              </div>
               {s.asked && (
-                <div className="mt-4" data-testid="bundle-question">
-                  <p className="soft small">Draft question. Not sent.</p>
+                <div ref={draft} tabIndex={-1} className="mt-4 outline-none" data-testid="bundle-question">
+                  <p className="soft small">A draft question for the customer. It hasn’t been sent.</p>
                   <p className="draft">“{bundle.question}”</p>
                 </div>
               )}
-              {!locked && !s.asked && <p className="mt-3"><button type="button" className="btn btn-quiet" onClick={() => act({ type: "ask-bundles" }, () => `On hold. Here is a draft question. ${UNTOUCHED}`)}>Ask about the quantity</button></p>}
             </Check>
           )}
 
           {s.sample === "cleaning" && (
             <Check key="revision" {...checkProps("revision")}>
-              <Sub id={`${uid}-revision-q`} className="check-q">PO 7731 is already open. What should happen?</Sub>
-              <p className="check-why">Yesterday’s order was for {revision.was} boxes. It hasn’t shipped.</p>
+              <Sub id={`${uid}-revision-q`} className="check-q">PO 7731 is already open. What should happen to it?</Sub>
+              <p className="check-why">{WHY.cleaning}</p>
               <fieldset disabled={locked}>
                 <legend className="sr-only">What should happen to PO 7731</legend>
                 <div className="picks picks-lead" onKeyDown={step}>
                   <label className="pick">
-                    <input type="radio" autoComplete="off" name={`${uid}-rev`} checked={s.revision === "change"} onChange={() => { act({ type: "revision", choice: "change" }, () => "Reviewing a change to PO 7731. Enter the new total on the order."); show(); }} />
-                    <span>Review a change to PO&nbsp;7731</span>
+                    <input type="radio" autoComplete="off" name={`${uid}-rev`} checked={s.revision === "change"} onChange={() => { act({ type: "revision", choice: "change" }, () => "You’re changing PO 7731. Enter the new total on the order."); show(); }} />
+                    <span>Change PO&nbsp;7731</span>
                   </label>
                   <label className="pick">
                     <input type="radio" autoComplete="off" name={`${uid}-rev`} checked={stopped} onChange={() => act({ type: "revision", choice: "stop" }, () => "")} />
-                    <span>Stop as a duplicate</span>
+                    <span>Ignore it as a duplicate</span>
                   </label>
                   <label className="pick">
                     <input type="radio" autoComplete="off" name={`${uid}-rev`} checked={held} onChange={() => act({ type: "revision", choice: "ask" }, () => `On hold. PO 7731 stays at ${revision.was} boxes. ${UNTOUCHED}`)} />
@@ -418,17 +433,30 @@ export function OrderDemo({ initial, headingLevel = 2, showLinks = false, told =
                   </label>
                 </div>
               </fieldset>
+              {held && (
+                <div className="mt-4" data-testid="revision-question">
+                  <p className="soft small">A draft question for the customer. It hasn’t been sent.</p>
+                  <p className="draft">“{revision.question}”</p>
+                </div>
+              )}
             </Check>
           )}
         </div>
 
         <div ref={sheet} className="order-ready">
+          <Sub className="cell-name">{s.sample === "cleaning" ? "The order BetterDesk found" : "The order BetterDesk prepared"}</Sub>
           <div className="answer" data-testid="answer-line" data-empty={s.sample === "nursery" && !size ? "" : undefined}>
             {s.sample === "nursery" && <span ref={place} className="answer-art" aria-hidden="true">{size && <Picture crop={CONTAINER[size.code]} sizes="7rem" alt="" />}</span>}
             {s.sample === "cleaning" && <span className="answer-art"><Picture crop="glove" sizes="7rem" alt="" /></span>}
             <div className="line"><Line {...answer()} /></div>
           </div>
-          {sample.lines.length > 0 && <ul key={s.sample} className="matched" aria-label="The rest of the order">{sample.lines.map((l) => <li key={l.code} className="line"><Line {...fixed(l)} /></li>)}</ul>}
+          {(sample.lines.length > 0 || sample.wanted) && (
+            <ul key={s.sample} className="matched" aria-label="The rest of the order">
+              {sample.lines.map((l) => <li key={l.code} className="line"><Line {...fixed(l)} /></li>)}
+              {/* The day they need it is part of the order too. */}
+              {sample.wanted && <li className="line" data-testid="wanted"><Line phrase={sample.wanted.phrase} item={`Wanted by ${sample.wanted.day}`} /></li>}
+            </ul>
+          )}
 
           {/* The new total is written on the order, right above what it does to the price. */}
           {s.sample === "cleaning" && s.revision === "change" && (
@@ -453,7 +481,7 @@ export function OrderDemo({ initial, headingLevel = 2, showLinks = false, told =
                   {qtyErr ?? (qty === null ? `Yesterday’s order had ${revision.was}. Today they wrote “${revision.change}.”` : <span><Tick />{revision.now - revision.was} more than yesterday.</span>)}
                 </p>
               </div>
-              <p className="hint">On a real order BetterDesk would fill this in and you’d check it. Here you type it, so you can try a wrong number.</p>
+              <p className="hint">On a real order BetterDesk would fill this in and you’d check it. Here you type it, so you can see what a wrong number does.</p>
             </Check>
           )}
 
@@ -468,18 +496,18 @@ export function OrderDemo({ initial, headingLevel = 2, showLinks = false, told =
             </div>
             <div className="order-do">
               {/* Both keep their places after approval, so a second tap cannot land on “Start again” and lose the order. */}
-              {!stopped && <button type="button" className="btn btn-primary approve" data-approved={s.approved ? "" : undefined} disabled={!ready} aria-describedby={`${uid}-why`} onClick={() => act({ type: "approve" })}><span data-label={s.sample === "cleaning" ? "Approve change" : "Approved"}>{s.approved ? "Approved" : s.sample === "cleaning" ? "Approve change" : "Approve"}</span></button>}
+              {!stopped && <button type="button" className="btn btn-primary approve" data-approved={s.approved ? "" : undefined} disabled={!ready} aria-describedby={`${uid}-why`} onClick={() => act({ type: "approve" })}><span data-label={s.sample === "cleaning" ? "Approve change" : "Approve order"}>{s.approved ? "Approved" : s.sample === "cleaning" ? "Approve change" : "Approve order"}</span></button>}
               <button type="button" className="link again" onClick={() => act({ type: "reset" }, () => "Started this order again.")}>Start again</button>
             </div>
             <div id={`${uid}-why`} className="order-why">
               <div ref={outcome} tabIndex={-1} className="outline-none">
                 {s.approved && <div className="approved"><InkCheck /><p data-testid="approved">{s.sample === "cleaning" ? <>{CHANGED.lead} <span className="soft font-normal">{CHANGED.rest}</span></> : APPROVED_TEXT}</p></div>}
-                {stopped && <p data-testid="stopped"><b>Stopped as a duplicate. Nothing was approved.</b> PO 7731 still shows {revision.was} boxes, and the email asked for {revision.now}.</p>}
+                {stopped && <p data-testid="stopped"><b>Ignored as a duplicate. Nothing was approved.</b> PO 7731 still shows {revision.was} boxes, but the email asked for {revision.now}.</p>}
               </div>
-              {held && <p data-testid="held"><b>On hold.</b> {s.sample === "cleaning" ? <>PO 7731 stays at {revision.was} boxes until somebody asks the customer.</> : <>PO {SAMPLES.packaging.po} waits for the customer’s answer. If you hear back, confirm the count above.</>} {UNTOUCHED}</p>}
+              {held && <p data-testid="held"><b>On hold.</b> {s.sample === "cleaning" ? <>PO 7731 stays at {revision.was} boxes until the customer answers.</> : <>PO {SAMPLES.packaging.po} waits for the customer’s answer. If you hear back, confirm the count above.</>} {UNTOUCHED}</p>}
               {!locked && !held && (checks.length > 0
                 ? <ul>{checks.map((c) => <li key={c}>{c}</li>)}</ul>
-                : <p>Everything is checked. Approving is up to you.</p>)}
+                : <p className="font-normal">{IF_APPROVED}</p>)}
             </div>
           </div>
 

@@ -3,12 +3,12 @@ import { PageIntro, Tile } from "@/components/ui";
 import { meta } from "@/lib/meta";
 import { GROUPS, ROUTES } from "@/lib/routes";
 
-export const metadata = meta("Site map", "Every page on the BetterDesk website, in five groups.", "/sitemap");
+export const metadata = meta("Site map", "Every page on the BetterDesk website, in four groups.", "/sitemap");
 
 export default function Page() {
   return (
     <>
-      <PageIntro title="Every page, in one place." />
+      <PageIntro title="Every page on this site." />
       <Tile className="!pt-0">
         <div className="frame map">
           {GROUPS.map((g) => (

@@ -25,7 +25,7 @@ export function noteFor(volume: boolean, note: string): string {
   return volume ? `${VOLUME_NOTE} ${note}`.trim() : note.replace(VOLUME_NOTE, "").trim();
 }
 
-const SUBJECT: Record<ServiceId, string> = { quotes: "Price requests", orders: "Emailed orders", bills: "Supplier bills", collections: "Payment follow-up" };
+const SUBJECT: Record<ServiceId, string> = { quotes: "Price requests", orders: "Emailed orders", bills: "Supplier bills", collections: "Payment reminders" };
 export function subjectFor({ services, volume }: About): string {
   if (volume && services.length === 1) return "More than 1,000 orders a month";
   if (services.length === 0) return "The part we do by hand";

@@ -15,7 +15,7 @@ describe("the four services", () => {
       expect(SERVICES[id].page).toBe(`/products/${id}`);
       expect(SERVICES[id].href).toBe(`/workflows#${id}`);
     }
-    for (const k of ["says", "does", "ask", "what", "title"] as const) expect(new Set(SERVICE_ORDER.map((id) => SERVICES[id][k])).size, k).toBe(4);
+    for (const k of ["says", "checks", "ask", "what", "plain"] as const) expect(new Set(SERVICE_ORDER.map((id) => SERVICES[id][k])).size, k).toBe(4);
   });
   it("carry the label the example needs", () => {
     expect(exampleLabel("orders")).toBe("Demo with made-up orders.");

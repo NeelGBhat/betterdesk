@@ -9,8 +9,8 @@ export default function NotFound() {
     <Tile className="page-hero">
       <div className="frame lost">
         <div>
-          <h1 className="h1">This page isn’t on the shelf.</h1>
-          <p className="lead mt-5 max-w-[32rem]">The address may have a typo, or the page has moved. Nothing is wrong with your browser.</p>
+          <h1 className="h1">We can’t find that page.</h1>
+          <p className="lead mt-5 max-w-[32rem]">The address may have a typo, or the page may have moved.</p>
           <p className="mt-5 flex flex-col items-start"><More href="/">Go to the home page</More><More href="/products">See the four jobs</More><More href="/contact#call">Talk to us</More></p>
         </div>
         <div className="lost-art"><Picture crop="stock" sizes="(min-width: 60rem) 36rem, 92vw" alt="" /></div>

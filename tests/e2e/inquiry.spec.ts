@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const FAIL = "That didn’t send. Your answers are still here. Please try again or email us.";
+const FAIL = "That didn’t send, but your answers are still here. Try again, or email us.";
 const events = (page: Page) => page.evaluate(() => (window as unknown as { __bdEvents?: string[] }).__bdEvents ?? []);
 
 /** What the server's own check would accept: one job, and the order count that goes with it. */

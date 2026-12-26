@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BookButton } from "./BookButton";
 import { INDUSTRY_NAV, NAV, PRODUCT_NAV, routeNamed, type RoutePath } from "@/lib/routes";
-import { DEMO_LABEL, SITE_NAME } from "@/lib/site";
+import { CONTACT_PHONE, DEMO_LABEL, SITE_NAME, telHref } from "@/lib/site";
 
-/** The demo opens on the gold tile. Everything else opens on paper, so the bar has the right tone before any script runs. */
-const firstTone = (path: string) => (path === "/demo" ? "sun" : "light");
+/** The home page opens on a sunlit wall and the demo on the gold tile. Everything else opens on paper, so the bar has the right tone before any script runs. */
+const firstTone = (path: string) => (path === "/" ? "wall" : path === "/demo" ? "sun" : "light");
 
 const Chevron = () => (
   <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 6L8 10.5 12.5 6" /></svg>
@@ -45,6 +45,14 @@ export function Header() {
   const [seen, setSeen] = useState(path);
   const button = useRef<HTMLButtonElement | null>(null), nav = useRef<HTMLElement | null>(null);
   if (seen !== path) { setSeen(path); setMenu(null); setTone(firstTone(path)); }
+
+  // A link in the footer opens a page at its top, so the keyboard's place goes there too and doesn't stay at the bottom.
+  const was = useRef(path);
+  useEffect(() => {
+    if (was.current === path) return;
+    was.current = path;
+    if (document.activeElement?.closest("footer")) document.getElementById("main")?.focus({ preventScroll: true });
+  }, [path]);
 
   const groups = () => [...(nav.current?.querySelectorAll<HTMLDetailsElement>("details") ?? [])];
   const fold = () => groups().forEach((d) => { d.open = false; });
@@ -137,7 +145,10 @@ export function Header() {
             {single(pricing)}
             {single(demo)}
           </ul>
-          <div className="main-nav-cta" onClick={close}><BookButton large /></div>
+          <div className="main-nav-cta">
+            <div onClick={close}><BookButton large /></div>
+            <p>{CONTACT_PHONE && <a className="foot-link num" href={telHref(CONTACT_PHONE)}>{CONTACT_PHONE}</a>}<Link href="/about" className="foot-link" aria-current={path === "/about" ? "page" : undefined} onClick={close}>{routeNamed("/about").name}</Link></p>
+          </div>
         </nav>
         <div className="header-cta"><BookButton small /></div>
       </div>

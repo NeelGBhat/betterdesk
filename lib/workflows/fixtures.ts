@@ -10,7 +10,6 @@ import { priceLines, type QuoteLine } from "./quote";
 const { bundle, lines, from, po } = SAMPLES.packaging;
 const CUSTOMER = from.replace(/\.$/, "");
 const [tape] = lines;
-const whole = (qty: number | null, each: number) => usd((qty ?? 0) * each, { whole: true });
 
 // ---------- the quote ----------
 export const QUOTE = {
@@ -23,8 +22,8 @@ export const QUOTE = {
     { sku: bundle.code, name: "12x12x12 boxes", qty: bundle.qty, unit: "bundle", sellPriceCents: bundle.unitCents },
     { sku: tape.code, name: "clear tape", qty: tape.qty, unit: "case", sellPriceCents: tape.unitCents },
   ] satisfies QuoteLine[],
-  reply: `The boxes are ${whole(bundle.qty, bundle.unitCents)} and the tape is ${whole(tape.qty, tape.unitCents)}. I’ll check whether we can have them ready Friday.`,
-  followUp: "Do you still need the boxes for Friday?",
+  reply: `The 12x12x12 boxes come in bundles of ${bundle.perBundle}, so ${bundle.requested} is ${bundle.qty} bundles at ${usd(bundle.unitCents)}, or ${usd((bundle.qty ?? 0) * bundle.unitCents)}. Two cases of clear tape at ${usd(tape.unitCents)} is ${usd(tape.qty * tape.unitCents)}. That’s ${usd((bundle.qty ?? 0) * bundle.unitCents + tape.qty * tape.unitCents)} before delivery and tax. I’ll check whether we can have it ready for Friday.`,
+  followUp: `Did our quote for the ${bundle.requested} boxes and two cases of tape reach you? If you’d like to go ahead, reply with your PO number.`,
   /** The order that answers it. */
   po,
 } as const;

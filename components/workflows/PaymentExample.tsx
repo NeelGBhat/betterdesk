@@ -13,18 +13,18 @@ const judge = (s: PaymentState<LedgerCase>) => verdict(INVOICE, LEDGERS[s.books]
 const reduce = paymentReducer<LedgerCase>("part", (s) => judge(s).state === "remind");
 const whole = (id: LedgerCase) => usd(LEDGERS[id].payments[0].cents, { whole: true });
 const BOOKS: { id: LedgerCase; label: string }[] = [
-  { id: "part", label: `${whole("part")} is on this invoice` },
-  { id: "full", label: `The full ${whole("full")} is on it` },
-  { id: "loose", label: `${whole("loose")} came in, for no invoice` },
-  { id: "disputed", label: "They say a box arrived crushed" },
+  { id: "part", label: `${whole("part")} was posted to this invoice` },
+  { id: "full", label: `The full ${whole("full")} was posted` },
+  { id: "loose", label: `${whole("loose")} came in without an invoice number` },
+  { id: "disputed", label: "They say two bundles arrived crushed" },
   { id: "promised", label: "They promised the rest by Friday" },
 ];
 /** Why a reminder waits. Said to the person who would have sent it. */
 const WAIT: Record<Wait, string> = {
   claim: "There’s a payment to check first.",
   "loose-payment": `Somebody has to say which invoice the ${whole("loose")} is for.`,
-  disputed: "Sort out the crushed box before you ask for the rest.",
-  promised: "Friday hasn’t come yet.",
+  disputed: "Sort out the crushed bundles before you ask for the rest.",
+  promised: "They promised it by Friday, and it isn’t Friday yet.",
   stale: "The books haven’t been updated today.",
   "not-due": "The invoice isn’t due yet.",
   contacted: "Somebody already wrote to them this week.",
@@ -49,8 +49,15 @@ export function PaymentExample({ contact }: { contact?: React.ReactNode }) {
     requestAnimationFrame(() => tells.current?.scrollIntoView({ block: "nearest", behavior: moves() ? "smooth" : "instant" }));
   }
 
+  const guide = !s.looked ? "This invoice is overdue, but the customer says they’ve paid. Check your books before anyone sends a reminder."
+    : v.state === "none" ? "The books show the invoice is paid, so there’s nothing to send."
+    : v.state === "hold" ? "Somebody has to sort this out before a reminder goes out."
+    : s.left ? "You’ve read the reminder. In real life, you’d send it now."
+    : s.open ? `This reminder asks only for the ${usd(v.openCents)} that’s left. Read it, then mark it reviewed.`
+    : `The payment is in your books and covers part of the invoice. ${usd(v.openCents)} is still open.`;
+
   return (
-    <Sheet id="collections" foot={contact} onReset={() => { send({ type: "reset" }); setSaid("Started this example again."); requestAnimationFrame(() => bring(look.current)); }}>
+    <Sheet id="collections" guide={guide} foot={contact} onReset={() => { send({ type: "reset" }); setSaid("Started this example again."); requestAnimationFrame(() => bring(look.current)); }}>
       <div className="order-body">
         <div className="order-ask">
           <h4 className="cell-name">{CLAIM.from}</h4>
@@ -58,14 +65,14 @@ export function PaymentExample({ contact }: { contact?: React.ReactNode }) {
           <div className="check">
             {!s.looked ? (
               <>
-                <h4 className="check-q">Is it in the books?</h4>
-                <p className="mb-4">The email says they paid. Only the books can say it arrived, and for which invoice.</p>
+                <h4 className="check-q">Is the payment in your books?</h4>
+                <p className="mb-4">If you ask for the full {usd(INVOICE.cents, { whole: true })} and they’ve paid {whole("part")}, you could annoy a good customer.</p>
                 <button ref={look} type="button" className="btn btn-primary" onClick={() => { const n = verdict(INVOICE, books, true); turn(); send({ type: "look" }); setSaid(`A ${usd(payment.cents)} payment is on ${INVOICE.no}. ${usd(n.openCents ?? 0)} still open.`); // On a phone the answer stands under the question, so it is brought into view. Where it is already there, nothing moves.
                   requestAnimationFrame(() => bring(found.current, found.current?.parentElement)); }}>Check the payment</button>
               </>
             ) : (
               <>
-                <h4 id={`${uid}-if`} className="check-q">What if the records differ?</h4>
+                <h4 id={`${uid}-if`} className="check-q">What if the books said something else?</h4>
                 <fieldset>
                   <legend className="sr-only">What the books say</legend>
                   <div className="picks picks-lead">
@@ -91,13 +98,13 @@ export function PaymentExample({ contact }: { contact?: React.ReactNode }) {
           <div ref={tells} className="verdict" data-testid="payment-state">
             {v.state === "hold" && <p><b>The reminder is on hold.</b> {WAIT[v.why]}</p>}
             {v.state === "none" && <p><b>Paid in full. No reminder.</b> There’s nothing to ask them for.</p>}
-            {v.state === "remind" && !s.open && <><p><b>{usd(v.openCents)} is still open.</b> The reminder can ask for that, and thank them for what they’ve paid.</p><button type="button" className="btn btn-primary mt-4" onClick={() => { if (!settled()) return; turn(); send({ type: "open" }); requestAnimationFrame(() => bring(note.current)); }}>View draft</button></>}
+            {v.state === "remind" && !s.open && <><p><b>{usd(v.openCents)} is still open.</b> The reminder can ask for that, and thank them for what they’ve paid.</p><button type="button" className="btn btn-primary mt-4" onClick={() => { if (!settled()) return; turn(); send({ type: "open" }); requestAnimationFrame(() => bring(note.current)); }}>Read the draft reminder</button></>}
             {v.state === "remind" && s.open && (
               <div ref={note} tabIndex={-1} className="outline-none">
                 <p className="soft small">Draft reminder. Not sent.</p>
                 <p className="draft" data-testid="reminder">“{words}”</p>
-                <button type="button" className="btn btn-primary approve mt-4" data-done={s.left ? "" : undefined} aria-disabled={s.left} onClick={() => { if (s.left || !settled()) return; send({ type: "leave" }); setSaid("Left for review. Nothing was sent."); }}>{s.left ? "Left for review" : "Leave for review"}</button>
-                <p className="mt-3">{s.left ? <><b>Waiting for a person to read it.</b> Nothing was sent.</> : "Someone on your team reads it before it goes out."}</p>
+                <button type="button" className="btn btn-primary approve mt-4" data-done={s.left ? "" : undefined} aria-disabled={s.left} onClick={() => { if (s.left || !settled()) return; send({ type: "leave" }); setSaid("Reviewed in this example. It hasn’t been sent."); }}>{s.left ? "Reviewed" : "Mark reviewed"}</button>
+                <p className="mt-3">{s.left ? <><b>Reviewed in this example.</b> It hasn’t been sent.</> : "Your team reads it before it goes out."}</p>
               </div>
             )}
           </div>

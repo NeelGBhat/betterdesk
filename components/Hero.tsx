@@ -12,8 +12,8 @@ export function Hero() {
       <div className="poster">
         <div className="poster-words">
           <p className="poster-who">For wholesale nurseries</p>
-          <h1 className="poster-head print">Plant orders in. <br />No retyping.</h1>
-          <p className="poster-lead">Your customers write “lavender” and you sell LAV-01. BetterDesk matches the plants and sizes to your list. Your team approves every order.</p>
+          <h1 className="poster-head print">Enter plant orders without retyping them.</h1>
+          <p className="poster-lead">Your customers write “lavender 1 gal” and your list says LAV-01. BetterDesk matches the plants and sizes, and your team approves every order.</p>
           <div className="poster-do"><Buttons demoHref="#try" demo="Try Dana’s order" /></div>
         </div>
         <div className="poster-art" data-stage>

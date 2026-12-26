@@ -8,7 +8,7 @@ const NAME: Record<Job, string> = { quotes: "Quotes", orders: "Orders", bills: "
 const EVERY: Job[][] = Array.from({ length: 16 }, (_, n) => JOBS.filter((_, i) => n & (1 << i)));
 const listed = (ids: Job[]) => (ids.length < 2 ? ids.map((i) => NAME[i]).join("") : `${ids.slice(0, -1).map((i) => NAME[i]).join(", ")} and ${NAME[ids.at(-1)!]}`);
 const QUOTED = "We’ll quote this after we check your volume and system.";
-const ASK: Record<Job, string> = { quotes: "Talk about quotes", orders: "Talk about orders", bills: "Talk about supplier bills", collections: "Talk about payment follow-up" };
+const ASK: Record<Job, string> = { quotes: "Talk about quotes", orders: "Talk about orders", bills: "Talk about supplier bills", collections: "Talk about payment reminders" };
 const ticked = (page: Page, where: string) => page.locator(where).getByRole("checkbox", { checked: true }).evaluateAll((l) => l.map((e) => (e as HTMLInputElement).value));
 /** The live site has no inquiry form yet and opens an email instead. What needs the form is skipped there, and everything else has to work in both. */
 const needsForm = async (page: Page) => { await page.goto("/contact"); test.skip((await page.locator("form").count()) === 0, "This build has the form off."); };
@@ -23,12 +23,12 @@ test("all sixteen choices say the right price, survive a reload and Back, and re
     await expect(says, what).toHaveAttribute("data-price", ids.length === 0 ? "none" : only ? "published" : "quote");
     const text = await says.innerText();
     if (ids.length === 0) {
-      expect(text).toContain("Nothing picked yet.");
+      expect(text).toContain("Choose the jobs you want a price for.");
       expect(amounts(text)).toEqual(["$400", "$1,500"]);
     } else if (only) {
       expect(amounts(text)).toEqual(["$400", "$1,500", "$750"]);
       expect(text).toContain("The monthly fee starts the month after.");
-      expect(text).toContain("If the trial misses the accuracy target we agreed on in writing, you get all of the setup fee back.");
+      expect(text).toContain("If the trial misses the accuracy target we agreed on in writing, you get back everything you paid for setup.");
     } else {
       expect(text, what).toContain(QUOTED);
       expect(text, what).toContain(listed(ids));
@@ -37,7 +37,7 @@ test("all sixteen choices say the right price, survive a reload and Back, and re
       if (ids.includes("orders")) await expect(page.getByTestId("orders-alone")).toHaveText("Orders on its own is $400 a month for up to 1,000 orders a month, after a $1,500 setup. Your quote will have its own price for the jobs together.");
       else await expect(page.getByTestId("orders-alone")).toHaveCount(0);
     }
-    const go = says.getByRole("link", { name: ids.length === 0 ? "Not sure? Tell us what’s slow" : ids.length === 1 ? ASK[ids[0]] : "Ask for a quote" });
+    const go = says.getByRole("link", { name: ids.length === 0 ? "Not sure? Tell us what takes the longest" : ids.length === 1 ? ASK[ids[0]] : "Ask for a quote" });
     await go.click();
     await expect(page, what).toHaveURL(new RegExp(`/contact${q.replace("?", "\\?")}#call$`));
     await expect.poll(() => ticked(page, "main .jobs"), what).toEqual(ids);
@@ -152,15 +152,6 @@ test("an address can only pick from our own list", async ({ page }) => {
   }
 });
 
-test("the home page chooser carries every choice to the price", async ({ page }) => {
-  for (const ids of EVERY) {
-    await page.goto(`/${ids.length ? `?services=${ids.join(",")}` : ""}`);
-    const link = page.locator(".chooser .btn-primary");
-    await expect(link).toHaveText(ids.length === 0 ? "Choose services" : ids.length === 4 ? "Include all four" : ids.join() === "orders" ? "See the price for Orders" : `See how we’d price ${listed(ids)}`);
-    await expect(link).toHaveAttribute("href", ids.length === 4 ? "/complete-package" : ids.length ? `/pricing?services=${ids.join(",")}#scope` : "/pricing#scope");
-  }
-});
-
 test("each selection arrives in the inquiry exactly as it was picked", async ({ page }) => {
   await needsForm(page);
   // The request is answered here, so nothing is stored and nobody is written to.
@@ -189,7 +180,7 @@ test("without a form the email starts with the right subject, and carries nothin
   await expect(mail).toHaveAttribute("href", /subject=Bills%20and%20Collections/);
   for (const ids of EVERY) {
     await page.goto(`/contact${ids.length ? `?services=${ids.join(",")}` : ""}`);
-    await expect.poll(async () => decodeURIComponent((await mail.getAttribute("href"))!.match(/subject=([^&]*)/)![1]), ids.join()).toBe(ids.length === 0 ? "The part we do by hand" : ids.length === 4 ? "All four jobs" : ids.length > 1 ? listed(ids) : { quotes: "Price requests", orders: "Emailed orders", bills: "Supplier bills", collections: "Payment follow-up" }[ids[0]]);
+    await expect.poll(async () => decodeURIComponent((await mail.getAttribute("href"))!.match(/subject=([^&]*)/)![1]), ids.join()).toBe(ids.length === 0 ? "The part we do by hand" : ids.length === 4 ? "All four jobs" : ids.length > 1 ? listed(ids) : { quotes: "Price requests", orders: "Emailed orders", bills: "Supplier bills", collections: "Payment reminders" }[ids[0]]);
   }
   await page.goto("/contact?services=orders,bills&about=volume");
   await expect(mail).toHaveAttribute("href", /body=Hi%2C%0D%0A%0D%0AWe%20get%20more%20than%201%2C000%20orders%20a%20month\./);
@@ -228,7 +219,7 @@ test.describe("savings", () => {
     await expect(page.getByTestId("each-result")).toContainText("43 hours 5 minutes");
     await expect(page.getByTestId("each-result")).toContainText("$1,174.83");
     await expect(page.getByTestId("each-jobs").locator("dd")).toHaveText(["$140.00", "$850.50", "$149.33", "$35.00"]);
-    await expect(page.getByTestId("each-says")).toContainText("At $1,174.83 a month you’d break even.");
+    await expect(page.getByTestId("each-says")).toContainText("$1,174.83 a month is the most this could be worth to you, before setup.");
     // No fee is assumed, and ours is not offered as the price of four jobs.
     expect(await page.locator(".each-out").innerText()).not.toContain("$400");
     await page.getByRole("button", { name: "Clear my numbers" }).click();
@@ -279,7 +270,7 @@ test.describe("savings", () => {
     await n.fill("40");
     await box(page, "Bills", "Minutes each, now").fill("5");
     await box(page, "Bills", "Minutes each, with checking").fill("8");
-    await expect(page.getByTestId("each-says")).toHaveText("On these numbers it wouldn’t save any time, so don’t pay for it.");
+    await expect(page.getByTestId("each-says")).toHaveText("On these numbers it wouldn’t save any time, so it isn’t worth paying for.");
     await expect(page.getByTestId("each-result")).toContainText("−2 hours");
     const r = await new AxeBuilder({ page }).analyze();
     expect(r.violations.map((v) => v.id)).toEqual([]);
@@ -318,7 +309,7 @@ test("310 boxes: nothing is rounded, and each answer from the customer gives its
   const p = page.getByTestId("pack-check"), out = page.getByTestId("pack-check-result");
   await expect(p.getByRole("radio", { checked: true })).toHaveCount(0);
   await expect(out).toContainText("Not decided");
-  await expect(p).toContainText("12 bundles leaves them 10 short. 13 bundles sends 15 they didn’t ask for.");
+  await expect(p).toContainText("12 bundles would leave them 10 short, and 13 would send 15 they didn’t ask for.");
   await p.getByRole("radio", { name: "“300 is fine”" }).check();
   await expect(out).toContainText("12 × 25 = 300.");
   await p.getByRole("radio", { name: "“Send 325, then”" }).check();
@@ -347,8 +338,8 @@ test("500 ft of cable: two short reels are offered only when the customer says t
 
 test("the four examples on the product pages work there too, and lead on without leaving anybody behind", async ({ page }) => {
   for (const [id, does] of [
-    ["quotes", async () => { await page.getByText("I’ll take this").click(); await expect(page.locator("#quotes")).toContainText("$378.00"); }],
-    ["bills", async () => { await page.getByRole("button", { name: "Show the second slip" }).click(); await expect(page.getByTestId("bill-state")).toContainText("10 + 2 = 12."); }],
+    ["quotes", async () => { await page.getByText("I’ll answer it").click(); await expect(page.locator("#quotes")).toContainText("$378.00"); }],
+    ["bills", async () => { await page.getByRole("button", { name: "Look for another slip" }).click(); await expect(page.getByTestId("bill-state")).toContainText("10 + 2 = 12."); }],
     ["collections", async () => { await page.getByRole("button", { name: "Check the payment" }).click(); await expect(page.getByTestId("payment-state")).toContainText("$78.00 is still open."); }],
   ] as const) {
     await page.goto(`/products/${id}`);

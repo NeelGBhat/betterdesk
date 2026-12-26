@@ -42,7 +42,7 @@ Analytics: the site names five events (`lib/analytics.ts`) but no provider is at
 The folders inside `docs/`, `scripts/*.mjs` except `release-check.mjs`, `BETTERDESK_*` and `run_betterdesk_overnight.py` belong to the earlier cleaning-contractor version and are kept only as history. `docs/design-resources.md`, `design-system.md`, `motion-system.md` and `design-audit.md` are current.
 
 ## Pictures
-The product pictures are our own. `scripts/studio.py` models the goods, `scripts/sunlight.py` lights and renders them in Blender (`pip install bpy numpy pillow`, no graphics card needed), and `scripts/shots.py` turns the results into the files in `public/photos`, the list in `lib/photos.ts` and the leaf positions in `lib/leaves/`. The commands are in `docs/motion-system.md`. The only photograph is the founder's portrait.
+The product pictures are our own. `scripts/studio.py` models the goods, `scripts/sunlight.py` and `scripts/bench.py` light and render them in Blender (`pip install bpy numpy pillow`, no graphics card needed), `scripts/shots.py` turns the results into the files in `public/photos`, the list in `lib/photos.ts` and the leaf positions in `lib/leaves/`, and `scripts/reel.py` packs the film of the opening into `public/film`. The commands are in `docs/motion-system.md`. The only photograph is the founder's portrait.
 
 ## Coding skills in this repository
 `.claude/skills/` and `.claude/agents/` hold small skill folders and briefs at fixed commits. See `.claude/skills/README.md`. They are not part of the site and never deploy.

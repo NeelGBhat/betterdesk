@@ -47,8 +47,8 @@ describe("calculator", () => {
     const busy = ok({ orders: "25" }), light = ok({ minutes: "3" });
     expect([money(busy.saved), left(busy)]).toEqual(["$1,417.50", "$1,017.50"]);
     expect([money(light.saved), left(light)]).toEqual(["$255.15", "−$144.85"]);
-    expect(advice(light)).toBe("At this volume, BetterDesk probably isn’t worth it yet.");
-    expect(setupText(light)).toBe("At these numbers, the $1,500 setup fee is never covered.");
+    expect(advice(light)).toBe("On these numbers, BetterDesk isn’t worth the fee.");
+    expect(setupText(light)).toBe("At these numbers, the $1,500 setup fee would never be covered.");
   });
   it("keeps the time but gives no fee, value or month above 1,000 orders", () => {
     const edge = ok({ orders: "50", days: "20" }), over = ok({ orders: "77", days: "13" });
@@ -60,7 +60,10 @@ describe("calculator", () => {
   it("says so when there are few orders, even where the sum comes out ahead", () => {
     const few = ok({ orders: "9", minutes: "60" });
     expect(few.afterFee).toBeGreaterThan(0);
-    expect(advice(few)).toMatch(/^Below about 10 orders a day/);
+    expect(advice(few)).toMatch(/^You have few orders, but each one takes a long time\./);
+    const short = ok({ orders: "9" });
+    expect(short.afterFee).toBeGreaterThan(0);
+    expect(advice(short)).toMatch(/^Below about 10 orders a day/);
     expect(advice(ok({ orders: "10", minutes: "60" }))).toBe("");
   });
   it("never divides by a free hour and never shows a negative zero", () => {

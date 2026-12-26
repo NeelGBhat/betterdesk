@@ -13,7 +13,7 @@ export const PACK = { from: "Example Shipping Co.", email: "Can we get 310 of th
 export type PackAnswer = "below" | "above" | "none";
 
 export const REEL = {
-  from: "Example Electric Contractors", email: "Can you quote 500 ft of the same cable?", feet: 500,
+  from: "Example Electric Contractors", email: "Can you quote 500 ft of 4471, same as last time?", feet: 500,
   /** What this customer calls it, and the code on the sample list. */
   theirs: "their part 4471", sku: "CBL-SAMPLE",
   reels: [250, 500],

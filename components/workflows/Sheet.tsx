@@ -1,7 +1,7 @@
 import { exampleLabel, SERVICES, UNTOUCHED, type ServiceId } from "@/lib/services";
 
 /** One example on the desk: what it is, whose turn it is in the life of an order, the words that arrived, and what a person does about them. */
-export function Sheet({ id, onReset, children, foot }: { id: ServiceId; onReset?: () => void; children: React.ReactNode; /** Where this could lead, for somebody who has the same problem. */ foot?: React.ReactNode }) {
+export function Sheet({ id, onReset, guide, children, foot }: { id: ServiceId; onReset?: () => void; /** What just happened and what is wanted now. */ guide?: React.ReactNode; children: React.ReactNode; /** Where this could lead, for somebody who has the same problem. */ foot?: React.ReactNode }) {
   const w = SERVICES[id];
   return (
     <section id={id} tabIndex={-1} aria-labelledby={`${id}-title`} className="order example">
@@ -9,9 +9,10 @@ export function Sheet({ id, onReset, children, foot }: { id: ServiceId; onReset?
         <h3 id={`${id}-title`} className="example-name">{w.name}<span className="sr-only">. </span><span className="example-when">{w.when}</span></h3>
         <p className="order-label">{exampleLabel(id)}</p>
       </div>
+      {guide && <div className="order-guide"><p data-testid={`${id}-guide`}>{guide}</p></div>}
       {children}
       <div className="example-foot">
-        <p>{foot && <>{foot} </>}<span className="soft whitespace-nowrap">{UNTOUCHED}</span></p>
+        <p><span className="soft whitespace-nowrap">{UNTOUCHED}</span>{foot && <> {foot}</>}</p>
         {onReset && <button type="button" className="link again" onClick={onReset}>Start again</button>}
       </div>
     </section>

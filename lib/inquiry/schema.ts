@@ -9,7 +9,8 @@ export const ORDER_VOLUMES = ["under 10", "10 to 14", "15 to 39", "40 or more"] 
 export const SYSTEMS = ["QuickBooks Online", "QuickBooks Desktop", "NetSuite", "Spreadsheet", "Other", "Not sure"] as const;
 
 export const SUCCESS_MESSAGE = "Thanks. We’ll reply within one business day.";
-export const FAILURE_MESSAGE = "That didn’t send. Your answers are still here. Please try again or email us.";
+export const FAILURE_MESSAGE = "That didn’t send, but your answers are still here. Try again, or email us.";
+export const LATER_MESSAGE = "That didn’t send, because there were too many tries in a short time. Your answers are still here. Wait a few minutes and try again, or email us.";
 export const HELPER_TEXT = "Please don’t include customer orders or private information.";
 
 const noControl = (s: string) => !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(s);

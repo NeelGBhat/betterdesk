@@ -6,26 +6,26 @@ import { meta } from "@/lib/meta";
 
 export const metadata = meta(
   "Contact",
-  "Call or write about the quotes, orders, supplier bills or payment follow-up your team does by hand. We reply within one business day.",
+  "Call or write about the quotes, orders, supplier bills or payment reminders your team does by hand. We reply within one business day.",
   "/contact",
 );
 
 export default function Page() {
   return (
     <>
-      <PageIntro title="What’s taking up your team’s time?">
-        <p>Tell us which part someone does by hand. There’s no need to send an order or invoice. We reply within one business day.</p>
+      <PageIntro title="Talk to us about your orders.">
+        <p>You can also ask about quotes, supplier bills or overdue invoices. Call or write, and we’ll reply within one business day.</p>
       </PageIntro>
       <Tile tone="sun" className="tile-short">
         <div className="frame grid items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
           <section id="call" aria-labelledby="call-t" className="dark scroll-mt-16 rounded-xl p-7 sm:p-10">
-            <h2 id="call-t" className="h2">{!BOOKING_URL && CONTACT_PHONE ? "Talk for 15 minutes." : "Rather talk?"}</h2>
+            <h2 id="call-t" className="h2">{!BOOKING_URL && CONTACT_PHONE ? <>A <span className="whitespace-nowrap">15-minute</span> call is enough to start.</> : "Would you rather talk?"}</h2>
             {BOOKING_URL ? (
               <p className="mt-6"><a className="btn btn-primary btn-large" href={BOOKING_URL} rel="noopener">{BOOK_LABEL}</a></p>
             ) : (
               <p className="soft mt-4">
                 {FOUNDER_NAME && `You’ll talk to ${FOUNDER_NAME}, who runs BetterDesk. `}
-                {CONTACT_PHONE ? "No answer? Write and we’ll find a time." : "Send the form and we’ll arrange a 15-minute call."}
+                {CONTACT_PHONE ? "If nobody answers, leave your name and number, or write to us. We’ll reply within one business day." : "Send the form and we’ll arrange a 15-minute call."}
               </p>
             )}
             {CONTACT_PHONE && !BOOKING_URL && <p className="mt-7"><a className="btn btn-primary btn-large num" href={telHref(CONTACT_PHONE)}>Call {CONTACT_PHONE}</a></p>}
@@ -33,9 +33,9 @@ export default function Page() {
             <div className="mt-8 border-t border-rule pt-6">
               <h3 className="font-semibold">In 15 minutes we can</h3>
               <ul className="mt-2 ml-5 list-disc soft">
-                <li>count how often the job comes up and how long it takes,</li>
-                <li>find out which system it ends in, and</li>
-                <li>tell you if it isn’t worth paying for. For orders, below about 10 a day, it probably isn’t.</li>
+                <li>work out how much time the job takes now,</li>
+                <li>find out which system the work goes into, and</li>
+                <li>tell you if it isn’t worth paying for. Order entry usually isn’t if you get fewer than about 10 emailed orders a day.</li>
               </ul>
             </div>
           </section>

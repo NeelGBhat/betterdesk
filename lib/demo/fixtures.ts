@@ -1,9 +1,9 @@
 // Made-up sample orders. The single source for the demo on every page. The packaging account carries on in lib/workflows/fixtures.ts.
-import { BOXES, TAPE, bundlesFor, no } from "./catalog";
+import { BOXES, TAPE, bundlesFor, no, type Unit } from "./catalog";
 
 export type SampleId = "nursery" | "packaging" | "cleaning";
 
-export type FixedLine = { phrase: string; code: string; name: string; qty: number; unitCents: number };
+export type FixedLine = { phrase: string; code: string; name: string; qty: number; /** What one of them is. Plants are counted one by one. */ unit?: Unit; unitCents: number };
 
 export const SAMPLES = {
   nursery: {
@@ -17,6 +17,8 @@ export const SAMPLES = {
       { phrase: "boxwood 5 gal", code: "BOX-05", name: "Green Boxwood, 5 gal", qty: 6, unitCents: 1800 },
       { phrase: "blue fescue 1 gal", code: "FES-01", name: "Blue Fescue, 1 gal", qty: 20, unitCents: 575 },
     ] as FixedLine[],
+    /** When they need it, in their words and as a day. */
+    wanted: { phrase: "Need it Thursday", day: "Thursday" },
     maple: {
       phrase: "the big Japanese maples",
       qty: 1,
@@ -41,9 +43,11 @@ export const SAMPLES = {
       requested: 300,
       perBundle: BOXES.perBundle,
       qty: bundlesFor(300, BOXES.perBundle),
+      unit: BOXES.unit,
       unitCents: BOXES.sellPriceCents,
     },
-    lines: [{ phrase: "2 cases clear tape", code: TAPE.sku, name: TAPE.name, qty: 2, unitCents: TAPE.sellPriceCents }] as FixedLine[],
+    lines: [{ phrase: "2 cases clear tape", code: TAPE.sku, name: TAPE.name, qty: 2, unit: TAPE.unit, unitCents: TAPE.sellPriceCents }] as FixedLine[],
+    wanted: null,
   },
   cleaning: {
     id: "cleaning",
@@ -53,6 +57,7 @@ export const SAMPLES = {
     email:
       "PO 7731. Make that 10 boxes for Friday. We had 8 on yesterday’s order. Same large nitrile gloves. Thanks, Example Property Services",
     lines: [] as FixedLine[],
+    wanted: { phrase: "for Friday", day: "Friday" },
     /** What they wrote the day before. */
     first: "PO 7731. Can we get 8 boxes of the large nitrile gloves? Thanks, Example Property Services",
     /** One open, unshipped order, and the email that changes it. There is only ever one order here. */
@@ -62,6 +67,9 @@ export const SAMPLES = {
       change: "10 boxes",
       before: "8 on yesterday’s order",
       item: "Same large nitrile gloves",
+      /** The draft somebody could send if they are not sure. */
+      question: "We have 8 boxes on PO 7731. Should it be 10 in total, or 10 more?",
+      unit: "box" as Unit,
       code: "GLV-N-L",
       name: "Nitrile Gloves, Large",
       unitCents: 925,
@@ -77,7 +85,7 @@ export const SAMPLE_ORDER: SampleId[] = ["packaging", "cleaning", "nursery"];
 export const DEMO_LABEL_TEXT = "Demo with made-up orders.";
 export const APPROVED_TEXT = "Approved. In a real setup, this would now go into your system.";
 /** One changed order, and what the change adds to it. That is an adjustment to the order and never a saving. */
-export const CHANGED = { lead: "10 boxes on one order.", rest: "PO 7731 was changed and no second order was made. The two extra boxes add $18.50." } as const;
+export const CHANGED = { lead: "10 boxes on one order, for Friday.", rest: "PO 7731 was changed and no second order was made. The two extra boxes add $18.50." } as const;
 
 /** The same words with each size kept on one line, so "15 gal" never breaks in the middle. */
 export const whole = (name: string) => name.replace(/\d+(-inch box| gal)\b/g, (size) => size.replaceAll(" ", "\u00a0").replace("-", "\u2011"));

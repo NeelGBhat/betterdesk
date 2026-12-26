@@ -2,6 +2,127 @@
 
 What was measured, what was wrong, what was changed, and what is still open. Every number came out of a command that was run on the branch named. Where something was not checked, it says so. The newest work comes first.
 
+# The packing bench, in plain words, 26 December 2026
+
+The site said true things in clever sentences, and its opening made a visitor work out what was for sale. Every customer-facing sentence was rewritten, and the home page now opens on a packing bench where one emailed order is read, checked and approved as you scroll.
+
+- Branch: `design/one-order-film`, from `95a770f`, the version live on betterdesk.ai at the start.
+- Machine: Linux container, four shared processor cores, no graphics card, Chromium with Playwright 1.65.0. Firefox, Safari, Edge, a physical phone and a screen reader were not available. Phone results come from a simulated phone.
+- Reviews, screenshots, research and measurement files are private and stay outside the repository.
+
+## Before and after
+
+| Home page | 390 x 844, before | after | 1440 x 900, before | after |
+|---|---:|---:|---:|---:|
+| Page height | 8,517 px | 19,467 px | 6,374 px | 17,991 px |
+| Words | 684 | 1,626 | 686 | 1,629 |
+| The demo starts at | 856 px | 2,532 px | 852 px | 2,700 px |
+| The price | not on the page | 16,299 px | not on the page | 14,793 px |
+
+The page is more than twice as long, on purpose. It used to leave out how setup goes, what a normal day looks like, how mistakes get caught and what it costs. The first button goes straight to the demo and Pricing is always in the menu, so nobody has to scroll for either. Whether people read that far is not known. It is the first thing to watch once visits are counted.
+
+| | Before | After |
+|---|---|---|
+| The first words | Less time retyping orders | Spend less time entering orders and checking supplier bills |
+| What BetterDesk is | On another page | In the first sentence under the headline |
+| The opening | Eight boxes, and two more that arrive | One email leaves its clipboard, its items are found, one is questioned, somebody approves it, and only then are the goods there |
+| The demo on the home page | Changed quantity first | The same order as in the opening, with one number to check. The harder ones are one link away |
+| The price | A link | On the page, with setup and what the first two clients pay |
+| The estimate | The full calculator, in three places | Two sliders on the home and pricing pages. The full one is on `/savings` |
+
+## What was wrong, and what became of it
+
+Eight separate AI agents that had not written the pages read them, one each as: a conversion copywriter, an operations manager, an owner on a phone, a designer, somebody who only looks at movement, an accessibility reviewer, a bookkeeper and a line editor. None of them is a customer, and this is not user research. These are the faults that mattered most.
+
+| Found | Fixed |
+|---|---|
+| The page never said what BetterDesk is, or that one person runs it | Both are said, on the home page and on `/about` |
+| "31.5 hours" looked like a result | It starts with "If you type 15 emailed orders a day", and says nobody has measured it with a customer yet |
+| A bookkeeper could read the refund three ways | One wording everywhere: if the Orders trial misses its target, you get back everything you paid for setup |
+| Setup work was listed as something you get every month | Two lists: what setup covers and what $400 a month covers |
+| The scene turned black on the first scroll, or left empty wall when the film was late | The still picture stays until the film's own frames are there. Lost, late, broken or unwanted film leaves the picture and all the words |
+| The goods landed before anybody approved | They land after "Approved", never before. A test holds it |
+| The four jobs were told three times in a row, in one layout after another | Once as four sheets, once as four papers that hand work to each other. The rest has layouts of its own |
+| Waiting steps were too pale to read | Full contrast at every moment |
+| The keyboard went behind the stacked sheets | Sheets stand under each other for the keyboard, on phones and without movement |
+| "Ask the customer" threw the keyboard off the demo | Focus stays on the answer |
+
+**Found by testing the new version**
+
+| Found | Fixed |
+|---|---|
+| With movement off, the home page was up to 152 px too wide between 960 and 1300 px | Laid out again, with a test at every width |
+| On a slow line, a job ticked before the page was ready could push out the job the link had brought | The address always counts. The test passed 80 times out of 80; before, it failed about once in 30 |
+| A slider moved before the page was ready was forgotten | It is read as soon as the page wakes |
+| On a wide screen the email's long line reached the edge of its paper, because the typeface changes its cut as it grows | One cut at every size, with a test up to 2560 px |
+| On a phone each picture of the day stood tight under the words before it | Its space is back |
+| Three points in a row and one left over, on six pages | Four stand two and two |
+
+## Words
+
+All 24 pages were marked up three times against a list of 120 signs of machine-written copy, which is private. The rules that came out of it are in `docs/design-system.md`. Prices, promises and examples kept their numbers. A few lines:
+
+| Before | After |
+|---|---|
+| What would an hour back each day be worth? | How much time could it save you? |
+| A new service, close to home. | BetterDesk is new, and one person runs it. |
+| The bill says twelve. The receiving slip says ten. | Check supplier bills before anyone pays them. |
+| They ask for boxes. You ship bundles. | Turn “300 boxes” into the right number of bundles. |
+| One item, two sets of papers. | The four steps, one at a time. |
+| Which paper goes missing where you work? | Walk us through one of your own orders. |
+
+## Lighthouse, phone, three cold loads each
+
+Lighthouse 13.9.1, its standard slow phone: 150 ms round trip, 1.6 Mbit/s, processor four times slower. Production build without the form, on the local server, nothing else running. "Before" is the build of `95a770f`, measured the same way earlier the same day.
+
+| Page | Performance | Accessibility | Largest paint, median (range) | Before | Layout shift | Blocking time | Weight, before | Weight, after |
+|---|---|---|---:|---:|---:|---|---:|---:|
+| Home | 98, 99, 99 | 100 | 1,509 ms (1,505 to 1,511) | 1,056 ms | 0 | 169, 118, 120 ms | 374 KB | 772 KB |
+| Workflows | 100, 100, 100 | 100 | 1,057 ms (1,056 to 1,057) | 1,131 ms | 0 | 69, 86, 75 ms | 357 KB | 376 KB |
+| Demo | 100, 100, 100 | 100 | 906 ms (906 to 907) | 905 ms | 0 | 61, 60, 76 ms | 342 KB | 360 KB |
+| Orders | 99, 99, 100 | 100 | 1,057 ms (1,057 to 1,058) | 1,056 ms | 0 | 92, 97, 81 ms | 369 KB | 378 KB |
+| Pricing | 100, 100, 100 | 100 | 906 ms (906 to 907) | 906 ms | 0 | 68, 70, 74 ms | 345 KB | 365 KB |
+| Savings | 97, 98, 98 | 100 | 909 ms (905 to 909) | 906 ms | 0 | 184, 179, 154 ms | 352 KB | 369 KB |
+
+Home costs more than it did. Its picture fills the first screen now and paints 0.45 s later, and the film is 380 KB on a phone. The film is asked for after the page is ready. With the browser's data saver on it isn't fetched at all. Best practice is 100 on all six. The search score of a local build is 58 or 61, on purpose: every build except the live one tells search engines to stay away. These are laboratory numbers from one machine. There is no field data.
+
+## Movement
+
+Ten seconds of steady scrolling through the opening and back. A perfect run has 601 frames.
+
+| Device, simulated | Frames | Longest | Tasks over 50 ms |
+|---|---:|---:|---|
+| 1440 x 900 | 601 | 16.8 ms | none |
+| 1440 x 900, processor four times slower | 543 | 49.9 ms | none |
+| 390 x 844 at 3x, four times slower | 592 | 33.4 ms | none |
+
+On a slow computer about one frame in ten is late. Nothing is drawn while the page is at rest. With movement off, on a short window, with data saver, or when the film cannot be read, the same story stands on the page as a still.
+
+## Commands and results
+
+| Command | Result |
+|---|---|
+| `npm run typecheck`, `npm run lint` | Clean |
+| `npm test` | 135 of 135 |
+| `npm run build` | Passes |
+| `npm run test:e2e` | 192 passed, 1 skipped, which is for a site built without the form. On such a build, which is how the live project is set: 181 passed and 12 that need the form were skipped |
+| `npm run release-check` | **Not ready to launch, 13 items** on this machine, 12 on the hosting project, which has the domain. Named under "Still open" |
+| Gitleaks | Version 8.30.1, on the staged change and on the whole history: no leaks found |
+
+axe runs on every page, on every open menu and on each example in its first and last state: no violations. That is not a claim of conformance. All 24 pages were also looked at from top to bottom at 320, 768, 1024 and 1920 px, and the opening at 19 window sizes.
+
+The database test was not run again. No database file changed.
+
+## Still open
+
+- **Legal.** `/privacy` and `/terms` are drafts and say so. They need a qualified reader, a registered business name and a mailing address.
+- **How the reading is done.** The site still does not say in plain words that software with AI reads the paperwork, or which companies would see it. It tells people to ask for that in writing. The founder has to decide what to say.
+- **Terms the reviewers asked about and nobody but the founder can settle:** who marks the trial and what counts as a mistake, whether the second half of setup is owed after a missed trial, when the first month is charged, how the emails reach BetterDesk, how fast a problem is answered, and who covers when the founder is away.
+- **The launch check is not met.** It asks for `NEXT_PUBLIC_LEGAL_NAME`, `NEXT_PUBLIC_BOOKING_URL`, `NEXT_PUBLIC_MAILING_ADDRESS`, `NEXT_PUBLIC_LEGAL_REVIEWED`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `INQUIRY_NOTIFY_TO`, `INQUIRY_NOTIFY_FROM` and `INQUIRY_HASH_SECRET`, and for the draft labels to come off both legal pages. The check was not changed.
+- **The form is off on the live project** until a database, a sending address and the legal review are in place.
+- On an iPhone the address bar folds away while the scene is held. The scene allows for it, but no iPhone was here to prove it.
+- Nobody outside has seen this version.
+
 # Four jobs, one desk, 26 December 2026
 
 The site was about order entry, with three other jobs marked "Planned", and its face was a red maple. It is now for any wholesale distributor. All four jobs can be asked about, alone or in any mix, on 24 pages. The home page opens on eight boxes and an email that says "Make that 10". The maple moved to the nursery page.

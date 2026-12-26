@@ -37,16 +37,18 @@ export function match(bill: SupplierBill, po: SupplierPo | null, slips: readonly
   return { state: reasons.length ? "hold" : "agrees", reasons, billed: bill.qty, received, short, shortCents: short === null || po.purchaseCostCents === null ? null : short * po.purchaseCostCents };
 }
 
-export type BillState = { second: boolean; asking: boolean; checked: boolean };
-export type BillAction = { type: "second"; shown: boolean } | { type: "ask" } | { type: "check" } | { type: "reset" };
-export const freshBill = (): BillState => ({ second: false, asking: false, checked: false });
+/** missing: receiving has answered, and the rest never came. The supplier has to put it right, so the bill stays on hold. */
+export type BillState = { second: boolean; asking: boolean; missing: boolean; checked: boolean };
+export type BillAction = { type: "second"; shown: boolean } | { type: "ask" } | { type: "missing" } | { type: "check" } | { type: "reset" };
+export const freshBill = (): BillState => ({ second: false, asking: false, missing: false, checked: false });
 
 /** agrees: what match() says about the slips now on the desk. New evidence, either way, takes back an earlier decision and an earlier question. */
 export const billReducer = (agrees: (s: BillState) => boolean) => (s: BillState, a: BillAction): BillState => {
   switch (a.type) {
     case "reset": return freshBill();
-    case "second": return a.shown === s.second ? s : { second: a.shown, asking: false, checked: false };
+    case "second": return a.shown === s.second ? s : { second: a.shown, asking: false, missing: false, checked: false };
     case "ask": return agrees(s) ? s : { ...s, asking: true };
+    case "missing": return agrees(s) || !s.asking ? s : { ...s, missing: true };
     case "check": return agrees(s) ? { ...s, checked: true } : s;
   }
 };

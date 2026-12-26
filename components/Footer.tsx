@@ -3,7 +3,7 @@ import { Picture } from "./Picture";
 import { FOOTER, routeNamed } from "@/lib/routes";
 import { CONTACT_EMAIL, CONTACT_PHONE, LEGAL_NAME, SITE_NAME, telHref } from "@/lib/site";
 
-/** The end of the desk after everybody has gone home: one sheet, the roll of tape, the last light on it. Then the plain links on a solid ground. */
+/** The end of the day: the order from the opening, finished, with the last light on it. Then the plain links on a solid ground. */
 export function Footer() {
   return (
     <footer className="site-footer dark" data-tone="dark">
@@ -23,16 +23,13 @@ export function Footer() {
               </div>
             );
           })}
-          {(CONTACT_EMAIL || CONTACT_PHONE) && (
-            <div>
-              <p className="foot-name" id="foot-reach">Reach us</p>
-              <ul aria-labelledby="foot-reach">
-                {CONTACT_PHONE && <li><a className="foot-link num" href={telHref(CONTACT_PHONE)}>{CONTACT_PHONE}</a></li>}
-                {CONTACT_EMAIL && <li><a className="foot-link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL.split("@")[0]}<wbr />@{CONTACT_EMAIL.split("@")[1]}</a></li>}
-              </ul>
-            </div>
-          )}
         </nav>
+        {(CONTACT_EMAIL || CONTACT_PHONE) && (
+          <p className="foot-reach">
+            {CONTACT_PHONE && <a className="foot-link num" href={telHref(CONTACT_PHONE)}>{CONTACT_PHONE}</a>}
+            {CONTACT_EMAIL && <a className="foot-link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL.split("@")[0]}<wbr />@{CONTACT_EMAIL.split("@")[1]}</a>}
+          </p>
+        )}
         <p className="foot-note">
           BetterDesk is a new service. The customers, orders, items and prices in our examples are made up. The product pictures are <span className="whitespace-nowrap">computer-made</span> and don’t show real stock.
         </p>

@@ -1,94 +1,82 @@
-import { Calculator } from "@/components/Calculator";
 import { EstimateLink } from "@/components/EstimateLink";
+import { BookButton } from "@/components/BookButton";
 import { Faq } from "@/components/Faq";
+import { HoursBack } from "@/components/HoursBack";
 import { ScopeBuilder } from "@/components/ScopeBuilder";
 import { Closing, More, PageIntro, Tile } from "@/components/ui";
-import { INCLUDED, ORDERS_TERMS, PRICE_ROWS, PRICING, QUOTE_NEEDS } from "@/lib/pricing";
+import { FAQ, INCLUDED, ORDERS_TERMS, PRICE_ROWS, PRICING, QUOTE_NEEDS } from "@/lib/pricing";
 import { meta } from "@/lib/meta";
 
 const [intro, setup, monthly] = PRICE_ROWS;
 
 export const metadata = meta(
   "Pricing",
-  `Order entry is ${monthly.price} a month after a ${setup.price} setup. Quotes, supplier bills and payment follow-up are quoted after we check your volume and system.`,
+  `Order entry is ${monthly.price} a month after a ${setup.price} setup. Quotes, supplier bills and payment reminders are quoted after we check your volume and system.`,
   "/pricing",
 );
+
+const Check = () => <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m4 10.5 4 4 8-9" /></svg>;
 
 export default function Page() {
   return (
     <>
-      <PageIntro title="What it costs.">
-        <p className="price-first"><b>Orders</b> <span className="num">{monthly.price}</span> a month</p>
-        <p>For up to {PRICING.includedOrdersPerMonth.toLocaleString("en-US")} orders a month, after a {setup.price} setup. The first two clients pay {intro.price} for setup.</p>
-        <p className="soft mt-4">The other three jobs, and any mix of jobs, are quoted after we’ve checked your volume and system.</p>
+      <PageIntro className="price-hero" title="What BetterDesk costs." action={<div className="btn-pair"><BookButton large about={["orders"]}>Talk about orders</BookButton><More href="#scope">Get a price for the other jobs</More></div>}>
+        <p className="price-first"><span>Order entry</span> <b className="num">{monthly.price}</b> <span>a month</span></p>
+        <p>For up to {PRICING.includedOrdersPerMonth.toLocaleString("en-US")} orders a month. Month to month, with 30 days’ notice.</p>
       </PageIntro>
-      <Tile tone="sun" id="scope" aria-labelledby="scope-t" className="tile-short">
-        <div className="frame">
-          <h2 id="scope-t" className="sr-only">Pick your jobs</h2>
-          <ScopeBuilder />
-        </div>
-      </Tile>
 
-      <Tile aria-labelledby="orders" className="tile-short">
+      <Tile className="!pt-0" aria-labelledby="orders">
         <div className="frame">
-          <h2 id="orders" className="h2 head-copy">Orders on its own.</h2>
-          <ul className="fees mt-8 md:mt-10">
+          <h2 id="orders" className="sr-only">Orders on its own</h2>
+          <ul className="fees">
             <li>
-              <h3 className="h3">{monthly.item}</h3>
-              <p className="big-num">{monthly.price}</p>
-              <p>a month, for up to {PRICING.includedOrdersPerMonth.toLocaleString("en-US")} orders in that month. Month to month, with 30 days’ notice.</p>
-            </li>
-            <li>
-              <h3 className="h3">{setup.item}</h3>
+              <h3>{setup.item}</h3>
               <p className="big-num">{setup.price}</p>
               <p>once. Half upfront, half when it goes live.</p>
-              <p className="mt-5 flex items-baseline justify-between gap-4 border-t border-rule pt-4"><span>{intro.item}</span><span className="num text-[1.375rem] font-semibold">{intro.price}</span></p>
+            </li>
+            <li data-first="">
+              <h3>{intro.item}</h3>
+              <p className="big-num">{intro.price}</p>
+              <p>for setup, once.</p>
             </li>
           </ul>
-          <div className="halves mt-[clamp(3rem,6vw,5.5rem)]">
-            <div>
-              <h3 className="h3">What you get</h3>
-              <ul className="grid-rows mt-4 border-y border-rule">{INCLUDED.map((t) => <li key={t} className="py-3.5">{t}</li>)}</ul>
-            </div>
-            <div>
-              <h3 className="h3">The terms</h3>
-              <ul className="grid-rows mt-4 border-y border-rule">{ORDERS_TERMS.map((t) => <li key={t} className="py-3.5">{t}</li>)}</ul>
-            </div>
+          <div className="ticks-two">
+            {([["Setup covers", INCLUDED.setup], [`${monthly.price} a month covers`, INCLUDED.monthly]] as const).map(([name, items]) => (
+              <div key={name}><h3 className="h3">{name}</h3><ul className="ticks">{items.map((t) => <li key={t}><Check />{t}</li>)}</ul></div>
+            ))}
           </div>
         </div>
       </Tile>
 
-      <Tile tone="dark" aria-labelledby="back" className="tile-short">
-        <div className="frame halves">
+      <Tile tone="dark" aria-labelledby="back">
+        <div className="frame mid">
           <h2 id="back" className="h2" data-reveal="rise">If the Orders trial misses its target, you get your setup fee back.</h2>
-          <div>
-            <p className="lead">We agree on an accuracy target in writing, then run a trial on your own past orders.</p>
-            <p className="soft mt-4">That promise is for Orders. For the other jobs, what counts as passing and what happens if it doesn’t are written into your quote.</p>
-          </div>
+          <p className="lead mt-6">We agree on an accuracy target in writing, then run a trial on your own past orders. The agreement says how many orders are in the trial and what counts as a mistake.</p>
+          <p className="soft small mt-4">This promise is for Orders. For the other jobs, your quote says what the trial has to show and what happens if it doesn’t.</p>
         </div>
       </Tile>
 
-      <Tile aria-labelledby="quoted" className="tile-short">
-        <div className="frame halves">
-          <div>
-            <h2 id="quoted" className="h2" data-reveal="rise">How we quote the rest.</h2>
-            <p className="lead mt-5 max-w-[32rem]">Forty bills with clean slips and forty bills with none are different jobs. So we ask first.</p>
-            <p className="mt-4 max-w-[32rem]">We’ll agree on the work and the price before setup starts.</p>
-            <p className="mt-2"><More href="/complete-package">What changes when you take all four</More></p>
-          </div>
-          <dl className="border-b border-rule">{QUOTE_NEEDS.map((n) => <div key={n.t} className="border-t border-rule py-3.5"><dt className="font-semibold">{n.t}</dt><dd className="soft">{n.d}</dd></div>)}</dl>
-        </div>
-      </Tile>
-
-      <Tile tone="sun" className="tile-short"><div className="frame"><Calculator title="Is Orders worth it at your volume?" foot={<EstimateLink>Estimate the other jobs, or print this</EstimateLink>} /></div></Tile>
-
-      <Tile aria-labelledby="faq" className="tile-short">
+      <Tile tone="sun" id="scope" aria-labelledby="scope-t" className="tile-short">
         <div className="frame">
-          <h2 id="faq" className="h2">Questions you may have.</h2>
-          <Faq />
+          <h2 id="scope-t" className="h2 mid">Get a price for the other jobs.</h2>
+          <p className="lead mid mt-4">Choose what you need. We’ll quote it after we’ve looked at your volume and your system.</p>
+          <div className="mt-8 md:mt-10"><ScopeBuilder /></div>
         </div>
       </Tile>
-      <Closing who ask="Does the price make sense for you?">Tell us how many you handle in your busiest week and your quietest. We’ll tell you which job is worth paying for, and which one isn’t.</Closing>
+
+      <Tile><div className="frame"><HoursBack title="Is order entry worth it for you?" foot={<EstimateLink>Estimate the other jobs, or print this</EstimateLink>} /></div></Tile>
+
+      <Tile tone="sun" id="faq" aria-labelledby="faq-t" className="tile-short">
+        <div className="frame narrow">
+          <h2 id="faq-t" className="h2 mid">Questions about pricing.</h2>
+          <Faq items={[
+            { q: "The terms for Orders, in full", a: <ul className="asked">{ORDERS_TERMS.map((t) => <li key={t}>{t}</li>)}</ul> },
+            { q: "How do you price the other jobs?", a: <><p>Checking forty bills with tidy receiving slips takes much less work than checking forty when half the slips are missing. So before we agree on the work and the price, we ask:</p><ul className="asked">{QUOTE_NEEDS.map((n) => <li key={n}>{n}</li>)}</ul><p className="mt-2"><More href="/complete-package">How all four work together</More></p></> },
+            ...FAQ,
+          ]} />
+        </div>
+      </Tile>
+      <Closing who ask="Not sure it would pay for itself?">Tell us how many orders, bills or price requests you handle in a busy week and a slow one. We’ll work out which job would save you the most time, and whether that’s worth the price.</Closing>
     </>
   );
 }

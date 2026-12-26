@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import {
-  EMPTY_INQUIRY, FAILURE_MESSAGE, FIELD_ORDER, HELPER_TEXT, ORDER_VOLUMES, SUCCESS_MESSAGE, SYSTEMS,
+  EMPTY_INQUIRY, FAILURE_MESSAGE, FIELD_ORDER, HELPER_TEXT, LATER_MESSAGE, ORDER_VOLUMES, SUCCESS_MESSAGE, SYSTEMS,
   fieldErrors, inquirySchema, type InquiryField,
 } from "@/lib/inquiry/schema";
 import { CONTACT_EMAIL } from "@/lib/site";
@@ -121,7 +121,7 @@ export function InquiryForm() {
   const errorList = FIELD_ORDER.filter((k) => errors[k]);
   const describe = (k: InquiryField, extra?: string) => [errors[k] ? `f-${k}-e` : null, extra].filter(Boolean).join(" ") || undefined;
   const common = (k: InquiryField) => ({
-    id: `f-${k}`, name: k, value: values[k], "aria-invalid": errors[k] ? (true as const) : undefined,
+    id: `f-${k}`, name: k, value: values[k], "aria-invalid": Boolean(errors[k]),
     required: !OPTIONAL.includes(k), autoComplete: AUTO[k] ?? "off",
   });
   const label = (k: InquiryField) => (
@@ -149,8 +149,7 @@ export function InquiryForm() {
       <div ref={result} tabIndex={-1} className="outline-none">
         {status === "failed" && (
           <div role="alert" className="mb-5 rounded-2xl border border-bad p-4" data-testid="inquiry-failed">
-            <p className="font-semibold">{FAILURE_MESSAGE}</p>
-            {rateLimited && <p className="mt-1">Too many tries in a short time. Wait a few minutes first.</p>}
+            <p className="font-semibold">{rateLimited ? LATER_MESSAGE : FAILURE_MESSAGE}</p>
             {CONTACT_EMAIL && <p className="mt-1"><a className="link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>}
           </div>
         )}

@@ -101,19 +101,22 @@ export function hoursText(h: number): string {
 
 /** Under this many a day the work is too little to hand over, whatever the sums say. */
 export const FEW_ORDERS = 10;
+/** An order that takes this many minutes is a long one, and a few of those can add up. */
+const LONG_ORDER = 20;
 
 /** What we would tell somebody with these numbers. An empty answer means there is nothing to warn them about. */
 export function advice(r: CalcResult): string {
   if (r.overIncludedVolume || r.afterFee === null) return "";
-  if (Math.round(r.afterFee * 100) < 0) return "At this volume, BetterDesk probably isn’t worth it yet.";
-  if (r.ordersPerDay < FEW_ORDERS) return `Below about ${FEW_ORDERS} orders a day, BetterDesk probably isn’t worth it yet. Talk to us before you pay for setup.`;
+  if (Math.round(r.afterFee * 100) < 0) return "On these numbers, BetterDesk isn’t worth the fee.";
+  if (r.ordersPerDay < FEW_ORDERS && r.ordersPerMonth > 0 && (r.hours * 60) / r.ordersPerMonth >= LONG_ORDER) return "You have few orders, but each one takes a long time. Time a few before you count on this.";
+  if (r.ordersPerDay < FEW_ORDERS) return `Below about ${FEW_ORDERS} orders a day, BetterDesk probably isn’t worth it. Talk to us before you pay for setup.`;
   return "";
 }
 
 /** When setup would be covered, counted in months of service. It is arithmetic on these numbers and not a date. */
 export function setupText(r: CalcResult): string {
   const setup = usd(PRICING.setupCents, { whole: true }), intro = usd(PRICING.introSetupCents, { whole: true });
-  if (r.monthsToCover === null || r.introMonthsToCover === null) return `At these numbers, the ${setup} setup fee is never covered.`;
+  if (r.monthsToCover === null || r.introMonthsToCover === null) return `At these numbers, the ${setup} setup fee would never be covered.`;
   if (r.monthsToCover > 36) return `At these numbers, the ${setup} setup fee takes more than three years to cover.`;
   return `At these numbers, the ${setup} setup fee is covered during month ${r.monthsToCover} of service. At the first two clients’ ${intro}, during month ${r.introMonthsToCover}.`;
 }

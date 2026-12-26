@@ -22,12 +22,12 @@ export function WriteInstead({ email }: { email: string }) {
   return (
     <div className="light card lift p-7 sm:p-10">
       <Address on={(q) => setAbout(regarding(q))} />
-      <h2 className="h2">Or write.</h2>
+      <h2 className="h2">Or send an email.</h2>
       <div className="needs-js mt-5"><JobPicker plain ids={services} onChange={pick} legend="Which jobs is it about?" /></div>
-      <p className="mt-6" data-testid="about">{services.length ? <>You’re asking about <b>{services.length === 4 ? "all four jobs" : listed(services)}</b>{about.volume && ", at more than 1,000 orders a month"}. It helps to know:</> : "Tell us which part someone does by hand. It helps to know:"}</p>
+      <p className="mt-6" data-testid="about">{services.length ? <>You’re asking about <b>{services.length === 4 ? "all four jobs" : listed(services)}</b>{about.volume && ", at more than 1,000 orders a month"}. It helps us to know:</> : "It helps us to know:"}</p>
       <ul className="grid-rows mt-3 border-y border-rule" data-testid="asks">{asksFor(about).map((a) => <li key={a} className="py-3">{a}</li>)}</ul>
-      <p className="mt-6"><a className="btn btn-primary btn-large" href={mailTo(email, about)}>Start an email</a></p>
-      <p className="mt-4">It opens your own email with these questions filled in. No email app here? Copy the address: <a className="link select-all" href={`mailto:${email}`}>{email}</a>.</p>
+      <p className="mt-6"><a className="btn btn-primary btn-large" href={mailTo(email, about)}>Write the email</a></p>
+      <p className="mt-4">This opens your email with the questions filled in. If nothing opens, write to <a className="link select-all" href={`mailto:${email}`}>{email}</a>.</p>
       <p className="hint mt-3">{HELPER_TEXT}</p>
     </div>
   );

@@ -28,12 +28,59 @@ What moves on the site, when, for how long, and what happens when somebody inter
 | Approval check | 60 ms wait, 310 ms | `--again` | Drawn once, short stroke then long |
 | New figure | 140 ms after 60 ms | linear | The ink of the changed number settles from gold to brown |
 | Heading | 500 ms, 12 px | `--in` | Headings and short paragraphs below the fold, once |
-| Two boxes, home | the first 8.5rem of scroll | linear | The two added boxes are set down beside the eight, by the style sheet's own scroll timeline, both ways. Only the boxes travel: their shade is a second picture that lies still and deepens as they arrive. A browser without scroll timelines shows all ten |
 | Two boxes, dark scene | 460 ms, 10 px | `--again` | The same two on `/industries/cleaning-supplies`, once, when the scene is in the middle of the window, or after 700 ms for somebody who stopped sooner |
 | Story step | 110 ms out, then 420 to 520 ms in | `--in` | The old line is gone before the next one is readable, so two lines never share the same spot |
 | Underline | 480 ms after 120 ms | `--trip` | The stroke under "the big Japanese maples" |
 
 `--in` is `cubic-bezier(.22,1,.36,1)`, for something arriving. `--again` is `cubic-bezier(.2,0,0,1)`, for something people do often. `--trip` is `cubic-bezier(.65,0,.35,1)`, for one thing on one journey. No spring and no overshoot: these are orders and money.
+
+## The bench
+
+The opening of the home page (`components/Bench.tsx`). It is three screens tall, and the first two of them play one scene in a window that stays in place. The page scrolls at its own speed all the way: nothing is snapped, slowed or taken over, and a reader who flicks past it is simply past it.
+
+| Share of the way | What happens |
+|---|---|
+| 0 | The still picture, the headline and the two buttons. No canvas is shown |
+| .01 to .08 | The headline makes room |
+| .03 to .15 | The email comes off its clipboard. Its four corners go from where the camera sees them to where the page wants them, so it is the same sheet all the way (`lib/film/camera.ts`) |
+| .09 | "A customer emails an order." |
+| .27 to .36 | "2 cases clear tape" is marked, a line goes to the tape, its label comes up: Matched |
+| .46 to .55 | The same for the boxes: Needs your OK |
+| .70 | "Someone on your team approves it." |
+| .76 | The label says Approved. Only after that do the last four bundles land |
+| 1 | The scene goes up with the page |
+
+Behind it the light goes round and the camera comes a little closer. That is a film of still frames, 779 KB for a wide window and 380 KB for a phone, read after the page is ready or at the first sign of a scroll (`lib/film/player.ts`). Every twelfth frame comes first, so the whole order can be followed long before the last one is here. Frames are unpacked a few at a time around the reader's place. **The film is an extra.** Late, lost, broken or not wanted, the same words, email, lines and labels play over the still picture, and nothing below moves by a dot.
+
+The picture runs after the scroll and catches up within a few frames, so one click of a mouse wheel is a movement and not a jump. When it has caught up nothing is requested any more. After a jump, or by keyboard, it is there at once. Going back to the first buttons with the keyboard brings the first picture back with them.
+
+| Who | Gets |
+|---|---|
+| A window at least 46.25rem tall upright, or 34rem tall sideways and wide enough | The scene with the film |
+| Data saver, or 2 GB of memory or less | The scene over the still picture. No file is asked for |
+| Smaller windows, less movement, no scripts, print | Picture, email, order and the four sentences under each other |
+
+### Making the film again
+
+```bash
+node scripts/email.cjs http://localhost:3000             # the email as a sheet of paper, scripts/email.png and email_phone.png
+node scripts/sheets.cjs http://localhost:3000            # the four papers of the day
+python scripts/bench.py wide frames 41                   # also phone with 31, and day with 4. Hours on a processor
+python scripts/reel.py frames wide                       # writes public/film and lib/film/reel.ts
+python scripts/bench.py places                           # writes lib/film/bench.ts: the camera, and where things stand
+python scripts/shots.py renders
+```
+
+## The rest of the home page
+
+- **The sentence.** Its words go from supporting ink to headline ink one by one as they are read past. Every word can be read before that.
+- **Four sheets.** In a window at least 60rem wide and 40rem tall each sheet stays near the top while the next slides over it and presses it back by at most 5.5%. By keyboard they lie apart, so a link is never behind the next sheet. On a phone they are simply under each other.
+- **The papers of one order.** The line between them is drawn as they come up. The supplier's bill has no line to it.
+- **A day.** The picture stays while the hours go past, and each hour's picture comes in over the last. On a phone every hour has its own picture.
+- **Steps.** The line over each step is drawn by the style sheet's own scroll timeline. A browser without them shows whole lines.
+- **Two sliders.** Hours and dollars change with every step of the slider, with no counting up.
+
+All of them read the scroll through one listener and one frame (`lib/scroll.ts`): every reader measures first, then all of them draw.
 
 ## The gust
 
@@ -108,7 +155,7 @@ The real radio button changes first, and so do the line and the total. Then a co
 
 `components/Reveals.tsx`. A heading takes its starting frame only while it is still below the window, and only while somebody is scrolling by hand. A jump, a link, the keyboard, a search in the page, Back and print all find finished text. A block that is on screen waits 300 ms at most. Never on a form, a price, the order, a live message or a legal page.
 
-The two boxes use the same rules. The words beside them already say ten, so a reader who sees them arrive, one who jumps past and one who asked for less movement all learn the same thing.
+The two boxes on `/industries/cleaning-supplies` use the same rules. The words beside them already say ten, so a reader who sees them arrive, one who jumps past and one who asked for less movement all learn the same thing.
 
 ## Choosing jobs
 
@@ -132,13 +179,13 @@ When a press removes the button that had the focus, the focus goes to the answer
 | 6 | Icon swap | The menu's two lines turn into a cross, 170 ms, one centre |
 | 7 | Success check | Our own stroke, 310 ms. The order is approved before it starts |
 | 8 | Avatar group | Left out. There is one founder |
-| 9 | Card stack | Left out. The work is one sheet of paper |
+| 9 | Card stack | The four jobs on the home page, moved only by the scroll. The work itself is still one sheet of paper |
 | 10 | Error shake | Left out. The error says what to do, beside the field |
 | 11 | Clearing a field | Left out. Nothing clears an answer |
 | 12 | Skeleton | Left out. Nothing here has to load |
 | 13 | Text reveal | Headings below the fold, once. Never the opening or a question |
 | 14 | Shimmer text | Left out |
-| 15 | Organic shimmer | A turning leaf catches the light, only while scrolling |
+| 15 | Organic shimmer | A turning leaf catches the light, and the window's light crosses the bench, only while scrolling |
 | 16 | Menu morph | From its own button, .96, out in less time than in |
 | 17 | Toast | Left out. Messages stay beside their cause |
 | 18 | Like button | Left out |
@@ -148,6 +195,8 @@ When a press removes the button that had the focus, the focus goes to the answer
 ## Tests
 
 - `tests/unit/leaves.test.ts`: same place, same picture; the leaves at rest are the leaves in the render; no jumps between two near places; the middle of every leaf stays off the words; three to five leaves come close, spread over the gust, and none of them over the lavender; every loose leaf ends off the picture or lying still.
+- `tests/e2e/bench.spec.ts`: the four steps down, up and after a jump; the same numbers as the demo; the label that waits, and what lands only after it; no word on the goods and nothing outside the window at 17 sizes; lost, late, broken and unwanted film; a tablet turned round; no frame at rest; the sheets, the sentence, the day, the steps and the sliders.
+- `tests/unit/film.test.ts`: the email on the page lies on the email in the picture.
 - `tests/e2e/offers.spec.ts`: all sixteen choices of jobs from the price to the inquiry, the estimates, and the two trade sheets.
 - `tests/e2e/workflows.spec.ts`: addresses, Back and reload; the four examples without scripts and on paper; focus after a button is gone.
 - `tests/e2e/site.spec.ts`: follows the scroll both ways, no frame at rest, still for the keyboard, reduced motion and a missing file, resize, Back, a change of mind in mid-air, text that never disappears; and with every script file blocked, all three story steps under each other.

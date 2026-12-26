@@ -33,18 +33,18 @@ export function ScopeBuilder({ initial = [], onPackage = false }: { initial?: re
       </div>
       <div className="scope-says" data-testid="scope" data-price={price.kind}>
         {price.kind === "none" && <>
-          <p className="h3">Nothing picked yet.</p>
-          <p className="mt-2">Pick one job, or any mix of them.</p>
+          <p className="h3">Choose the jobs you want a price for.</p>
+          <p className="mt-2">You can choose more than one.</p>
           <ul className="scope-list">{SERVICE_ORDER.map((id) => <li key={id}><b>{SERVICES[id].name}</b> <span>{id === "orders" ? `${whole(PRICING.monthlyCents)} a month, after a ${whole(PRICING.setupCents)} setup` : "Quoted after we check your volume and system"}</span></li>)}</ul>
-          <p className="mt-4"><More href={contactFor([])}>Not sure? Tell us what’s slow</More></p>
+          <p className="mt-4"><More href={contactFor([])}>Not sure? Tell us what takes the longest</More></p>
         </>}
         {price.kind === "published" && <>
           <p className="scope-name">Orders</p>
           <p className="scope-price"><span className="num">{whole(PRICING.monthlyCents)}</span> a month</p>
           <p>For up to {most} orders a month. Setup is {whole(PRICING.setupCents)}, once. The first two clients pay {whole(PRICING.introSetupCents)}.</p>
-          <p className="soft mt-3">Half of setup upfront, half at go-live. The monthly fee starts the month after. If the trial misses the accuracy target we agreed on in writing, you get all of the setup fee back.</p>
+          <p className="soft mt-3">Half of the setup fee is due upfront and half at go-live. The monthly fee starts the month after. If the trial misses the accuracy target we agreed on in writing, you get back everything you paid for setup.</p>
           <p className="mt-5"><Link className="btn btn-primary btn-large" href={contactFor(ids)}>{SERVICES.orders.ask}</Link></p>
-          <p className="mt-2"><More href={estimateFor(ids)}>See if it pays at your volume</More></p>
+          <p className="mt-2"><More href={estimateFor(ids)}>Try it with your own numbers</More></p>
         </>}
         {price.kind === "quote" && <>
           <p className="scope-name">{many && ids.length === 1 ? `Orders, above ${most} a month` : listed(ids)}</p>

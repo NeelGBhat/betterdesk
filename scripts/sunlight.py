@@ -206,12 +206,16 @@ def shelf():
 
 
 def dusk(narrow=False):
-    """The last light on the desk: the edge of a sheet, and the roll of tape with the lamp coming through it."""
-    paper(2.2 if narrow else 1.5, .8); bpy.data.materials["paper"].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.060, .028, .013, 1); sky(.035, (1, .8, .62))
-    sheet = mat("sheet2", (.86, .70, .46), .8)[0]; n = 60; X, Y = np.meshgrid(np.linspace(0, 1.9, n), np.linspace(-.30, .16, 24)); Z = .0008 + .030 * np.clip(1 - X / .16, 0, 1) ** 2.2 * (1 + .25 * np.sin(Y * 9))
-    q = mesh("sheet", np.c_[X.ravel(), Y.ravel(), Z.ravel()], [[i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j] for i in range(23) for j in range(n - 1)], sheet)
-    if narrow: q.location = (-.04, -.08, 0); q.rotation_euler.z = .10; pick(tape_roll(), (.10, .0, .001), .2, 1.25); beam((1.5, 1.3, .95), (.06, -.04, .02), 20, 300); camera((.02, -1.9, .78), (.02, 0, .035), 100)
-    else: q.location = (.16, -.06, 0); q.rotation_euler.z = .06; pick(tape_roll(), (.36, .02, .001), .2, 1.25); beam((2.0, 1.4, .95), (.30, -.02, .02), 22, 420); camera((.0, -2.3, .62), (.0, 0, .05), 62)
+    """The last light on the bench: the order that was finished, all of it in the lamp, and the roll of tape on its corner. The email on it is the page's own (scripts/email.cjs)."""
+    paper(2.2, .8); bpy.data.materials["paper"].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.060, .028, .013, 1); sky(.05, (1, .8, .62))
+    ink = bpy.data.images.load(str(Path(__file__).resolve().parent / "email.png")); w, h, n = .46, .46 * ink.size[1] / ink.size[0], 48; m = mat("sheet2", (.90, .74, .50), .8)[0]; N, L = m.node_tree.nodes, m.node_tree.links; B = N["Principled BSDF"]
+    tex, mix = N.new("ShaderNodeTexImage"), N.new("ShaderNodeMix"); tex.image, mix.data_type = ink, "RGBA"; mix.inputs["A"].default_value = (.90, .74, .50, 1); L.new(tex.outputs["Alpha"], mix.inputs["Factor"]); L.new(tex.outputs["Color"], mix.inputs["B"]); L.new(mix.outputs["Result"], B.inputs["Base Color"])
+    X, Y = np.meshgrid(np.linspace(-w / 2, w / 2, n), np.linspace(-h / 2, h / 2, n)); lift = lambda d: .030 * np.clip(1 - d / .15, 0, 1) ** 2.2; Z = .0010 + lift(np.hypot(X - w / 2, Y + h / 2)) + .6 * lift(np.hypot(X - w / 2, Y - h / 2))
+    q = mesh("sheet", np.c_[X.ravel(), Y.ravel(), Z.ravel()], [[i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j] for i in range(n - 1) for j in range(n - 1)], m); uv = q.data.uv_layers.new(name="uv").data
+    for l in q.data.loops: x, y, _ = q.data.vertices[l.vertex_index].co; uv[l.index].uv = (x / w + .5, y / h + .5)
+    q.rotation_euler.z = -.10; pick(tape_roll(), (-.330, .050, .001) if not narrow else (-.215, .275, .001), .2, 1.25)
+    if narrow: beam((1.5, 1.3, 1.10), (.0, .02, .0), 28, 330); camera((.0, -1.75, 1.35), (-.01, .045, .0), 74)
+    else: beam((2.0, 1.4, 1.15), (-.04, .0, .0), 23, 480); camera((-.05, -2.05, 1.28), (-.05, .01, .0), 60)
 
 
 def beam(at, to, width, power):
@@ -225,9 +229,9 @@ SHOTS = dict(hero=(hero, 1.6), hero_phone=(hero_phone, 1.0), lav12=(lav12, 1.6),
 MARKS, ADDED, EXPOSURE = {}, [], .62
 RAW = {"eight", "ten", "eight_phone", "ten_phone", "dusk", "dusk_phone"}  # These keep their own ground.
 
-def render(out, w, ratio, spp, clear=False, exposure=0.0, view="AgX"):
+def render(out, w, ratio, spp, clear=False, exposure=0.0, view="AgX", bounces=8):
     s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.samples = spp; s.cycles.use_denoising = not clear or exposure > 0; s.cycles.denoiser = "OPENIMAGEDENOISE"; s.cycles.adaptive_threshold = .02; s.cycles.seed = 3
-    s.cycles.max_bounces, s.cycles.transmission_bounces, s.cycles.transparent_max_bounces = 8, 8, 10; s.cycles.sample_clamp_indirect = 6; s.cycles.caustics_refractive = s.cycles.caustics_reflective = False
+    s.cycles.max_bounces, s.cycles.transmission_bounces, s.cycles.transparent_max_bounces = bounces, 8, 10; s.cycles.sample_clamp_indirect = 6; s.cycles.caustics_refractive = s.cycles.caustics_reflective = False
     s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = w, round(w / ratio), 100; s.render.film_transparent = clear
     s.view_settings.view_transform = view; s.view_settings.look = "AgX - Medium High Contrast" if view == "AgX" else "None"; s.view_settings.exposure = exposure
     f = s.render.image_settings; f.file_format, f.color_mode, f.color_depth = "PNG", "RGBA", "16"; s.render.filepath = str(out)

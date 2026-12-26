@@ -6,8 +6,8 @@ import { Calculator } from "./Calculator";
 import { JobPicker } from "./JobPicker";
 import { More } from "./ui";
 import { track } from "@/lib/analytics";
-import { CALC_DEFAULTS, calculate, hoursText, money, type CalcInputs } from "@/lib/calculator";
-import { EMPTY_ROW, ESTIMATE_NOTE, estimate, fromOrders, JOB_FIELDS, timeText, TIME_NOTE, type JobInputs, type JobKey } from "@/lib/estimate";
+import { CALC_DEFAULTS, CALC_FIELDS, calculate, hoursText, money, type CalcInputs } from "@/lib/calculator";
+import { EMPTY_ROW, ESTIMATE_NOTE, STARTING_NOTE, estimate, fromOrders, JOB_FIELDS, timeText, TIME_NOTE, type JobInputs, type JobKey } from "@/lib/estimate";
 import { PRICING, priceFor, QUOTE_LINE, usd } from "@/lib/pricing";
 import { listed } from "@/lib/selection";
 import { SERVICES, type ServiceId } from "@/lib/services";
@@ -50,6 +50,9 @@ export function Savings() {
   const all = { ...rows, orders: own ? rows.orders : fromOrders(short) ?? rows.orders };
   const e = estimate(ids, all, fee), filled = e.jobs.length - e.waiting.length;
 
+  /** Orders on its own, within what the published price covers. */
+  const published = priceFor(ids, past(all.orders) ? Number(all.orders.count) : 0).kind === "published";
+
   function type(id: ServiceId, key: JobKey, value: string) {
     if (id === "orders") setOwn(true);
     const next = { ...all, [id]: { ...all[id], [key]: value.slice(0, 12) } };
@@ -76,7 +79,7 @@ export function Savings() {
 
       <section hidden={mode !== "each"} aria-labelledby={`${uid}-t`}>
         <h2 id={`${uid}-t`} className="h2 head-copy">Each job, with your own numbers.</h2>
-        <p className="lead mt-4 max-w-[42rem]">Time a few this week if you can. We don’t know how long yours take, so most boxes start empty.</p>
+        <p className="lead mt-4 max-w-[42rem]">We don’t know how long yours take, so most boxes start empty. Time a few this week if you can.</p>
         <div className="each">
           <div className="each-in light">
             <JobPicker plain ids={ids} onChange={(next) => { setChosen("each"); pick(next); }} legend="Which jobs should it count?" />
@@ -119,7 +122,7 @@ export function Savings() {
             <div className="each-stay">
             <h3 className="cell-name">{filled === 0 ? "Your estimate" : e.complete ? listed(ids) : `So far, without ${listed(e.waiting)}`}</h3>
             <dl className="results" data-testid="each-result">
-              <div><dt>Time back each month</dt><dd className="num" data-long="">{filled ? timeText(e.minutes) : <None />}</dd></div>
+              <div><dt>Time saved each month</dt><dd className="num" data-long="">{filled ? timeText(e.minutes) : <None />}</dd></div>
               <div><dt>What that time costs you now</dt><dd className="num">{filled ? usd(e.valueCents) : <None />}</dd><dd className="soft">Before any fee, and before setup.</dd></div>
             </dl>
             {e.jobs.length > 1 && filled > 0 && (
@@ -127,9 +130,11 @@ export function Savings() {
             )}
             <div className="each-says">
               {filled === 0 ? <p>Fill in one job to see a result.</p>
-                : e.minutes <= 0 ? <p className="font-semibold text-ask" data-testid="each-says">On these numbers it wouldn’t save any time, so don’t pay for it.</p>
-                : e.valueCents <= 0 ? <p className="font-semibold text-ask" data-testid="each-says">On these numbers the time you’d get back isn’t worth paying for.</p>
-                : <p data-testid="each-says">At {usd(e.valueCents)} a month you’d break even{e.complete ? "" : " on the jobs filled in"}. A price has to be below that to be worth paying.</p>}
+                : e.minutes <= 0 ? <p className="font-semibold text-ask" data-testid="each-says">On these numbers it wouldn’t save any time, so it isn’t worth paying for.</p>
+                : e.valueCents <= 0 ? <p className="font-semibold text-ask" data-testid="each-says">On these numbers the time you’d save isn’t worth paying for.</p>
+                : published && e.valueCents < PRICING.monthlyCents ? <p className="font-semibold text-ask" data-testid="each-says">That’s less than the {usd(PRICING.monthlyCents, { whole: true })} a month we charge for Orders, so on these numbers it isn’t worth the fee.</p>
+                : <p data-testid="each-says">{usd(e.valueCents)} a month is the most this could be worth to you{e.complete ? "" : " on the jobs filled in"}, before setup. A price has to be well below that.</p>}
+              {e.jobs.filter((j) => j.state === "ok" && j.minutes < 0).map((j) => <p key={j.id} className="mt-3 text-ask" data-testid="each-slower">{SERVICES[j.id].name} would take longer than it does now, so leave it out.</p>)}
             </div>
             <div className="each-fee">
               <label htmlFor={`${uid}-fee`}>Try a monthly fee <span className="soft">(optional)</span></label>
@@ -139,7 +144,7 @@ export function Savings() {
             {e.fee.state === "ok" && (
               <p className="each-net" data-testid="each-net">{e.netCents === null ? "Fill in every job you picked to see what’s left after it." : <><b className="num">{usd(e.netCents)}</b> a month left after that fee, before setup.</>}</p>
             )}
-            <p className="mt-5">{priceFor(ids, past(all.orders) ? Number(all.orders.count) : 0).kind === "published" ? <>Orders on its own is {usd(PRICING.monthlyCents, { whole: true })} a month for up to {PRICING.includedOrdersPerMonth.toLocaleString("en-US")} orders a month. “Orders only” takes that off for you.</> : QUOTE_LINE}</p>
+            <p className="mt-5">{published ? <>Orders on its own is {usd(PRICING.monthlyCents, { whole: true })} a month for up to {PRICING.includedOrdersPerMonth.toLocaleString("en-US")} orders a month. “Orders only” takes that off for you.</> : QUOTE_LINE}</p>
             </div>
             <p className="soft small mt-auto pt-5">{ESTIMATE_NOTE} {TIME_NOTE}</p>
           </div>
@@ -170,7 +175,7 @@ function PrintedPage({ mode, short, ids, rows, fee }: { mode: Mode; short: CalcI
             <tr><th>Working days a month</th><td>{short.days}</td></tr>
             <tr><th>Hourly cost, with payroll taxes</th><td>${short.hourly}</td></tr>
             <tr><th>Share of entry time saved, after checking and corrections</th><td>{short.share}%</td></tr>
-            <tr><th>Time back each month</th><td>{hoursText(out.result.timeBack)} hours</td></tr>
+            <tr><th>Time saved each month</th><td>{hoursText(out.result.timeBack)} hours</td></tr>
             <tr><th>What that time costs now</th><td>{money(out.result.saved)}</td></tr>
             {out.result.afterFee === null
               ? <tr><th>Our fee</th><td>Above {PRICING.includedOrdersPerMonth.toLocaleString("en-US")} orders a month we agree on a new price</td></tr>
@@ -181,7 +186,7 @@ function PrintedPage({ mode, short, ids, rows, fee }: { mode: Mode; short: CalcI
       ) : <p>Some numbers need fixing before this can be worked out.</p>) : (
         <>
           <table>
-            <thead><tr><th>Job</th><th>A month</th><th>Minutes now</th><th>Minutes with checking</th><th>Hourly cost</th><th>Cost of the time back</th></tr></thead>
+            <thead><tr><th>Job</th><th>A month</th><th>Minutes now</th><th>Minutes with checking</th><th>Hourly cost</th><th>What the saved time costs now</th></tr></thead>
             <tbody>{e.jobs.map((j) => { const r = rows[j.id]; return <tr key={j.id}><th>{SERVICES[j.id].name}</th><td>{r.count}</td><td>{r.now}</td><td>{r.after}</td><td>{r.hourly && `$${r.hourly}`}</td><td>{j.state === "ok" ? usd(j.valueCents) : "Not filled in"}</td></tr>; })}</tbody>
           </table>
           <p><b>{e.complete ? "All together" : "So far"}: {timeText(e.minutes)} a month, {usd(e.valueCents)}.</b> Before any fee, and before setup.</p>
@@ -189,7 +194,7 @@ function PrintedPage({ mode, short, ids, rows, fee }: { mode: Mode; short: CalcI
           {priceFor(ids, Number(rows.orders.count) || 0).kind === "quote" && <p>{QUOTE_LINE}</p>}
         </>
       )}
-      <p>{ESTIMATE_NOTE} {TIME_NOTE}</p>
+      <p>{mode === "short" && CALC_FIELDS.every((f) => short[f.key] === CALC_DEFAULTS[f.key]) && <>{STARTING_NOTE} </>}{ESTIMATE_NOTE} {TIME_NOTE}</p>
     </div>
   );
 }

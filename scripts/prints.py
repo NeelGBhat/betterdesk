@@ -86,6 +86,14 @@ def picture(folder, name, wipe=None, **k):
     return rgba(a)
 
 
+def board(folder, name, **k):
+    """A paper shot of cardboard, in the colour the same cardboard has in the opening (scripts/reel.py): warmer, with deeper gaps between the sheets. The white straps and the shade stay."""
+    im = picture(folder, name, **k); a = np.asarray(im, float) / 255; m = load(f"{folder}/{name}.mask.png")[..., 3:]; I = a[..., :3]; g = (I @ np.array([.2126, .7152, .0722]))[..., None]
+    c = np.clip((I.max(-1) - I.min(-1) - .06) / .12, 0, 1)[..., None]  # How much of a colour it has. A strap has next to none.
+    lit = np.clip(g + .55 * (g - .70) * np.clip(1.1 - g, 0, 1) + .012, 0, 1); J = np.clip(lit + (I - g) * lit / np.maximum(g, 1e-3) * 1.36, 0, 1) * np.array([1.0, .99, .965])
+    return rgba(np.dstack([np.clip(I + (J - I) * c * m, 0, 1), a[..., 3]]))
+
+
 def loose(folder, name):
     """Only the leaves that will leave the tree. Over the picture above they complete it."""
     full, m = load(f"{folder}/{name}.full.png")[..., :3], load(f"{folder}/{name}.loose.mask.png")[..., 3]

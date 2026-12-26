@@ -73,7 +73,7 @@ export const isLocked = (s: DemoState) => s.approved || isStopped(s);
 export function remainingChecks(s: DemoState): string[] {
   switch (s.sample) {
     case "nursery":
-      return s.maple === null ? ["Choose a size to approve."] : [];
+      return s.maple === null ? ["Choose a size before you approve."] : [];
     case "packaging": {
       const { requested, perBundle, qty } = SAMPLES.packaging.bundle;
       if (qty === null) return [`${requested} boxes don’t fill whole bundles of ${perBundle}. Ask the customer.`];
@@ -81,8 +81,8 @@ export function remainingChecks(s: DemoState): string[] {
       return s.bundlesConfirmed ? [] : [`Confirm the ${qty} bundles before you approve.`];
     }
     case "cleaning":
-      if (s.revision === null) return ["Say what should happen to PO 7731."];
-      if (s.revision === "change") return revised(s) === null ? ["Enter how many boxes the order should show."] : [];
+      if (s.revision === null) return ["Choose what happens to PO 7731 before you approve."];
+      if (s.revision === "change") return revised(s) === null ? ["Enter the new total before you approve."] : [];
       return ["Nothing can be approved while this waits."];
   }
 }

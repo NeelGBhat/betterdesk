@@ -13,15 +13,15 @@ const print = localFont({ src: "./fonts/newsreader-560.woff2", weight: "560", va
 const ui = localFont({ src: "./fonts/instrument-sans.woff2", weight: "400 700", variable: "--font-ui", display: "swap", adjustFontFallback: false, fallback: ["Plain Stand-in"] });
 
 const description =
-  "BetterDesk helps wholesale distributors prepare quotes, enter orders, check supplier bills and follow up on unpaid invoices. Start with one job or bring us all four.";
+  "BetterDesk helps wholesale distributors prepare quotes, enter orders, check supplier bills and follow up on unpaid invoices. Your team approves everything.";
 
 export const metadata: Metadata = {
   ...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
-  title: { default: "BetterDesk: less retyping for wholesale distributors", template: "%s | BetterDesk" },
+  title: { default: "BetterDesk: orders, quotes and bills for wholesale distributors", template: "%s | BetterDesk" },
   description,
   applicationName: SITE_NAME,
   robots: INDEXABLE ? { index: true, follow: true } : { index: false, follow: false },
-  openGraph: { type: "website", siteName: SITE_NAME, title: "Less time retyping orders. More time getting them out.", description },
+  openGraph: { type: "website", siteName: SITE_NAME, title: "Spend less time entering orders and checking supplier bills.", description },
   twitter: { card: "summary_large_image" },
 };
 

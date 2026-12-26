@@ -10,14 +10,14 @@ const quoted = QUOTE.lines[0].qty ?? 0;
 export function OrderExample({ contact }: { contact?: React.ReactNode }) {
   const whole = bundlesFor(bundle.requested, bundle.perBundle);
   return (
-    <Sheet id="orders" foot={contact}>
+    <Sheet id="orders" foot={contact} guide="The customer accepted your quote and emailed an order. Check that the quantity still matches before anyone approves it.">
       <div className="order-body">
         <div className="order-ask">
           <h4 className="cell-name">{from}</h4>
           <p className="letter letter-large">“{email.replace(` ${from}`, "")}”</p>
           <div className="check">
             <h4 className="check-q">Does {quoted} bundles give them the {bundle.requested} they ordered?</h4>
-            <p className="mb-4">You quoted bundles. They ordered boxes. Sending a quote doesn’t approve the order, so somebody still checks it.</p>
+            <p className="mb-4">You quoted bundles and they ordered boxes, so somebody has to compare the two.</p>
             <a className="btn btn-primary" href="/demo#sample-packaging">Check PO {po}</a>
           </div>
         </div>
@@ -30,7 +30,7 @@ export function OrderExample({ contact }: { contact?: React.ReactNode }) {
             <Row total label={<span className="num">{quoted} × {bundle.perBundle}</span>} value={`${quoted * bundle.perBundle} boxes`} />
           </dl>
           <div className="verdict">
-            <p><b>{whole === quoted ? "Yes, the counts agree." : "The counts don’t agree."}</b> If the warehouse read {bundle.requested} as bundles, it would pull {(bundle.requested * bundle.perBundle).toLocaleString("en-US")} boxes.</p>
+            <p><b>{whole === quoted ? "Yes, the PO matches your quote." : "The PO doesn’t match your quote."}</b> If the warehouse read {bundle.requested} as bundles, it would pull {(bundle.requested * bundle.perBundle).toLocaleString("en-US")} boxes.</p>
             <p className="mt-4"><a className="link" href="/demo#sample-cleaning">Or check an order that changed overnight</a></p>
           </div>
         </div>

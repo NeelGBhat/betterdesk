@@ -93,13 +93,22 @@ describe("bills", () => {
     const reduce = billReducer((s: BillState) => match(BILL, SUPPLIER_PO, s.second ? SLIPS : [first]).state === "agrees");
     const run = (...a: BillAction[]) => a.reduce(reduce, freshBill());
     expect(run({ type: "check" }).checked).toBe(false);
-    expect(run({ type: "ask" })).toEqual({ second: false, asking: true, checked: false });
+    expect(run({ type: "ask" })).toEqual({ second: false, asking: true, missing: false, checked: false });
     const ok = run({ type: "ask" }, { type: "second", shown: true });
-    expect(ok).toEqual({ second: true, asking: false, checked: false });
+    expect(ok).toEqual({ second: true, asking: false, missing: false, checked: false });
     const done = run({ type: "second", shown: true }, { type: "check" });
     expect(done.checked).toBe(true);
     expect(reduce(done, { type: "ask" })).toEqual(done);
     expect(reduce(done, { type: "second", shown: false })).toEqual(freshBill());
+  });
+  it("stays on hold when receiving says the rest never came", () => {
+    const reduce = billReducer((s: BillState) => match(BILL, SUPPLIER_PO, s.second ? SLIPS : [first]).state === "agrees");
+    const run = (...a: BillAction[]) => a.reduce(reduce, freshBill());
+    expect(run({ type: "missing" })).toEqual(freshBill());
+    const never = run({ type: "ask" }, { type: "missing" });
+    expect(never).toEqual({ second: false, asking: true, missing: true, checked: false });
+    expect(reduce(never, { type: "check" }).checked).toBe(false);
+    expect(reduce(never, { type: "second", shown: true })).toEqual({ second: true, asking: false, missing: false, checked: false });
   });
 });
 

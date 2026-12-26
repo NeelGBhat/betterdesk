@@ -3,6 +3,16 @@
 export type Crop = { avif: string; webp: string; src: string; width: number; height: number };
 
 export const PHOTOS = {
+  "bench": {
+    avif: "/photos/bench-1024.bdf9faec.avif 1024w, /photos/bench-1600.e3f0fab3.avif 1600w, /photos/bench-2400.57507c56.avif 2400w",
+    webp: "/photos/bench-1024.017064ba.webp 1024w, /photos/bench-1600.2a5c15bb.webp 1600w, /photos/bench-2400.8126ee33.webp 2400w",
+    src: "/photos/bench-1600.2a5c15bb.webp", width: 2400, height: 1412,
+  },
+  "bench_phone": {
+    avif: "/photos/bench_phone-480.11d83756.avif 480w, /photos/bench_phone-780.12a8deda.avif 780w, /photos/bench_phone-1200.1af91683.avif 1200w",
+    webp: "/photos/bench_phone-480.5900f39d.webp 480w, /photos/bench_phone-780.61c43737.webp 780w, /photos/bench_phone-1200.c9d0c4bd.webp 1200w",
+    src: "/photos/bench_phone-780.61c43737.webp", width: 1200, height: 2143,
+  },
   "binder": {
     avif: "/photos/binder-140.4c29282d.avif 140w, /photos/binder-280.dcf946fe.avif 280w, /photos/binder-420.44ab8ca9.avif 420w",
     webp: "/photos/binder-140.50509113.webp 140w, /photos/binder-280.ed0197a2.webp 280w, /photos/binder-420.0a39830f.webp 420w",
@@ -19,54 +29,44 @@ export const PHOTOS = {
     src: "/photos/box24-240.bf2926ac.webp", width: 624, height: 624,
   },
   "cartons": {
-    avif: "/photos/cartons-420.3ba4f691.avif 420w, /photos/cartons-840.46750705.avif 840w, /photos/cartons-1280.7b74e794.avif 1280w",
-    webp: "/photos/cartons-420.b84d83a6.webp 420w, /photos/cartons-840.22aa6abd.webp 840w, /photos/cartons-1280.0b5aae95.webp 1280w",
-    src: "/photos/cartons-840.22aa6abd.webp", width: 1280, height: 593,
+    avif: "/photos/cartons-420.fff162fe.avif 420w, /photos/cartons-840.ce757db3.avif 840w, /photos/cartons-1280.7d12c739.avif 1280w",
+    webp: "/photos/cartons-420.b7fca5f6.webp 420w, /photos/cartons-840.4f69c4ef.webp 840w, /photos/cartons-1280.86f4f7d2.webp 1280w",
+    src: "/photos/cartons-840.4f69c4ef.webp", width: 1280, height: 593,
+  },
+  "day_after": {
+    avif: "/photos/day_after-480.84975c4b.avif 480w, /photos/day_after-840.afe6b53b.avif 840w, /photos/day_after-1400.a04db536.avif 1400w",
+    webp: "/photos/day_after-480.fcfff1c2.webp 480w, /photos/day_after-840.4a0a29d2.webp 840w, /photos/day_after-1400.5dfce030.webp 1400w",
+    src: "/photos/day_after-840.4a0a29d2.webp", width: 1400, height: 1167,
+  },
+  "day_early": {
+    avif: "/photos/day_early-480.334f3637.avif 480w, /photos/day_early-840.64107f86.avif 840w, /photos/day_early-1400.d45b5a4a.avif 1400w",
+    webp: "/photos/day_early-480.bdef794f.webp 480w, /photos/day_early-840.d5e36867.webp 840w, /photos/day_early-1400.7b5bacc9.webp 1400w",
+    src: "/photos/day_early-840.d5e36867.webp", width: 1400, height: 1167,
+  },
+  "day_evening": {
+    avif: "/photos/day_evening-480.9a6e9a18.avif 480w, /photos/day_evening-840.e87caa89.avif 840w, /photos/day_evening-1400.8af46bfe.avif 1400w",
+    webp: "/photos/day_evening-480.8ad4ff00.webp 480w, /photos/day_evening-840.0d2a40c5.webp 840w, /photos/day_evening-1400.92250717.webp 1400w",
+    src: "/photos/day_evening-840.0d2a40c5.webp", width: 1400, height: 1167,
+  },
+  "day_late": {
+    avif: "/photos/day_late-480.8e5914e1.avif 480w, /photos/day_late-840.0e9a79a8.avif 840w, /photos/day_late-1400.bd4ca5af.avif 1400w",
+    webp: "/photos/day_late-480.9e9be821.webp 480w, /photos/day_late-840.7ee385ab.webp 840w, /photos/day_late-1400.2d3ffe8c.webp 1400w",
+    src: "/photos/day_late-840.7ee385ab.webp", width: 1400, height: 1167,
   },
   "desk": {
-    avif: "/photos/desk-480.cc2411db.avif 480w, /photos/desk-840.1c4d521d.avif 840w, /photos/desk-1400.71a7b200.avif 1400w",
-    webp: "/photos/desk-480.0441909b.webp 480w, /photos/desk-840.7be7230c.webp 840w, /photos/desk-1400.57bfc6ca.webp 1400w",
-    src: "/photos/desk-840.7be7230c.webp", width: 1472, height: 903,
-  },
-  "down": {
-    avif: "/photos/down-760.08896b3f.avif 760w, /photos/down-1280.e732dab5.avif 1280w, /photos/down-2000.5e454125.avif 2000w",
-    webp: "/photos/down-760.9fd6d361.webp 760w, /photos/down-1280.06790870.webp 1280w, /photos/down-2000.4bcb011f.webp 2000w",
-    src: "/photos/down-1280.06790870.webp", width: 2000, height: 1481,
-  },
-  "down_phone": {
-    avif: "/photos/down_phone-480.09351597.avif 480w, /photos/down_phone-780.6e36e7ec.avif 780w, /photos/down_phone-1200.01abdda1.avif 1200w",
-    webp: "/photos/down_phone-480.f77982b8.webp 480w, /photos/down_phone-780.49103ad4.webp 780w, /photos/down_phone-1200.69f0d71a.webp 1200w",
-    src: "/photos/down_phone-780.49103ad4.webp", width: 1200, height: 938,
-  },
-  "down_phone_shade": {
-    avif: "/photos/down_phone_shade-130.3d4655ed.avif 130w, /photos/down_phone_shade-210.11bc44c4.avif 210w, /photos/down_phone_shade-320.3f065241.avif 320w",
-    webp: "/photos/down_phone_shade-130.2e940a7f.webp 130w, /photos/down_phone_shade-210.74022ed7.webp 210w, /photos/down_phone_shade-320.5dbc4aac.webp 320w",
-    src: "/photos/down_phone_shade-210.74022ed7.webp", width: 624, height: 581,
-  },
-  "down_phone_two": {
-    avif: "/photos/down_phone_two-260.209c2824.avif 260w, /photos/down_phone_two-420.00b34a86.avif 420w, /photos/down_phone_two-624.d9538498.avif 624w",
-    webp: "/photos/down_phone_two-260.df7f9fb3.webp 260w, /photos/down_phone_two-420.5e1096b6.webp 420w, /photos/down_phone_two-624.7ec98b15.webp 624w",
-    src: "/photos/down_phone_two-420.5e1096b6.webp", width: 624, height: 581,
-  },
-  "down_shade": {
-    avif: "/photos/down_shade-190.80966f96.avif 190w, /photos/down_shade-320.cc16abd3.avif 320w, /photos/down_shade-500.d4405baf.avif 500w",
-    webp: "/photos/down_shade-190.26594553.webp 190w, /photos/down_shade-320.dfb35150.webp 320w, /photos/down_shade-500.bed2e3d9.webp 500w",
-    src: "/photos/down_shade-320.dfb35150.webp", width: 1000, height: 830,
-  },
-  "down_two": {
-    avif: "/photos/down_two-380.36b7fa26.avif 380w, /photos/down_two-640.c12a28c3.avif 640w, /photos/down_two-1000.95f31e4c.avif 1000w",
-    webp: "/photos/down_two-380.8b5d7f2d.webp 380w, /photos/down_two-640.87636d38.webp 640w, /photos/down_two-1000.a53a7dd7.webp 1000w",
-    src: "/photos/down_two-640.87636d38.webp", width: 1000, height: 830,
+    avif: "/photos/desk-480.557a6533.avif 480w, /photos/desk-840.0788659d.avif 840w, /photos/desk-1400.95e1f03e.avif 1400w",
+    webp: "/photos/desk-480.7aaaa207.webp 480w, /photos/desk-840.d62a35ea.webp 840w, /photos/desk-1400.b4a55a18.webp 1400w",
+    src: "/photos/desk-840.d62a35ea.webp", width: 1472, height: 903,
   },
   "dusk": {
-    avif: "/photos/dusk-1024.af8bff0c.avif 1024w, /photos/dusk-1600.46eaa62f.avif 1600w, /photos/dusk-2400.ffc129ea.avif 2400w",
-    webp: "/photos/dusk-1024.d21531a4.webp 1024w, /photos/dusk-1600.c75ffb4e.webp 1600w, /photos/dusk-2400.15137127.webp 2400w",
-    src: "/photos/dusk-1600.c75ffb4e.webp", width: 2400, height: 923,
+    avif: "/photos/dusk-1024.5c1f1bf8.avif 1024w, /photos/dusk-1600.7857291f.avif 1600w, /photos/dusk-2400.45047e60.avif 2400w",
+    webp: "/photos/dusk-1024.3c90994d.webp 1024w, /photos/dusk-1600.c733c89b.webp 1600w, /photos/dusk-2400.b68dc444.webp 2400w",
+    src: "/photos/dusk-1600.c733c89b.webp", width: 2400, height: 923,
   },
   "dusk_phone": {
-    avif: "/photos/dusk_phone-480.4efe612b.avif 480w, /photos/dusk_phone-780.e9f940d9.avif 780w, /photos/dusk_phone-1170.9011c5a9.avif 1170w",
-    webp: "/photos/dusk_phone-480.50492261.webp 480w, /photos/dusk_phone-780.756f47dd.webp 780w, /photos/dusk_phone-1170.3eba2279.webp 1170w",
-    src: "/photos/dusk_phone-780.756f47dd.webp", width: 1200, height: 800,
+    avif: "/photos/dusk_phone-480.8c491996.avif 480w, /photos/dusk_phone-780.69016886.avif 780w, /photos/dusk_phone-1170.62a75718.avif 1170w",
+    webp: "/photos/dusk_phone-480.22c130a5.webp 480w, /photos/dusk_phone-780.80ed7339.webp 780w, /photos/dusk_phone-1170.c75f9ecb.webp 1170w",
+    src: "/photos/dusk_phone-780.80ed7339.webp", width: 1170, height: 780,
   },
   "eight": {
     avif: "/photos/eight-760.3839561e.avif 760w, /photos/eight-1280.81b87a79.avif 1280w, /photos/eight-2200.873c6d55.avif 2200w",
@@ -119,9 +119,9 @@ export const PHOTOS = {
     src: "/photos/neel-bhat.d9b7ff1e.jpg", width: 368, height: 460,
   },
   "pair": {
-    avif: "/photos/pair-480.81d60dcd.avif 480w, /photos/pair-840.e9f0da58.avif 840w, /photos/pair-1200.90028a84.avif 1200w",
-    webp: "/photos/pair-480.37dba596.webp 480w, /photos/pair-840.0312a8e2.webp 840w, /photos/pair-1200.b10791ea.webp 1200w",
-    src: "/photos/pair-840.0312a8e2.webp", width: 1200, height: 774,
+    avif: "/photos/pair-480.f5d6916f.avif 480w, /photos/pair-840.fe539d3b.avif 840w, /photos/pair-1200.31451e5e.avif 1200w",
+    webp: "/photos/pair-480.4c6ca10a.webp 480w, /photos/pair-840.3995a660.webp 840w, /photos/pair-1200.497bbac7.webp 1200w",
+    src: "/photos/pair-840.3995a660.webp", width: 1200, height: 774,
   },
   "pot15": {
     avif: "/photos/pot15-120.e808e62e.avif 120w, /photos/pot15-240.c994628c.avif 240w, /photos/pot15-400.862111c8.avif 400w",
@@ -149,14 +149,14 @@ export const PHOTOS = {
     src: "/photos/shrubs-760.2df17243.webp", width: 1280, height: 560,
   },
   "stock": {
-    avif: "/photos/stock-480.3910328e.avif 480w, /photos/stock-840.3b89dec6.avif 840w, /photos/stock-1500.86036d5b.avif 1500w",
-    webp: "/photos/stock-480.72e73f7a.webp 480w, /photos/stock-840.470fb49e.webp 840w, /photos/stock-1500.73b69e82.webp 1500w",
-    src: "/photos/stock-840.470fb49e.webp", width: 1500, height: 789,
+    avif: "/photos/stock-480.cb93bdec.avif 480w, /photos/stock-840.96d15ec4.avif 840w, /photos/stock-1500.bd7fdf14.avif 1500w",
+    webp: "/photos/stock-480.86574187.webp 480w, /photos/stock-840.99f7500b.webp 840w, /photos/stock-1500.44ed5927.webp 1500w",
+    src: "/photos/stock-840.99f7500b.webp", width: 1500, height: 789,
   },
   "stock_two": {
-    avif: "/photos/stock_two-480.109d977d.avif 480w, /photos/stock_two-840.06f45400.avif 840w, /photos/stock_two-1500.b785eb4c.avif 1500w",
-    webp: "/photos/stock_two-480.5a231957.webp 480w, /photos/stock_two-840.e0bea2ac.webp 840w, /photos/stock_two-1500.1715523c.webp 1500w",
-    src: "/photos/stock_two-840.e0bea2ac.webp", width: 1500, height: 789,
+    avif: "/photos/stock_two-480.b5672718.avif 480w, /photos/stock_two-840.2e6ccf4a.avif 840w, /photos/stock_two-1500.d650a91b.avif 1500w",
+    webp: "/photos/stock_two-480.a19f9f90.webp 480w, /photos/stock_two-840.cc24b77f.webp 840w, /photos/stock_two-1500.a3cf5210.webp 1500w",
+    src: "/photos/stock_two-840.cc24b77f.webp", width: 1500, height: 789,
   },
   "ten": {
     avif: "/photos/ten-420.1c86540f.avif 420w, /photos/ten-760.2b09d79f.avif 760w, /photos/ten-1100.b98f217e.avif 1100w",

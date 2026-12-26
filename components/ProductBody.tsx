@@ -2,80 +2,64 @@ import Link from "next/link";
 import { Faq } from "./Faq";
 import { Closing, More, Tile } from "./ui";
 import { BookButton } from "./BookButton";
+import { Walk } from "./Walk";
 import { PRICING, QUOTE_LINE, usd } from "@/lib/pricing";
 import { PRODUCTS, WORK_LABELS, type Product } from "@/lib/products";
-import { estimateFor, scopeFor } from "@/lib/selection";
+import { scopeFor } from "@/lib/selection";
 import { SERVICES, type ServiceId } from "@/lib/services";
 
 const whole = (c: number) => usd(c, { whole: true });
+const first = (s: string) => s.slice(0, s.indexOf(".") + 1);
+const list = (items: readonly string[]) => <ul className="asked">{items.map((t) => <li key={t}>{t}</li>)}</ul>;
 
-const LINES = Object.keys(WORK_LABELS) as (keyof typeof WORK_LABELS)[];
+const LINES = ["next", "handoff", "measure"] as const;
 
-const Facts = ({ id, from = 0 }: { id: ServiceId; from?: number }) => (
-  <dl className="facts">
-    {LINES.slice(from).map((k) => <div key={k} className="fact"><dt>{WORK_LABELS[k]}</dt><dd>{PRODUCTS[id].work[k]}</dd></div>)}
-  </dl>
-);
-
-/** What the job is, what we need, who shouldn't buy it, what it costs, and a way to talk about it. The opening and the example come before this, and each page has its own. */
-export function ProductBody({ id, extra, steps, papers }: { id: ServiceId; /** The part only this job has. */ extra?: React.ReactNode; /** What comes in, what we prepare and what is left to decide, each as a piece of paper over its line. */ steps?: readonly [React.ReactNode, React.ReactNode, React.ReactNode]; /** The papers this job compares, beside its six lines. */ papers?: React.ReactNode }) {
+/** The job in four large lines, what it costs and who shouldn't buy it. Everything somebody may want to know after that is one press away. The opening and the example come before this, and each page has its own. */
+export function ProductBody({ id, waits }: { id: ServiceId; /** The part only this job has. */ waits?: { q: string; list: readonly string[] } }) {
   const p: Product = PRODUCTS[id], w = SERVICES[id];
   return (
     <>
-      <Tile aria-labelledby="work" className="tile-short">
+      <Tile aria-labelledby="work">
         <div className="frame">
-          <h2 id="work" className="h2 head-copy" data-reveal="rise">{p.path}</h2>
-          {steps && <dl className="job-steps">{steps.map((s, i) => <div key={LINES[i]}><div className="job-paper" aria-hidden="true">{s}</div><dt>{WORK_LABELS[LINES[i]]}</dt><dd>{p.work[LINES[i]]}</dd></div>)}</dl>}
-          {papers ? <div className="job-beside">{papers}<Facts id={id} /></div> : <Facts id={id} from={steps?.length} />}
-          {extra}
+          <h2 id="work" className="h2 mid" data-reveal="rise">{p.path}</h2>
+          <Walk>
+            {([["comes", w.comes], ["prepares", w.prepares], ["decides", w.decides], ["next", first(p.work.next)]] as const).map(([k, says]) => <li key={k}><h3 className="walk-name">{WORK_LABELS[k]}</h3><p className="walk-say">{says}</p></li>)}
+          </Walk>
         </div>
       </Tile>
 
-      <Tile tone="sun" aria-labelledby="need" className="tile-short">
-        <div className="frame halves">
-          <div>
-            <h2 id="need" className="h2" data-reveal="rise">What we’d need from you.</h2>
-            <ul className="grid-rows mt-6 border-y border-rule">{p.needs.map((n) => <li key={n} className="py-3.5">{n}</li>)}</ul>
-            <p className="soft small mt-3">We don’t take any of these files before we have an agreement, and never through this website.</p>
-          </div>
-          <div>
-            <h2 className="h3">When to skip it.</h2>
-            <p className="mt-3">{p.skip}</p>
-            <p className="mt-2"><More href="/compare">Check the tools you already have</More></p>
-          </div>
-        </div>
-      </Tile>
-
-      <Tile aria-labelledby="cost" className="tile-short">
+      <Tile tone="sun" aria-labelledby="cost" className="price-tile">
         <div className="frame">
           {w.terms === "published" ? (
-            <div className="fee">
-              <h2 id="cost" className="fee-line"><span>Order entry is</span> <span><span className="big-num">{whole(PRICING.monthlyCents)}</span> a month.</span></h2>
-              <div>
-                <p className="lead">Setup is {whole(PRICING.setupCents)}, half upfront and half at go-live. The first two clients pay {whole(PRICING.introSetupCents)}.</p>
-                <p className="mt-4">The monthly fee starts the month after go-live and covers up to {PRICING.includedOrdersPerMonth.toLocaleString("en-US")} orders. It’s month to month, with 30 days’ notice. If the trial misses the accuracy target we agreed on in writing, you get back everything you paid for setup.</p>
-                <p className="mt-2 flex flex-wrap gap-x-8"><More href="/pricing">See what’s included</More><More href="/savings">See if it pays at your volume</More></p>
-              </div>
+            <div className="mid">
+              <h2 id="cost" className="price-head"><span>Order entry costs</span> <b className="num">{whole(PRICING.monthlyCents)}</b> <span>a month</span></h2>
+              <p className="lead">For up to {PRICING.includedOrdersPerMonth.toLocaleString("en-US")} orders a month. Setup is {whole(PRICING.setupCents)}, half upfront and half at go-live. The first two clients pay {whole(PRICING.introSetupCents)}.</p>
+              <div className="btn-pair"><BookButton large about={[id]}>{w.ask}</BookButton><More href="/pricing">See what’s included</More></div>
             </div>
           ) : (
-            <div className="fee">
-              <div>
-                <h2 id="cost" className="h2">What it costs.</h2>
-                <p className="lead mt-5 max-w-[34rem]">{QUOTE_LINE}</p>
-                <div className="btn-pair mt-6"><BookButton large about={[id]}>{w.ask}</BookButton><More href={estimateFor([id])}>Estimate the time</More></div>
-              </div>
-              <div>
-                <p>To quote it, we ask about:</p>
-                <ul className="asked">{p.asks?.map((a) => <li key={a}>{a}</li>)}</ul>
-                <p className="mt-2"><More href={scopeFor([id])}>Add another job</More></p>
-              </div>
+            <div className="mid">
+              <h2 id="cost" className="h2">What {w.plain} would cost.</h2>
+              <p className="lead">{QUOTE_LINE} We’d ask you:</p>
+              {p.asks && <ul className="cost-asks">{p.asks.map((t) => <li key={t}>{t}</li>)}</ul>}
+              <div className="btn-pair"><BookButton large about={[id]}>{w.ask}</BookButton><More href={scopeFor([id])}>Add another job</More></div>
             </div>
           )}
-          <div className="mt-[clamp(3rem,6vw,5.5rem)]">
-            <h2 className="h3">Questions people ask first.</h2>
-            <Faq items={p.faq} />
-            <p className="mt-5">More about <Link className="link" href="/security">who checks the work and what happens to your data</Link>.</p>
-          </div>
+          <div className="skip-it"><h3 className="h3">When you don’t need it.</h3><p>{p.skip}</p><p><More href="/compare">When other tools are enough</More></p></div>
+        </div>
+      </Tile>
+
+      <Tile aria-labelledby="more" className="tile-short">
+        <div className="frame narrow">
+          <h2 id="more" className="h2 mid">Questions about {w.plain}.</h2>
+          <Faq items={[
+            { q: "What happens next, and how we’d measure it", a: <dl>{LINES.map((k) => <div key={k}><dt>{WORK_LABELS[k]}</dt><dd>{p.work[k]}</dd></div>)}</dl> },
+            { q: "What we’d need from you", a: <>{list(p.needs)}<p className="mt-3">We don’t take any of this before we have an agreement, and never through this website.</p></> },
+            ...(waits ? [{ q: waits.q, a: list(waits.list) }] : []),
+            ...(p.asks ? []
+              : [{ q: "When do we pay?", a: "Half of the setup fee upfront and half at go-live. The monthly fee starts the month after. It’s month to month, with 30 days’ notice. If the trial misses the accuracy target we agreed on in writing, you get back everything you paid for setup." }]),
+            ...p.faq,
+          ]} />
+          <p className="mid mt-8">You can also read <Link className="link" href="/security">who checks the work and what happens to your data</Link>.</p>
         </div>
       </Tile>
 

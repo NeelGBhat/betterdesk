@@ -1,4 +1,5 @@
-"""Turns the passes from scripts/sunlight.py into web files: python scripts/shots.py <folder with the PNGs>
+"""Turns the passes from scripts/sunlight.py into web files: python scripts/shots.py <folder with the PNGs> [names]
+With names, only those pictures are made again and the rest stay as they are.
 Writes public/photos/<name>-<width>.<hash>.avif|webp, lib/photos.ts and lib/leaves/cast.*.ts. Needs bpy, numpy and Pillow with AVIF."""
 import hashlib, io, json, re, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -6,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import prints, studio as st
+import prints, reel, studio as st
 
 SRC, ROOT = Path(sys.argv[1]), Path(__file__).resolve().parent.parent
 OUT = ROOT / "public/photos"
@@ -18,15 +19,15 @@ SHOTS = {
     "hero_phone": (prints.picture, (480, 780, 1170, 1600), ALL), "hero_phone_loose": (prints.loose, (480, 780, 1170, 1600), ALL),
     "lav12": (prints.picture, (420, 760, 1280), (0, .10, 1, .84)), "shrubs": (prints.picture, (420, 760, 1280), (0, .06, 1, .89)), "both": (prints.picture, (420, 760, 1280), (0, .09, 1, .94)),
     "pot15": (prints.picture, (120, 240, 400), (.11, .09, .89, .87)), "box24": (prints.picture, (120, 240, 400), (.11, .15, .89, .93)),
-    "cartons": (prints.picture, (420, 840, 1280), (0, .04, 1, .92)), "range": (prints.picture, (760, 1280, 2200), ALL),
+    "cartons": (prints.board, (420, 840, 1280), (0, .04, 1, .92)), "range": (prints.picture, (760, 1280, 2200), ALL),
     "eight": (prints.stage, (760, 1280, 2200), ALL), "ten": (lambda f, n: prints.added(f, n, "eight"), (420, 760, 1280), (.50, .30, 1, .86)),
     "eight_phone": (prints.stage, (480, 780, 1170), ALL), "ten_phone": (lambda f, n: prints.added(f, n, "eight_phone"), (360, 600, 900), (.22, .48, .94, .84)),
-    "glove": (prints.picture, (120, 240, 400), (.07, .14, .80, .87)), "desk": (prints.picture, (480, 840, 1400), (0, .02, .92, .98)),
-    # The desk from above. The two boxes that come later are one layer and the shade they bring is another, so only the boxes move. app/globals.css knows these parts (.open-two).
-    "down": (prints.picture, (760, 1280, 2000), ALL), "down_two": (prints.lifted, (380, 640, 1000), (0, .36, .50, .92)), "down_shade": (lambda f, n: prints.settled(f, "down_two", "down"), (190, 320, 500), (0, .36, .50, .92)),
-    # The tape's loose end throws a second, thin shadow. On a phone it looks like a smudge.
-    "down_phone": (lambda f, n: prints.picture(f, n, wipe=TAIL), (480, 780, 1200), ALL), "down_phone_two": (prints.lifted, (260, 420, 640), (0, .36, .52, .98)), "down_phone_shade": (lambda f, n: prints.settled(f, "down_phone_two", "down_phone"), (130, 210, 320), (0, .36, .52, .98)),
-    "pair": (prints.picture, (480, 840, 1200), ALL), "stock": (prints.picture, (480, 840, 1500), ALL), "stock_two": (prints.picture, (480, 840, 1500), ALL),
+    "glove": (prints.picture, (120, 240, 400), (.07, .14, .80, .87)), "desk": (prints.board, (480, 840, 1400), (0, .02, .92, .98)),
+    # The opening: its first frame, sharper than the film and with the email on its paper (scripts/bench.py, scripts/reel.py).
+    "bench": (lambda f, n: reel.printed(f, "wide-000"), (1024, 1600, 2400), ALL), "bench_phone": (lambda f, n: reel.printed(f, "phone-000"), (480, 780, 1200), ALL),
+    # The clipboard on that bench at four times of the day, each with its own paper (scripts/sheets.cjs).
+    **{f"day_{h}": (lambda f, n: reel.printed(f, n.replace("_", "-")), (480, 840, 1400), ALL) for h in ("early", "late", "after", "evening")},
+    "pair": (prints.board, (480, 840, 1200), ALL), "stock": (prints.board, (480, 840, 1500), ALL), "stock_two": (prints.board, (480, 840, 1500), ALL),
     "binder": (prints.picture, (140, 280, 420), ALL), "loop": (prints.picture, (160, 320, 480), ALL),
     "reels": (prints.picture, (480, 840, 1600), (0, .16, 1, .86)), "shelf": (prints.picture, (480, 840, 1100), (0, .20, 1, .78)),
     "dusk": (prints.stage, (1024, 1600, 2400), ALL), "dusk_phone": (prints.stage, (480, 780, 1170), ALL),
@@ -74,10 +75,11 @@ export const cast: Cast = {{
 
 
 if __name__ == "__main__":
-    old = (ROOT / "lib/photos.ts").read_text(); rows = [re.search(r'  "neel-bhat": \{.*?\n  \},\n', old, re.S).group(0)]; keep = set(re.findall(r"/photos/(neel-bhat[^\s\"]+)", rows[0]))
+    old = (ROOT / "lib/photos.ts").read_text(); only = sys.argv[2:]
+    rows = [r for r, n in ((m.group(0), m.group(1)) for m in re.finditer(r'  "([\w-]+)": \{.*?\n  \},\n', old, re.S)) if n == "neel-bhat" or (only and n in SHOTS and n not in only)]; keep = set(re.findall(r"/photos/([^\s\"]+)", "".join(rows)))
     jobs = []
-    for name, (how, widths, part) in SHOTS.items():  # Blender reads the files, one at a time.
-        im = how(SRC, name.removesuffix("_loose"), **({"part": part} if how is prints.picture else {})); jobs.append((name, widths, im.crop(tuple(round(c * s) for c, s in zip(part, im.size * 2))) if part != ALL else im))
+    for name, (how, widths, part) in ((n, s) for n, s in SHOTS.items() if not only or n in only):  # Blender reads the files, one at a time.
+        im = how(SRC, name.removesuffix("_loose"), **({"part": part} if how in (prints.picture, prints.board) else {})); jobs.append((name, widths, im.crop(tuple(round(c * s) for c, s in zip(part, im.size * 2))) if part != ALL else im))
     with ThreadPoolExecutor(3) as pool:
         for f, row in pool.map(lambda j: files(*j), jobs): keep |= f; rows.append(row)
     for f in [f for f in OUT.iterdir()]:
@@ -89,4 +91,5 @@ export type Crop = { avif: string; webp: string; src: string; width: number; hei
 export const PHOTOS = {
 """ + "".join(sorted(rows)) + "} satisfies Record<string, Crop>;\n")
     (ROOT / "lib/leaves").mkdir(exist_ok=True)
-    for name, to in (("hero", "wide"), ("hero_phone", "phone")): cast(name, to)
+    for name, to in (("hero", "wide"), ("hero_phone", "phone")):
+        if not only or name in only: cast(name, to)

@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 // The four examples on /workflows. The figures here are written out by hand, so a change to the shared fixtures cannot quietly agree with itself.
+/** The space in the number holds the two together on one line. */
+const CHANGE = /^Change PO\s7731$/;
 const IDS = ["quotes", "orders", "bills", "collections"] as const;
 type Id = (typeof IDS)[number];
 const sheet = (page: Page, id: Id) => page.locator(`section#${id}`);
@@ -18,8 +20,8 @@ const axe = async (page: Page) => {
 test.describe("one example at a time", () => {
   test("the four examples follow one order, on two sides of the shelf, and each can be opened directly", async ({ page }) => {
     await page.goto("/workflows");
-    await expect(page.locator("h1")).toHaveText("Follow 300 boxes through the office.");
-    await expect(index(page).getByRole("list", { name: "What you sell" }).getByRole("link")).toHaveText([/The quote.*Q-1042/, /Their order.*PO 1042/, /The money.*INV-1042/]);
+    await expect(page.locator("h1")).toHaveText("Follow one order from the price to the payment.");
+    await expect(index(page).getByRole("list", { name: "What you sell" }).getByRole("link")).toHaveText([/The quote.*Q-1042/, /Their order.*PO 1042/, /The payment.*INV-1042/]);
     await expect(index(page).getByRole("list", { name: "What you buy" }).getByRole("link")).toHaveText([/The supplier’s bill.*B-882/]);
     await only(page, "quotes");
     for (const id of ["bills", "orders", "collections", "quotes"] as const) {
@@ -52,18 +54,18 @@ test.describe("one example at a time", () => {
     await only(page, "bills");
     // From another page as well, whichever way it was reached.
     await page.getByRole("contentinfo").getByRole("link", { name: "Pricing" }).click();
-    await expect(page.locator("h1")).toHaveText("What it costs.");
+    await expect(page.locator("h1")).toHaveText("What BetterDesk costs.");
     await page.goBack();
-    await expect(page.locator("h1")).toHaveText("Follow 300 boxes through the office.");
+    await expect(page.locator("h1")).toHaveText("Follow one order from the price to the payment.");
     await only(page, "bills");
   });
 
   test("every example passes axe in its first and its last state, and fits every width", async ({ page }) => {
     const finish: Record<Id, () => Promise<void>> = {
-      quotes: async () => { const q = sheet(page, "quotes"); await q.getByText("I’ll take this").click(); await q.getByRole("button", { name: "Review quote" }).click(); await page.waitForTimeout(500); await q.getByRole("button", { name: "Mark reviewed" }).click(); await q.getByRole("button", { name: "Go to two days later" }).click(); await q.getByText("PO 1042 arrived").click(); },
+      quotes: async () => { const q = sheet(page, "quotes"); await q.getByText("I’ll answer it").click(); await q.getByRole("button", { name: "Read the draft reply" }).click(); await page.waitForTimeout(500); await q.getByRole("button", { name: "Mark reviewed" }).click(); await q.getByRole("button", { name: "Go to two days later" }).click(); await q.getByText("PO 1042 arrived").click(); },
       orders: async () => {},
-      bills: async () => { const b = sheet(page, "bills"); await b.getByRole("button", { name: "Ask receiving to check" }).click(); await b.getByRole("button", { name: "Show the second slip" }).click(); await b.getByRole("button", { name: "Mark checked" }).click(); },
-      collections: async () => { const c = sheet(page, "collections"); await c.getByRole("button", { name: "Check the payment" }).click(); await page.waitForTimeout(500); await c.getByRole("button", { name: "View draft" }).click(); await page.waitForTimeout(500); await c.getByRole("button", { name: "Leave for review" }).click(); },
+      bills: async () => { const b = sheet(page, "bills"); await b.getByRole("button", { name: "Ask receiving to check" }).click(); await b.getByRole("button", { name: "Look for another slip" }).click(); await b.getByRole("button", { name: "Mark checked" }).click(); },
+      collections: async () => { const c = sheet(page, "collections"); await c.getByRole("button", { name: "Check the payment" }).click(); await page.waitForTimeout(500); await c.getByRole("button", { name: "Read the draft reminder" }).click(); await page.waitForTimeout(500); await c.getByRole("button", { name: "Mark reviewed" }).click(); },
     };
     for (const id of IDS) {
       await page.goto("about:blank");
@@ -82,10 +84,10 @@ test.describe("one example at a time", () => {
     await page.goto("/workflows", { waitUntil: "networkidle" });
     const sent: string[] = [];
     page.on("request", (r) => { if (r.method() !== "GET" || r.url().includes("/api/")) sent.push(`${r.method()} ${r.url()}`); });
-    await sheet(page, "quotes").getByText("I’ll take this").click();
+    await sheet(page, "quotes").getByText("I’ll answer it").click();
     await tab(page, "collections").click();
     await sheet(page, "collections").getByRole("button", { name: "Check the payment" }).click();
-    await sheet(page, "collections").getByRole("button", { name: "View draft" }).click();
+    await sheet(page, "collections").getByRole("button", { name: "Read the draft reminder" }).click();
     await page.waitForTimeout(300);
     expect(sent).toEqual([]);
     expect(await page.evaluate(() => Object.keys(localStorage).length + Object.keys(sessionStorage).length + document.cookie.length)).toBe(0);
@@ -95,8 +97,8 @@ test.describe("one example at a time", () => {
 
 /** Takes the request, reads the draft and goes on to the day the follow-up is about. */
 async function sendIt(q: ReturnType<typeof sheet>) {
-  await q.getByText("I’ll take this").click();
-  await q.getByRole("button", { name: "Review quote" }).click();
+  await q.getByText("I’ll answer it").click();
+  await q.getByRole("button", { name: "Read the draft reply" }).click();
   await q.page().waitForTimeout(500);
   await q.getByRole("button", { name: "Mark reviewed" }).click();
   await q.getByRole("button", { name: "Go to two days later" }).click();
@@ -111,25 +113,25 @@ test("quotes: who has it, the draft, and a follow-up that stops when the order a
   // Nobody can follow up on a quote that hasn't gone out.
   const skip = q.getByRole("button", { name: "Go to two days later" });
   await expect(skip).toHaveCount(0);
-  await expect(q.getByRole("button", { name: "Review quote" })).toHaveCount(0);
+  await expect(q.getByRole("button", { name: "Read the draft reply" })).toHaveCount(0);
   // A shared inbox is not a person.
-  await q.getByRole("radio", { name: "Leave for the sales desk" }).check();
-  await expect(state).toHaveText("This quote still needs a reply. Nobody at the desk has picked it up, so it could sit.");
+  await q.getByRole("radio", { name: "Leave it for the sales desk" }).check();
+  await expect(state).toHaveText("This quote still needs a reply. Nobody there has picked it up yet.");
   await expect(q.getByText("$378.00")).toHaveCount(0);
-  await q.getByRole("radio", { name: "I’ll take this" }).check();
-  await expect(q.locator(".paper-row")).toHaveText([/BX-121212.*12 bundles × \$22\.50\s*\$270\.00/, /TP-CLR36.*2 cases × \$54\.00\s*\$108\.00/, /Total\s*Before any shipping and tax\s*\$378\.00/]);
-  await q.getByRole("button", { name: "Review quote" }).click();
-  await expect(q).toContainText("“The boxes are $270 and the tape is $108. I’ll check whether we can have them ready Friday.”");
-  await expect(state).toHaveText("Someone on your team reads it before it goes out.");
+  await q.getByRole("radio", { name: "I’ll answer it" }).check();
+  await expect(q.locator(".paper-row")).toHaveText([/BX-121212.*12 bundles × \$22\.50\s*\$270\.00/, /TP-CLR36.*2 cases × \$54\.00\s*\$108\.00/, /Total\s*Before delivery and tax\s*\$378\.00/]);
+  await q.getByRole("button", { name: "Read the draft reply" }).click();
+  await expect(q).toContainText("so 300 is 12 bundles at $22.50, or $270.00. Two cases of clear tape at $54.00 is $108.00.");
+  await expect(state).toHaveText("Your rep reads it before it goes out.");
   await page.waitForTimeout(500); // The second half of a double tap is not an answer.
   await q.getByRole("button", { name: "Mark reviewed" }).click();
   await expect(state).toHaveText("Reviewed in this example. It hasn’t been sent.");
   // Leaving it to the desk again takes the review away with it.
   await expect(skip).toBeVisible();
-  await q.getByRole("radio", { name: "Leave for the sales desk" }).check();
+  await q.getByRole("radio", { name: "Leave it for the sales desk" }).check();
   await expect(skip).toHaveCount(0);
-  await q.getByRole("radio", { name: "I’ll take this" }).check();
-  await q.getByRole("button", { name: "Review quote" }).click();
+  await q.getByRole("radio", { name: "I’ll answer it" }).check();
+  await q.getByRole("button", { name: "Read the draft reply" }).click();
   await page.waitForTimeout(500); // The second half of a double tap is not an answer.
   await q.getByRole("button", { name: "Mark reviewed" }).click();
 
@@ -138,30 +140,30 @@ test("quotes: who has it, the draft, and a follow-up that stops when the order a
   await skip.click();
   await expect(q).not.toContainText("Not sent.");
   await expect(state).toHaveText("A rep read it and sent it. BetterDesk doesn’t send quotes.");
-  await expect(after).toContainText("Is a follow-up still needed?");
-  await expect(after).not.toContainText("Do you still need");
+  await expect(after).toHaveText("Choose what the customer has done, and you’ll see whether to follow up.");
+  await expect(after).not.toContainText("Did our quote");
   await q.getByRole("radio", { name: "No reply yet" }).check();
-  await expect(after).toHaveText("Yes. Here’s a draft. Somebody still has to send it.“Do you still need the boxes for Friday?”");
+  await expect(after).toHaveText("Yes. Here’s a draft. Somebody still has to send it.“Did our quote for the 300 boxes and two cases of tape reach you? If you’d like to go ahead, reply with your PO number.”");
   await q.getByRole("radio", { name: "They wrote back" }).check();
   await expect(after).toContainText("Answer what they wrote.");
   await q.getByRole("radio", { name: "They said no" }).check();
-  await expect(after).toContainText("They’ve decided.");
+  await expect(after).toContainText("They’ve already said no");
   await q.getByRole("radio", { name: "PO 1042 arrived" }).check();
-  await expect(after).toContainText("No follow-up. They already ordered.");
-  await expect(after).not.toContainText("Do you still need");
+  await expect(after).toContainText("No follow-up. They’ve already ordered");
+  await expect(after).not.toContainText("Did our quote");
   await expect(after.getByRole("link")).toHaveCount(1);
   await q.getByRole("button", { name: "Start again" }).click();
-  await expect(state).toContainText("Say who answers");
+  await expect(state).toContainText("Choose who answers");
   await expect(after).toHaveCount(0);
-  await expect(q.getByRole("radio", { name: "I’ll take this" })).toBeFocused();
-  await expect(q.getByRole("radio", { name: "I’ll take this" })).not.toBeChecked();
+  await expect(q.getByRole("radio", { name: "I’ll answer it" })).toBeFocused();
+  await expect(q.getByRole("radio", { name: "I’ll answer it" })).not.toBeChecked();
   await sendIt(q);
   await q.getByRole("radio", { name: "PO 1042 arrived" }).check();
   await after.getByRole("link", { name: "Check the order" }).click();
   await expect(page).toHaveURL(/\/demo#sample-packaging$/);
   await expect(page.getByRole("button", { name: "Packaging" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("order-total")).toHaveText("$378.00");
-  await expect(page.getByRole("checkbox", { name: "Yes, 12 bundles is right" })).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Yes, 12 bundles" })).toHaveAttribute("aria-pressed", "false");
 });
 
 test("orders: the counts agree on paper, and the only way to approve is the real demo", async ({ page }) => {
@@ -178,15 +180,15 @@ test("orders: the counts agree on paper, and the only way to approve is the real
 test("bills: two bundles short holds the bill, the second slip settles it, and taking it away holds it again", async ({ page }) => {
   await page.goto("/workflows#bills");
   const b = sheet(page, "bills"), state = b.getByTestId("bill-state"), rows = b.locator(".paper-row"), check = b.getByRole("button", { name: /^(Mark checked|Checked)$/ });
-  await expect(rows).toHaveText([/Your order\s*SUP-882, \$16\.00 a bundle\s*12 bundles\s*\$192\.00/, /Receiving slips\s*R-882 has 10\s*10 bundles\s*\$160\.00/, /Their bill\s*B-882\s*12 bundles\s*\$192\.00/, /2 bundles to check\s*\$32\.00/]);
-  await expect(state).toContainText("The bill is on hold. Two bundles aren’t on the receiving slip. That isn’t proof of a mistake.");
+  await expect(rows).toHaveText([/Your order\s*SUP-882, \$16\.00 a bundle\s*12 bundles\s*\$192\.00/, /Receiving slips\s*R-882 has 10\s*10 bundles\s*\$160\.00/, /Their bill\s*B-882, \$16\.00 a bundle\s*12 bundles\s*\$192\.00/, /2 bundles to check\s*\$32\.00/]);
+  await expect(state).toContainText("The bill is on hold. Two bundles aren’t on the receiving slip. There may be another slip.");
   await expect(check).toBeDisabled();
   await b.getByRole("button", { name: "Ask receiving to check" }).click();
   await expect(b.getByTestId("bill-note")).toBeFocused();
   await expect(b.getByTestId("bill-note")).toContainText("Not sent.");
   await expect(b.getByTestId("bill-note")).toContainText("SUP-882");
   await expect(check).toBeDisabled();
-  await b.getByRole("button", { name: "Show the second slip" }).click();
+  await b.getByRole("button", { name: "Look for another slip" }).click();
   await expect(rows.nth(1)).toHaveText(/R-882 has 10, R-883 has 2\s*12 bundles\s*\$192\.00/);
   await expect(rows.nth(3)).toHaveText(/Nothing left to check\s*\$0\.00/);
   await expect(state).toContainText("10 + 2 = 12.");
@@ -197,7 +199,7 @@ test("bills: two bundles short holds the bill, the second slip settles it, and t
   await b.getByRole("button", { name: "Put the second slip away" }).click();
   await expect(state).toContainText("The bill is on hold.");
   await expect(check).toBeDisabled();
-  await b.getByRole("button", { name: "Show the second slip" }).click();
+  await b.getByRole("button", { name: "Look for another slip" }).click();
   await expect(check).toHaveText("Mark checked");
   // What the supplier charges and what the customer pays never meet, and nobody calls the gap a saving.
   await expect(b).not.toContainText("$22.50");
@@ -210,25 +212,25 @@ test("collections: the reminder waits for the payment, and every other ledger st
   // An email that says they paid is not a payment.
   await expect(state).toHaveText("The reminder is on hold. There’s a payment to check first.");
   await expect(ledger).not.toContainText("$78.00");
-  await expect(c.getByRole("button", { name: "View draft" })).toHaveCount(0);
+  await expect(c.getByRole("button", { name: "Read the draft reminder" })).toHaveCount(0);
   await c.getByRole("button", { name: "Check the payment" }).click();
   await expect(ledger).toContainText(/INV-1042.*−\$300\.00.*\$78\.00/s);
-  await c.getByRole("button", { name: "View draft" }).click();
+  await c.getByRole("button", { name: "Read the draft reminder" }).click();
   await expect(reminder).toHaveText("“Thanks for the $300 payment. Our records show $78 still open on INV-1042. Does that match what you have?”");
-  await c.getByRole("radio", { name: "The full $378 is on it" }).check();
+  await c.getByRole("radio", { name: "The full $378 was posted" }).check();
   await expect(reminder).toHaveCount(0);
   await expect(state).toContainText("Paid in full. No reminder.");
   await expect(ledger).toContainText("$0.00");
-  await c.getByRole("radio", { name: "$300 came in, for no invoice" }).check();
+  await c.getByRole("radio", { name: "$300 came in without an invoice number" }).check();
   await expect(state).toHaveText("The reminder is on hold. Somebody has to say which invoice the $300 is for.");
   await expect(ledger).toContainText("Can’t say yet");
-  await expect(c.getByRole("button", { name: "View draft" })).toHaveCount(0);
+  await expect(c.getByRole("button", { name: "Read the draft reminder" })).toHaveCount(0);
   // Back on the first ledger, the draft has to be opened again.
-  await c.getByRole("radio", { name: "$300 is on this invoice" }).check();
+  await c.getByRole("radio", { name: "$300 was posted to this invoice" }).check();
   await expect(reminder).toHaveCount(0);
-  await c.getByRole("button", { name: "View draft" }).click();
-  await c.getByRole("button", { name: "Leave for review" }).click();
-  await expect(state).toContainText("Waiting for a person to read it. Nothing was sent.");
+  await c.getByRole("button", { name: "Read the draft reminder" }).click();
+  await c.getByRole("button", { name: "Mark reviewed" }).click();
+  await expect(state).toContainText("Reviewed in this example. It hasn’t been sent.");
   await c.getByRole("button", { name: "Start again" }).click();
   await expect(state).toContainText("There’s a payment to check first.");
   await expect(c.getByRole("button", { name: "Check the payment" })).toBeFocused();
@@ -238,9 +240,9 @@ test("a second tap in the same place never presses what has just appeared there"
   for (const width of [390, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     for (const [id, before, button, still] of [
-      ["quotes", "I’ll take this", "Review quote", "Someone on your team reads it before it goes out."],
+      ["quotes", "I’ll answer it", "Read the draft reply", "Your rep reads it before it goes out."],
       ["collections", null, "Check the payment", "$78.00 is still open."],
-      ["bills", null, "Show the second slip", "The slips and the bill agree."],
+      ["bills", null, "Look for another slip", "The slips and the bill agree."],
     ] as const) {
       for (const spot of [0.15, 0.5, 0.85]) {
         await page.goto("about:blank");
@@ -259,7 +261,7 @@ test("a second tap in the same place never presses what has just appeared there"
   // A moment later it answers.
   await page.goto("about:blank");
   await page.goto("/workflows#bills");
-  await sheet(page, "bills").getByRole("button", { name: "Show the second slip" }).click();
+  await sheet(page, "bills").getByRole("button", { name: "Look for another slip" }).click();
   await page.waitForTimeout(500);
   await sheet(page, "bills").getByRole("button", { name: "Put the second slip away" }).click();
   await expect(sheet(page, "bills").getByTestId("bill-state")).toContainText("The bill is on hold.");
@@ -267,7 +269,7 @@ test("a second tap in the same place never presses what has just appeared there"
 
 test("what is marked and what the sheet says agree after Back, and when somebody was quicker than the scripts", async ({ page }) => {
   const q = sheet(page, "quotes"), agree = async () => {
-    const me = await q.getByRole("radio", { name: "I’ll take this" }).isChecked();
+    const me = await q.getByRole("radio", { name: "I’ll answer it" }).isChecked();
     await expect(q.getByText("$378.00")).toHaveCount(me ? 1 : 0);
   };
   await page.goto("/workflows#quotes");
@@ -284,7 +286,7 @@ test("what is marked and what the sheet says agree after Back, and when somebody
   await page.route("**/*.js", async (r) => { await held; await r.continue(); });
   await page.goto("about:blank");
   await page.goto("/workflows#quotes", { waitUntil: "commit" });
-  await q.getByText("I’ll take this").click();
+  await q.getByText("I’ll answer it").click();
   go();
   await expect(q.getByText("$378.00")).toBeVisible();
   await agree();
@@ -305,24 +307,20 @@ test("a link to the top of the page leaves the open example open, and a link to 
   await only(page, "quotes");
 });
 
-test("the inbox on the home page opens one paper at a time, and each leads to its own work", async ({ page }) => {
+test("the four sheets on the home page say what the examples work out, and each leads to its own page", async ({ page }) => {
   await page.goto("/");
-  const inbox = page.locator(".inbox"), item = (n: number) => inbox.locator(".inbox-item").nth(n);
-  for (const [n, says, sums, url] of [
-    [1, "“Make that 10 boxes for Friday.”", "$9.25 a box", /\/demo#sample-cleaning$/], [2, "“We received ten. Why were we billed for twelve?”", "$32.00", /\/workflows#bills$/],
-    [3, "“We paid $300 on Tuesday.”", "$78.00", /\/workflows#collections$/], [0, "“Can you price 300 boxes for Friday?”", "$378.00", /\/workflows#quotes$/],
+  for (const [n, sum, link, url] of [
+    [0, "12 bundles", "How order entry works", "/products/orders"], [1, "$270.00", "How quotes work", "/products/quotes"], [2, "2 bundles", "How bill checks work", "/products/bills"], [3, "$78.00", "How payment reminders work", "/products/collections"],
   ] as const) {
-    const press = item(n).getByRole("button", { name: says });
-    await press.click();
-    await expect(press).toHaveAttribute("aria-expanded", "true");
-    await expect(inbox.locator(".inbox-paper:visible")).toHaveCount(1);
-    await expect(item(n).locator(".inbox-paper")).toContainText("Example with made-up data");
-    await expect(item(n).locator(".inbox-paper")).toContainText(sums);
-    await item(n).locator(".inbox-paper").getByRole("link").click();
-    await expect(page).toHaveURL(url);
-    await page.goBack();
-    await expect(page.locator(".inbox")).toBeVisible();
+    const sheet = page.locator(".sheet").nth(n);
+    await expect(sheet.locator(".sheet-num b")).toHaveText(sum);
+    await expect(sheet.getByRole("link", { name: link })).toHaveAttribute("href", url);
   }
+  // The same papers, one after the other, with the supplier's bill apart: what you sell and what you buy never meet.
+  const stops = page.locator(".passes > li");
+  await expect(stops).toHaveText([/Quote\s*Q-1042\s*\$378\.00/, /Order\s*PO 1042\s*12 bundles/, /Payment reminder\s*INV-1042\s*\$78\.00/, /Supplier’s bill\s*B-882\s*10 of 12/]);
+  await expect(page.locator(".passes > li[data-apart]")).toHaveCount(1);
+  await expect(page.locator("main")).toContainText("Made-up customers and amounts.");
 });
 
 test("a link into the demo lands on the open decision, clear of the bar, on a phone", async ({ browser }) => {
@@ -335,14 +333,15 @@ test("a link into the demo lands on the open decision, clear of the bar, on a ph
   };
   await page.goto("/");
   await page.locator("main").getByRole("link", { name: "Try the demo" }).first().tap();
-  await expect(page.getByRole("radio", { name: "Review a change to PO 7731" })).toBeInViewport();
+  // The home page has one order. Its heading is clear of the bar.
+  await expect(page.locator("#demo h2")).toBeInViewport();
   await page.waitForTimeout(700);
-  await clear();
+  expect((await page.locator("#demo h2").boundingBox())!.y).toBeGreaterThanOrEqual((await page.locator(".site-header").boundingBox())!.height - 1);
   await page.goto("/demo#sample-cleaning");
-  await expect(page.getByRole("radio", { name: "Review a change to PO 7731" })).toBeInViewport();
+  await expect(page.getByRole("radio", { name: CHANGE })).toBeInViewport();
   await page.waitForTimeout(500);
   await clear();
-  await page.getByText("Review a change to PO 7731").tap();
+  await page.getByText(CHANGE).tap();
   await page.getByRole("textbox", { name: /How many boxes/ }).tap();
   await page.keyboard.type("10");
   await page.getByRole("button", { name: "Approve change" }).tap();
@@ -353,7 +352,7 @@ test("a link into the demo lands on the open decision, clear of the bar, on a ph
 test("the changed order by keyboard alone", async ({ page }) => {
   await page.goto("/demo#sample-cleaning");
   await expect(page.getByRole("button", { name: "Cleaning supplies" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("radio", { name: "Review a change to PO 7731" }).focus();
+  await page.getByRole("radio", { name: CHANGE }).focus();
   await page.keyboard.press("Space");
   await page.keyboard.press("Tab");
   // Tab leaves the group of choices for the count that belongs to them.
@@ -370,9 +369,9 @@ test("Back from another page returns to home after a link inside it was used", a
   await page.locator("main").getByRole("link", { name: "Try the demo" }).click();
   await expect(page).toHaveURL(/\/#demo$/);
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Pricing" }).click();
-  await expect(page.locator("h1")).toHaveText("What it costs.");
+  await expect(page.locator("h1")).toHaveText("What BetterDesk costs.");
   await page.goBack();
-  await expect(page.locator("h1")).toHaveText("Less time retyping orders. More time getting them out.");
+  await expect(page.locator("h1")).toHaveText("Spend less time entering orders and checking supplier bills.");
 });
 
 test("a subject in the address is one from the list, or it is ignored, and what somebody wrote is never touched", async ({ page, request }) => {
@@ -423,7 +422,7 @@ test.describe("without JavaScript", () => {
     await page.goto("/");
     await page.locator("main").getByRole("link", { name: "Try the demo" }).click();
     await expect(page.locator("#demo")).toBeInViewport();
-    await expect(page.locator(".demo").getByText("Review a change to PO 7731")).toBeVisible();
+    await expect(page.locator(".demo").getByText("They want 300 boxes. Is 12 bundles right?")).toBeVisible();
   });
 });
 

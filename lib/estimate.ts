@@ -3,7 +3,9 @@ import type { ServiceId } from "./services";
 
 // What the four jobs take now and what they would take, from numbers the visitor puts in. Nothing is guessed for them, and a fee counts only when they type one.
 export const ESTIMATE_NOTE = "This is an estimate using your numbers, not a promise.";
-export const TIME_NOTE = "Time back saves money when it reduces overtime, delays a hire or lets the team do other useful work.";
+/** Said for as long as nobody has changed them. */
+export const STARTING_NOTE = "These are our starting numbers, not yours.";
+export const TIME_NOTE = "Saved time is worth money if it means less overtime, a hire you can put off, or other useful work getting done.";
 
 export const JOB_FIELDS = [
   { key: "count", label: "a month", limit: 100_000, whole: true },

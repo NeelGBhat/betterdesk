@@ -1,12 +1,12 @@
-# Design system: the desk in morning light
+# Design system: the bench in morning light
 
 The values, the reasons and the tests. `DESIGN.md` is the short version to read first. Movement is in `docs/motion-system.md`.
 
 ## The idea
 
-A desk at the start of the day. Warm paper, low sun from the right, brown ink. Goods a distributor ships lie or stand on the paper and throw long shadows across it, and the customer's email is a sheet among them. Eight boxes were ordered yesterday. This morning's email says ten.
+A packing bench by a window, early in the day. Cream wall, oak, brown card and brown ink. Twelve bundles of boxes and two rolls of tape stand on it, and the email that asked for them is clipped to a board leaning on the goods. Everywhere else the page is warm paper, and goods lie or stand on it and throw long shadows across it.
 
-There is one light. It comes from the right, so every shadow falls down and to the left: in the pictures, under the order sheet, and under the leaves in flight. Only things have shadows. Buttons do not.
+There is one light at a time. On paper it comes from the right, so every shadow falls down and to the left: in the pictures, under the order sheet, and under the leaves in flight. On the bench it comes through a window, whose bars lie across the wall. Only things have shadows. Buttons do not.
 
 ## Colour
 
@@ -23,7 +23,7 @@ Eight pigments, in `app/globals.css`. Nothing on the site uses a colour that is 
 | `--muted` | `#704828` | Supporting text |
 | `--clay` | `#8C301F` | A question, and nothing else |
 
-A section sets the roles (`--ground --card --ink --head --soft --rule --edge --link --focus --fill --ask …`) and everything on it follows. Three grounds: `light` (paper), `sun` (`#F8E8C6`), `dark` (espresso).
+A section sets the roles (`--ground --card --ink --head --soft --rule --edge --link --focus --fill --ask …`) and everything on it follows. Three grounds: `light` (paper), `sun` (`#F8E8C6`), `dark` (espresso). The home page's opening is a fourth that nothing else uses, `wall` (`#F7E9D0`): it is the plain wall in the picture, so the picture has no edge.
 
 ### Contrast, as calculated
 
@@ -63,8 +63,8 @@ The audition set the real headline and the real amounts in Newsreader (500, 600,
 
 | Class | Size | Line | Tracking |
 |---|---|---|---|
-| `.open-head` (home) | 52 to 84 px in four set lines; 37 to 64 px on a phone or tablet, where the lines wrap by themselves | .98 | −.026em |
-| `.poster-head` (nursery) | 8.35% of the picture's width, up to 134 px; on a phone the line fills the column | .93 to .95 | −.038em |
+| `.bench-title` (home) | 40 to 96 px, by the width and the height of the window; the lines wrap by themselves | .99 | −.034em |
+| `.poster-head` (nursery) | 5.2% of the picture's width; on a phone the line fills the column | .95 | −.038em |
 | `.h1` | 42 to 84 px | 1.0 | −.028em |
 | `.h2` | 34 to 60 px | 1.03 | −.022em |
 | `.h3` | 24 to 30 px | 1.14 | −.012em |
@@ -89,6 +89,7 @@ Amounts use figures of equal width, so columns line up and a total does not shif
 - Corners: 12 px for a sheet, 10 px for a control inside it, 3 px for a paper slip. No pills.
 - One shadow, `--lift`: a 1 px contact edge and one soft fall, down and left.
 - Full width up to 1600 px, then the opening stops growing and the ground runs on.
+- Short facts stand in rows: three side by side, four as two and two. Nothing is left over on a line of its own (`.cards`).
 
 ## Parts
 
@@ -100,7 +101,13 @@ Amounts use figures of equal width, so columns line up and a total does not shif
 - **Example sheets** (`/workflows`). The message and the evidence are on the left, the decision and its result on the right. The status is the first line of the sheet. Every end state says what did not happen: nothing sent, posted or paid. "Start again" sits at the foot, away from the decision. Every line of an order stands above the total it is part of. A new count is typed on the order, right above what it does to the price.
 - **Trade sheets** (`components/trades`). 310 boxes that don't fill whole bundles, and 500 ft that may not be two reels. The sheet says what it is waiting for until the customer's answer is picked, and never rounds.
 - **Choosing jobs.** Four checkboxes and a sheet beside them that keeps its height, so nothing under it moves. Orders alone shows its price. Any other choice shows the sentence we quote by, in the place where a price would be.
-- **The inbox** (home). Four things people really write. Pressing one shows its figures beside it, or under it on a phone. One is always open, and without scripts all four are.
+- **The bench** (home). On the left the headline, what BetterDesk is, and two ways on; on the right the goods. Scrolling plays the order in four sentences, with the email beside them and a label on each of the two goods. One label says Matched. The other says Needs your OK until the last step, and Approved after it. Small windows, less movement and no scripts get the same picture, email, order and sentences under each other.
+- **One order, alone** (home). The demo right under the opening is the same PO 1042, with no other samples to choose from. One thing to check, one button that answers it, one that asks the customer. Then the way to a harder one.
+- **Four sheets** (home). One job each: its name, what somebody writes, what BetterDesk does with it, and the figure it ends in. In a wide window they lie on each other as the page scrolls.
+- **The papers of one order** (home). Quote, order and reminder on one line; the supplier's bill apart, because it belongs to a purchase and not to the sale.
+- **A day** (home). Four hours, each with what happens today and what would happen with BetterDesk. The picture beside them is the same bench, with the light of that hour and the paper of that job.
+- **Two sliders** (home, pricing). Orders a day and minutes for each. Hours are the large figure, dollars one sentence that adds up as it stands, and the assumptions are under it. The price is always taken off.
+- **Steps** (`Walk`). A line over each step is drawn as it comes up the page. The words are there from the start.
 - **Routine matches** are folded into one line with their count and sum. A question, a duplicate, the total and the next step are never folded. A question is red while it is open and brown once the order is approved.
 - **Folds and questions** are native `details`. They open without scripts and the browser's own search finds text inside.
 - **Approve** keeps its place and width when it becomes Approved. Its colours change at once, because halfway through a fade the words could not be read.
@@ -110,17 +117,18 @@ Amounts use figures of equal width, so columns line up and a total does not shif
 
 ## Pictures
 
-All goods are our own models, built and lit from code in Blender (`scripts/studio.py`, `scripts/sunlight.py`) and rendered with Cycles, a path tracer. The footer and `/terms` say they are computer-made.
+All goods are our own models, built and lit from code in Blender (`scripts/studio.py`, `scripts/sunlight.py`, `scripts/bench.py`) and rendered with Cycles, a path tracer. The footer and `/terms` say they are computer-made.
 
 - **On paper.** Each picture is rendered twice, once on a paper sweep and once with the goods alone. `scripts/prints.py` compares the two, so plain paper becomes fully clear and a shadow becomes clear brown ink. The picture then lies on the page with no edge, and a shadow that reaches a letter falls on the letter.
 - **The dark stage.** One lamp in a dark room, on eight boxes, with two more set beside them. It is two pictures of one scene: the eight, and only the two with their shade, which completes it to the dot. The words end before the first box. Whatever the lamp does not reach is exactly the page's espresso, and its light is gone before any edge of the picture, so the picture can end anywhere.
-- **From above** (home). A parcel, eight boxes and a roll of tape on the page's own paper. The two from the second email are a picture of their own, cut from the full scene, so they can be set down where they belong.
+- **The bench** (home). Three openings were rendered and compared before this one was chosen: a sheet of paper as a landscape, a stage in the dark, and the bench. Its wall ends in one flat colour that is also the page's, so the picture runs out without an edge, and its left half is empty on purpose, for the words. The email on the clipboard is a real sheet with real type (`scripts/email.cjs`), and the page puts its own copy exactly on top of it before lifting it off (`lib/film/camera.ts`).
+- **The day** (home). The same bench four times: at eight, half past ten, half past one and four. The sun is where that hour has it, and the paper on the board is the one the hour is about (`scripts/sheets.cjs`). `tests/unit/sheets.test.ts` holds the printed numbers to the examples.
 - **Each job has its own.** A clock at ten past ten for a price nobody has answered, boxes for a change, a short stack for a bill, a clip with papers for a payment. Industries have theirs: bundles, gloves, cable reels, pots.
-- **The last screen** is espresso with the evening sun along one edge, on the home page, the four products and the complete package. Everywhere else the closing question is short and the footer is only its links. The nursery road that used to be here belonged to one trade.
+- **The last screen** is espresso. On the home page, under the footer's question, the same email lies on the desk under a lamp at the end of the day. Everywhere else the closing question is short and the footer is only its links.
 - **The top of a plain page** has its question on the left and the short answer beside it, so the page itself begins on the first screen. Pricing puts the one published price there.
 - **The four products** share their parts and differ in how they show the work: Quotes as three pieces of paper, Bills as three papers that don't agree, Orders and Collections as plain lines.
 - **Phones** have their own opening, framed for a narrow window. On its side, a phone shows the words and the picture beside each other on the nursery page. A phone never downloads the wide ones.
-- Never a logo, a readable document, an invented face, a claimed client or a stated size. The one face is the founder's own portrait.
+- Never a logo, an invented face, a claimed client or a stated size. A document that can be read says what the example beside it says. The one face is the founder's own portrait.
 
 AVIF first, WebP second, three or four widths each, with a hash of the contents in the file name.
 
@@ -128,9 +136,9 @@ AVIF first, WebP second, three or four widths each, with a hash of the contents 
 
 | If | Then |
 |---|---|
-| No JavaScript | Every word, price, picture and question is there. The story is a plain list, folds and menus open, all four inbox papers show, and the job choice on `/pricing` is a plain form that leads to the contact page. Nothing claims that an approval works |
+| No JavaScript | Every word, price, picture and question is there. The opening is the picture, the email, the order and the four steps under each other, folds and menus open, and the job choice on `/pricing` is a plain form that leads to the contact page. Nothing claims that an approval works |
 | A picture does not come | Its space is kept and its description shows. The order works by name, code and price |
-| The canvas fails, or a file for it does not come | The resting picture stays. It is the same tree |
+| The canvas fails, or a file for it does not come | Home: the same scene plays over the still picture, with the same words, email and labels. Nursery: the resting picture stays. It is the same tree |
 | A font does not come, or comes late | Times and Arial, each set to the width of our own face on the site's sentences. On three pages at three widths, 9 of 513 blocks of text get a line more or less when the real fonts arrive |
 | Less movement asked for | No travel, no pinning, no canvas. All results the same |
 | Text at 200%, or a 160 px wide window | Rows stack, nothing runs off the side |

@@ -154,6 +154,19 @@ All six commits were fetched by their full hash and were still the newest on tha
 
 Also compared: Framer, Mercury, Superhuman, Arc, PostHog, Sentry, Notion, Family, Ordoro and Katana. Nothing useful was found about the home page of Xero. Reports say Arc's page is now a farewell letter and that Family has closed, so neither was used as a model.
 
+## For the plain-language rewrite and the packing bench
+
+Looked at on 26 December 2026. The question was how good companies explain what they do, and how a sentence gives itself away as written by a machine.
+
+| Source | How it was read | What came of it |
+|---|---|---|
+| [Humanizer](https://github.com/blader/humanizer), version 5, and [Impeccable](https://github.com/pbakaus/impeccable)'s notes on clear copy | In full | The start of a list of 120 signs of machine-written copy. Every page was marked up against it, three times |
+| Wikipedia's "Signs of AI writing", Google's technical writing course, Nielsen Norman Group, GOV.UK's content guide | Search extracts only | The rest of that list |
+| Proton, Dynition, Conexiom, BILL, Ramp, Mercury, Chaser, Cin7, Katana, QuickBooks, Shopify, Front, Linear, Intercom, Brex | Search extracts of their own pages only. No page could be opened here, so nothing is said about their layout | Explain the job in the order it happens. Show units with one line of arithmetic. Name the papers that come in and the person who approves. Say what it won't do |
+| Orderlion, Stripe, Gusto, Rippling, Attio | Nothing useful came back | Nothing |
+
+No wording or asset was copied. None of these companies is named on the site.
+
 ## References behind particular decisions
 
 - [Scrolljacking](https://www.nngroup.com/articles/scrolljacking-101/) and [progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/), Nielsen Norman Group: scrolling keeps its own speed, and details unfold only when asked for.
