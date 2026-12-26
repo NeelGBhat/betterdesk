@@ -428,7 +428,7 @@ test.describe("without JavaScript", () => {
 });
 
 test("a link into a page never leaves a line of words cut in half under the header", async ({ page }) => {
-  for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844], [320, 640]]) for (const to of ["/workflows#bills", "/contact#call"]) {
+  for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [430, 844], [390, 844], [360, 740], [320, 640]]) for (const to of ["/workflows#orders", "/contact#call"]) {
     await page.setViewportSize({ width, height });
     await page.goto("about:blank");
     await page.goto(to);
@@ -444,5 +444,13 @@ test("a link into a page never leaves a line of words cut in half under the head
       return out;
     });
     expect(cut, `${to} at ${width}px`).toEqual([]);
+    // Nor a sheet under somebody else's name: the link that is marked as open is on the screen with it, and going to another moves nothing.
+    if (to !== "/workflows#orders") continue;
+    await expect(page.locator(".desk-link[aria-current=true]")).toHaveText(/Their order/);
+    await expect(page.locator(".desk-link[aria-current=true]")).toBeInViewport({ ratio: 1 });
+    const y = await page.evaluate(() => scrollY);
+    await page.locator(".desk-link", { hasText: "The supplier’s bill" }).click();
+    await expect(page.locator("#bills")).toBeInViewport();
+    expect(Math.abs(await page.evaluate(() => scrollY) - y), `${width}px`).toBeLessThanOrEqual(1);
   }
 });

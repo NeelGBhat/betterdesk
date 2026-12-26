@@ -678,6 +678,9 @@
   /* A link to a sheet leaves the index showing above it, so the other three are never out of sight. */
   .example { scroll-margin-top: 7.75rem; outline: none; }
   @media (min-width: 60rem) { .example { scroll-margin-top: 7rem; } }
+  /* Two rows of links on a narrow screen. Both stay, so the last row never stands over a sheet that isn't its own. */
+  @media (max-width: 59.99rem) { .desk-index[data-sides] + .desk-sheets .example { scroll-margin-top: 14.5rem; } }
+  @media (max-width: 21.99rem) { .desk-index[data-sides] + .desk-sheets .example { scroll-margin-top: 16rem; } }
   /* Without scripts all four are there, one under the other. With them, one: the one the address names, or the first. */
   @media screen {
     .js .desk:not([data-open]) .example:not(:target, :has(:target)) { display: none; }
