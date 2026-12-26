@@ -18,15 +18,35 @@ export const PHOTOS = {
     webp: "/photos/cartons-420.b84d83a6.webp 420w, /photos/cartons-840.22aa6abd.webp 840w, /photos/cartons-1280.0b5aae95.webp 1280w",
     src: "/photos/cartons-840.22aa6abd.webp", width: 1280, height: 593,
   },
+  "desk": {
+    avif: "/photos/desk-480.cc2411db.avif 480w, /photos/desk-840.1c4d521d.avif 840w, /photos/desk-1400.71a7b200.avif 1400w",
+    webp: "/photos/desk-480.0441909b.webp 480w, /photos/desk-840.7be7230c.webp 840w, /photos/desk-1400.57bfc6ca.webp 1400w",
+    src: "/photos/desk-840.7be7230c.webp", width: 1472, height: 903,
+  },
+  "eight": {
+    avif: "/photos/eight-760.3839561e.avif 760w, /photos/eight-1280.81b87a79.avif 1280w, /photos/eight-2200.873c6d55.avif 2200w",
+    webp: "/photos/eight-760.58598e0f.webp 760w, /photos/eight-1280.c0f30b4c.webp 1280w, /photos/eight-2200.4920beca.webp 2200w",
+    src: "/photos/eight-1280.c0f30b4c.webp", width: 2200, height: 917,
+  },
+  "eight_phone": {
+    avif: "/photos/eight_phone-480.0ac73904.avif 480w, /photos/eight_phone-780.94b6391b.avif 780w, /photos/eight_phone-1170.b682abc5.avif 1170w",
+    webp: "/photos/eight_phone-480.9d2352f5.webp 480w, /photos/eight_phone-780.6a82ae1c.webp 780w, /photos/eight_phone-1170.b29413c6.webp 1170w",
+    src: "/photos/eight_phone-780.6a82ae1c.webp", width: 1400, height: 1120,
+  },
+  "glove": {
+    avif: "/photos/glove-120.cde52737.avif 120w, /photos/glove-240.124ed193.avif 240w, /photos/glove-400.8843718d.avif 400w",
+    webp: "/photos/glove-120.f8331fdf.webp 120w, /photos/glove-240.5a31ca27.webp 240w, /photos/glove-400.4ae96892.webp 400w",
+    src: "/photos/glove-240.5a31ca27.webp", width: 467, height: 467,
+  },
   "hero": {
-    avif: "/photos/hero-1024.aa400d08.avif 1024w, /photos/hero-1440.86ce5ff0.avif 1440w, /photos/hero-1920.631d5d91.avif 1920w, /photos/hero-2400.82861656.avif 2400w",
-    webp: "/photos/hero-1024.8ab1b3e4.webp 1024w, /photos/hero-1440.c5bc9c31.webp 1440w, /photos/hero-1920.910c71d2.webp 1920w, /photos/hero-2400.729007cc.webp 2400w",
-    src: "/photos/hero-1920.910c71d2.webp", width: 2400, height: 1500,
+    avif: "/photos/hero-1024.ff2dcc78.avif 1024w, /photos/hero-1440.a09785e8.avif 1440w, /photos/hero-1920.5253ef87.avif 1920w, /photos/hero-2400.18a67cfd.avif 2400w",
+    webp: "/photos/hero-1024.1e330d7b.webp 1024w, /photos/hero-1440.9581b0fb.webp 1440w, /photos/hero-1920.3451d512.webp 1920w, /photos/hero-2400.c42b4c2d.webp 2400w",
+    src: "/photos/hero-1920.3451d512.webp", width: 2400, height: 1500,
   },
   "hero_loose": {
-    avif: "/photos/hero_loose-1024.2c737031.avif 1024w, /photos/hero_loose-1440.aec12ba8.avif 1440w, /photos/hero_loose-1920.b971ff01.avif 1920w, /photos/hero_loose-2400.af0c86d8.avif 2400w",
-    webp: "/photos/hero_loose-1024.71eae59f.webp 1024w, /photos/hero_loose-1440.06be9817.webp 1440w, /photos/hero_loose-1920.48369713.webp 1920w, /photos/hero_loose-2400.c28c0e21.webp 2400w",
-    src: "/photos/hero_loose-1920.48369713.webp", width: 2400, height: 1500,
+    avif: "/photos/hero_loose-1024.799a8cb2.avif 1024w, /photos/hero_loose-1440.034d754b.avif 1440w, /photos/hero_loose-1920.f1faf243.avif 1920w, /photos/hero_loose-2400.f217d4cb.avif 2400w",
+    webp: "/photos/hero_loose-1024.b6879ce9.webp 1024w, /photos/hero_loose-1440.14f3ff11.webp 1440w, /photos/hero_loose-1920.796ff6d0.webp 1920w, /photos/hero_loose-2400.c6acf226.webp 2400w",
+    src: "/photos/hero_loose-1920.796ff6d0.webp", width: 2400, height: 1500,
   },
   "hero_phone": {
     avif: "/photos/hero_phone-480.6f5c71da.avif 480w, /photos/hero_phone-780.a7f8f844.avif 780w, /photos/hero_phone-1170.19b36956.avif 1170w, /photos/hero_phone-1280.4cf84354.avif 1280w",
@@ -68,11 +88,6 @@ export const PHOTOS = {
     webp: "/photos/pot15-120.a44c69ba.webp 120w, /photos/pot15-240.cc42a4fe.webp 240w, /photos/pot15-400.aa66d467.webp 400w",
     src: "/photos/pot15-240.cc42a4fe.webp", width: 624, height: 624,
   },
-  "purple": {
-    avif: "/photos/purple-760.70a4ec90.avif 760w, /photos/purple-1280.b16fce57.avif 1280w, /photos/purple-2200.519bf3d8.avif 2200w",
-    webp: "/photos/purple-760.da6095a6.webp 760w, /photos/purple-1280.637198c3.webp 1280w, /photos/purple-2200.d274e4c5.webp 2200w",
-    src: "/photos/purple-1280.637198c3.webp", width: 2200, height: 1048,
-  },
   "range": {
     avif: "/photos/range-760.2b810738.avif 760w, /photos/range-1280.498286e0.avif 1280w, /photos/range-2200.a924f282.avif 2200w",
     webp: "/photos/range-760.3f52cc82.webp 760w, /photos/range-1280.1af71c9f.webp 1280w, /photos/range-2200.87dbbf86.webp 2200w",
@@ -82,5 +97,15 @@ export const PHOTOS = {
     avif: "/photos/shrubs-420.6f9b64ba.avif 420w, /photos/shrubs-760.dc400f69.avif 760w, /photos/shrubs-1280.f75027e0.avif 1280w",
     webp: "/photos/shrubs-420.9e324dae.webp 420w, /photos/shrubs-760.2df17243.webp 760w, /photos/shrubs-1280.f66ffca2.webp 1280w",
     src: "/photos/shrubs-760.2df17243.webp", width: 1280, height: 560,
+  },
+  "ten": {
+    avif: "/photos/ten-420.1c86540f.avif 420w, /photos/ten-760.2b09d79f.avif 760w, /photos/ten-1100.b98f217e.avif 1100w",
+    webp: "/photos/ten-420.bfbb24b5.webp 420w, /photos/ten-760.e65a601a.webp 760w, /photos/ten-1100.48fb6517.webp 1100w",
+    src: "/photos/ten-760.e65a601a.webp", width: 1100, height: 514,
+  },
+  "ten_phone": {
+    avif: "/photos/ten_phone-360.3be6b827.avif 360w, /photos/ten_phone-600.9efbb6d5.avif 600w, /photos/ten_phone-900.c072bd45.avif 900w",
+    webp: "/photos/ten_phone-360.790af4c2.webp 360w, /photos/ten_phone-600.72a00b4c.webp 600w, /photos/ten_phone-900.47d0adff.webp 900w",
+    src: "/photos/ten_phone-600.72a00b4c.webp", width: 1008, height: 403,
   },
 } satisfies Record<string, Crop>;

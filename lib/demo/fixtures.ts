@@ -1,4 +1,6 @@
-// Made-up sample orders. The single source for the demo on every page.
+// Made-up sample orders. The single source for the demo on every page. The packaging account carries on in lib/workflows/fixtures.ts.
+import { BOXES, TAPE, bundlesFor, no } from "./catalog";
+
 export type SampleId = "nursery" | "packaging" | "cleaning";
 
 export type FixedLine = { phrase: string; code: string; name: string; qty: number; unitCents: number };
@@ -29,38 +31,42 @@ export const SAMPLES = {
     id: "packaging",
     tab: "Packaging",
     from: "Example Shipping Co.",
+    po: no("customerPo", "1042"),
     email: "PO 1042. Please send 300 of the 12x12x12 boxes and 2 cases clear tape. Example Shipping Co.",
     bundle: {
       phrase: "300 of the 12x12x12 boxes",
-      code: "BX-121212",
-      name: "sold in bundles of 25",
+      code: BOXES.sku,
+      name: `sold in bundles of ${BOXES.perBundle}`,
       flag: "Not right? Leave it unchecked and ask the customer",
       requested: 300,
-      perBundle: 25,
-      qty: 12,
-      unitCents: 2250,
+      perBundle: BOXES.perBundle,
+      qty: bundlesFor(300, BOXES.perBundle),
+      unitCents: BOXES.sellPriceCents,
     },
-    lines: [{ phrase: "2 cases clear tape", code: "TP-CLR36", name: "Clear Tape, case of 36", qty: 2, unitCents: 5400 }] as FixedLine[],
+    lines: [{ phrase: "2 cases clear tape", code: TAPE.sku, name: TAPE.name, qty: 2, unitCents: TAPE.sellPriceCents }] as FixedLine[],
   },
   cleaning: {
     id: "cleaning",
     tab: "Cleaning supplies",
     from: "Example Property Services",
+    po: no("customerPo", "7731"),
     email:
-      "Same PO as yesterday I think, 7731. 10 boxes large nitrile gloves and the purple stuff again. Example Property Services",
-    lines: [
-      { phrase: "10 boxes large nitrile gloves", code: "GLV-N-L", name: "Nitrile Gloves, Large", qty: 10, unitCents: 925 },
-    ] as FixedLine[],
-    purple: {
-      phrase: "the purple stuff",
-      flag: "No clear match on your list",
-      option: { code: "CLN-DEG-1", name: "Purple Degreaser, 1 gal", unitCents: 1400 },
-    },
-    duplicate: {
-      phrase: "7731",
-      flag: "PO 7731 was already used yesterday. Is this a duplicate?",
-      newOrder: "New order",
-      stop: "Stop, it’s a duplicate.",
+      "PO 7731. Make that 10 boxes for Friday. We had 8 on yesterday’s order. Same large nitrile gloves. Thanks, Example Property Services",
+    lines: [] as FixedLine[],
+    /** One open, unshipped order, and the email that changes it. There is only ever one order here. */
+    revision: {
+      reference: "PO 7731",
+      ask: "Make that 10 boxes for Friday.",
+      change: "10 boxes",
+      before: "8 on yesterday’s order",
+      item: "Same large nitrile gloves",
+      code: "GLV-N-L",
+      name: "Nitrile Gloves, Large",
+      unitCents: 925,
+      /** Boxes on yesterday's order. */
+      was: 8,
+      /** Boxes the customer wants on it now. */
+      now: 10,
     },
   },
 } as const;
@@ -68,6 +74,7 @@ export const SAMPLES = {
 export const SAMPLE_ORDER: SampleId[] = ["nursery", "packaging", "cleaning"];
 export const DEMO_LABEL_TEXT = "Demo with made-up orders.";
 export const APPROVED_TEXT = "Approved. In a real setup, this would now go into your system.";
+export const CHANGED_TEXT = "Approved in this example. PO 7731 now shows 10 boxes. No second order was created.";
 
 /** The same words with each size kept on one line, so "15 gal" never breaks in the middle. */
 export const whole = (name: string) => name.replace(/\d+(-inch box| gal)\b/g, (size) => size.replaceAll(" ", "\u00a0").replace("-", "\u2011"));

@@ -14,7 +14,7 @@ export default function Page() {
   return (
     <>
       <PageIntro title="Tell us about your messiest order.">
-        <p>{INQUIRY_FORM ? "A few questions so the first call is useful." : "Call, or send a short email."} We reply within one business day.</p>
+        <p>In 15 minutes we can count the orders, look at where they go and see whether the fee makes sense. {INQUIRY_FORM ? "Send a few answers first" : "Call, or send a short email"}. We reply within one business day.</p>
       </PageIntro>
       <Tile tone="sun" className="!pt-16 md:!pt-24">
         <div className="frame grid items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">

@@ -1,16 +1,15 @@
 import { SAMPLES, type SampleId } from "./fixtures";
 
 export type MapleChoice = "MAP-15" | "MAP-24";
-export type PurpleChoice = "degreaser" | "remove";
-export type DuplicateChoice = "new" | "stop";
+/** What happens to an order that is already open. Stopping is final. Asking holds it. Neither one approves anything. */
+export type RevisionChoice = "change" | "stop" | "ask";
 
 export type DemoState = {
   sample: SampleId;
   maple: MapleChoice | null;
   bundlesConfirmed: boolean;
-  purple: PurpleChoice | null;
+  revision: RevisionChoice | null;
   qtyInput: string;
-  duplicate: DuplicateChoice | null;
   approved: boolean;
 };
 
@@ -18,14 +17,13 @@ export type DemoAction =
   | { type: "select"; sample: SampleId }
   | { type: "maple"; choice: MapleChoice }
   | { type: "bundles"; confirmed: boolean }
-  | { type: "purple"; choice: PurpleChoice }
+  | { type: "revision"; choice: RevisionChoice }
   | { type: "qty"; value: string }
-  | { type: "duplicate"; choice: DuplicateChoice }
   | { type: "approve" }
   | { type: "reset" };
 
 export function fresh(sample: SampleId = "nursery"): DemoState {
-  return { sample, maple: null, bundlesConfirmed: false, purple: null, qtyInput: "", duplicate: null, approved: false };
+  return { sample, maple: null, bundlesConfirmed: false, revision: null, qtyInput: "", approved: false };
 }
 
 const MAX_QTY = 9_999;
@@ -40,34 +38,56 @@ export function parseQty(raw: string): number | null {
 
 export function qtyError(raw: string): string | null {
   const t = raw.trim();
-  if (t === "") return "Enter how many to order.";
+  if (t === "") return "Enter how many boxes.";
   if (parseQty(t) !== null) return null;
   if (/^-/.test(t) || /^0+$/.test(t)) return "Use a whole number, 1 or more.";
   if (/^\d+$/.test(t)) return `Use ${MAX_QTY.toLocaleString("en-US")} or fewer.`;
-  return "Use a whole number, like 2.";
+  return "Use a whole number, like 5.";
 }
 
-export const isStopped = (s: DemoState) => s.sample === "cleaning" && s.duplicate === "stop";
+const { was, now, unitCents } = SAMPLES.cleaning.revision;
+
+/** Why a new count is not the one in the email. Null when it is. */
+export function revisionError(raw: string): string | null {
+  const wrong = qtyError(raw);
+  if (wrong) return wrong;
+  const n = parseQty(raw);
+  if (n === now) return null;
+  if (n === now - was) return "That’s how many they added. Enter the new total.";
+  if (n === now + was) return "They changed the first order. They didn’t order both quantities.";
+  if (n === was) return "That’s yesterday’s count. Today’s email changes it.";
+  return "That isn’t the count in the email. Read the first line again.";
+}
+
+/** The new count, once somebody has typed the one the customer asked for. */
+export const revised = (s: DemoState) => (s.sample === "cleaning" && s.revision === "change" && revisionError(s.qtyInput) === null ? parseQty(s.qtyInput) : null);
+
+export const isStopped = (s: DemoState) => s.sample === "cleaning" && s.revision === "stop";
+export const isHeld = (s: DemoState) => s.sample === "cleaning" && s.revision === "ask";
 export const isLocked = (s: DemoState) => s.approved || isStopped(s);
 
 /** What still needs a person before this order can be approved. */
 export function remainingChecks(s: DemoState): string[] {
-  const out: string[] = [];
-  if (s.sample === "nursery" && s.maple === null) out.push("Choose a size to approve.");
-  if (s.sample === "packaging" && !s.bundlesConfirmed) out.push("Confirm the 12 bundles before you approve.");
-  if (s.sample === "cleaning") {
-    if (s.duplicate === null) out.push("Say whether PO 7731 is a duplicate.");
-    if (s.purple === null) out.push("Decide what “the purple stuff” is.");
-    else if (s.purple === "degreaser" && parseQty(s.qtyInput) === null) out.push("Enter how many gallons of degreaser.");
+  switch (s.sample) {
+    case "nursery":
+      return s.maple === null ? ["Choose a size to approve."] : [];
+    case "packaging": {
+      const { requested, perBundle, qty } = SAMPLES.packaging.bundle;
+      if (qty === null) return [`${requested} boxes don’t fill whole bundles of ${perBundle}. Ask the customer.`];
+      return s.bundlesConfirmed ? [] : [`Confirm the ${qty} bundles before you approve.`];
+    }
+    case "cleaning":
+      if (s.revision === null) return ["Say what should happen to PO 7731."];
+      if (s.revision === "change") return revised(s) === null ? ["Enter how many boxes the order should show."] : [];
+      return ["Nothing can be approved while this waits."];
   }
-  return out;
 }
 
 export const canApprove = (s: DemoState) => !isLocked(s) && remainingChecks(s).length === 0;
 
 export type Total = { cents: number; partial: boolean };
 
-/** Sum of resolved, billable lines only, in whole cents. */
+/** Sum of resolved, billable lines only, in whole cents. An open order keeps yesterday's total until its new count is settled. */
 export function total(s: DemoState): Total {
   if (s.sample === "nursery") {
     const d = SAMPLES.nursery;
@@ -77,22 +97,17 @@ export function total(s: DemoState): Total {
     return { cents, partial: !opt };
   }
   if (s.sample === "packaging") {
-    const d = SAMPLES.packaging;
-    const cents = d.bundle.qty * d.bundle.unitCents + d.lines.reduce((a, l) => a + l.qty * l.unitCents, 0);
-    return { cents, partial: false };
+    const { bundle, lines } = SAMPLES.packaging;
+    return { cents: (bundle.qty ?? 0) * bundle.unitCents + lines.reduce((a, l) => a + l.qty * l.unitCents, 0), partial: bundle.qty === null };
   }
-  const d = SAMPLES.cleaning;
-  let cents = d.lines.reduce((a, l) => a + l.qty * l.unitCents, 0);
-  const qty = parseQty(s.qtyInput);
-  if (s.purple === "degreaser" && qty !== null) cents += qty * d.purple.option.unitCents;
-  const partial = s.purple === null || (s.purple === "degreaser" && qty === null);
-  return { cents, partial };
+  const n = revised(s);
+  return { cents: (n ?? was) * unitCents, partial: n === null };
 }
 
 export function reduce(s: DemoState, a: DemoAction): DemoState {
-  // Switching samples and starting again always work. Start again goes back to the first sample, untouched.
+  // Switching samples and starting again always work, and both begin with nothing filled in. Start again stays on the same order.
   if (a.type === "select") return fresh(a.sample);
-  if (a.type === "reset") return fresh("nursery");
+  if (a.type === "reset") return fresh(s.sample);
   // Approved and stopped orders are frozen.
   if (isLocked(s)) return s;
   switch (a.type) {
@@ -100,13 +115,11 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
       return s.sample === "nursery" ? { ...s, maple: a.choice } : s;
     case "bundles":
       return s.sample === "packaging" ? { ...s, bundlesConfirmed: a.confirmed } : s;
-    case "purple":
-      if (s.sample !== "cleaning") return s;
-      return { ...s, purple: a.choice, qtyInput: a.choice === "remove" ? "" : s.qtyInput };
+    case "revision":
+      // A count belongs to the change it was typed for.
+      return s.sample === "cleaning" ? { ...s, revision: a.choice, qtyInput: a.choice === s.revision ? s.qtyInput : "" } : s;
     case "qty":
-      return s.sample === "cleaning" && s.purple === "degreaser" ? { ...s, qtyInput: a.value.slice(0, 12) } : s;
-    case "duplicate":
-      return s.sample === "cleaning" ? { ...s, duplicate: a.choice } : s;
+      return s.sample === "cleaning" && s.revision === "change" ? { ...s, qtyInput: a.value.slice(0, 12) } : s;
     case "approve":
       return canApprove(s) ? { ...s, approved: true } : s;
   }

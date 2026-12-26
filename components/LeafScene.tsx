@@ -54,7 +54,7 @@ export function LeafScene() {
         await Promise.all([...stage.querySelectorAll("img")].map((i) => i.decode()));
         const [{ scene }, { cast }] = await Promise.all([import("@/lib/leaves/scene"), narrow.matches ? import("@/lib/leaves/cast.phone") : import("@/lib/leaves/cast.wide")]);
         if (gone) return;
-        const ready = await scene(canvas, { cast, ...plan, keep: place.keep, wall: place.wall, air: place.air });
+        const ready = await scene(canvas, { cast, ...plan, keep: place.keep, wall: place.wall, out: place.out, air: place.air });
         if (gone || !ready) return;
         made = ready;
         size.observe(stage);

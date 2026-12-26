@@ -18,7 +18,9 @@ SHOTS = {
     "lav12": (prints.picture, (420, 760, 1280), (0, .10, 1, .84)), "shrubs": (prints.picture, (420, 760, 1280), (0, .06, 1, .89)), "both": (prints.picture, (420, 760, 1280), (0, .09, 1, .94)),
     "pot15": (prints.picture, (120, 240, 400), (.11, .09, .89, .87)), "box24": (prints.picture, (120, 240, 400), (.11, .15, .89, .93)),
     "cartons": (prints.picture, (420, 840, 1280), (0, .04, 1, .92)), "range": (prints.picture, (760, 1280, 2200), ALL),
-    "purple": (prints.stage, (760, 1280, 2200), ALL), "lane": (prints.two_inks, (1024, 1600, 2400), ALL), "lane_phone": (prints.two_inks, (480, 780, 1170), ALL),
+    "eight": (prints.stage, (760, 1280, 2200), ALL), "ten": (lambda f, n: prints.added(f, n, "eight"), (420, 760, 1280), (.50, .30, 1, .86)),
+    "eight_phone": (prints.stage, (480, 780, 1170), ALL), "ten_phone": (lambda f, n: prints.added(f, n, "eight_phone"), (360, 600, 900), (.22, .48, .94, .84)),
+    "glove": (prints.picture, (120, 240, 400), (.07, .14, .80, .87)), "desk": (prints.picture, (480, 840, 1400), (0, .02, .92, .98)), "lane": (prints.two_inks, (1024, 1600, 2400), ALL), "lane_phone": (prints.two_inks, (480, 780, 1170), ALL),
     "leaf": (prints.picture, (80, 160, 240), (.18, .28, .74, .70)),
 }
 
@@ -70,7 +72,7 @@ if __name__ == "__main__":
         im = how(SRC, name.removesuffix("_loose"), **({"part": part} if how is prints.picture else {})); jobs.append((name, widths, im.crop(tuple(round(c * s) for c, s in zip(part, im.size * 2))) if part != ALL else im))
     with ThreadPoolExecutor(3) as pool:
         for f, row in pool.map(lambda j: files(*j), jobs): keep |= f; rows.append(row)
-    for f in OUT.iterdir():
+    for f in [f for f in OUT.iterdir()]:
         if f.name not in keep: f.unlink()
     (ROOT / "lib/photos.ts").write_text("""// Every picture on the site, by name and width. File names carry a content hash, so they can be cached for good.
 // The product pictures are our own: modelled and lit in scripts/sunlight.py, printed by scripts/prints.py, prepared by scripts/shots.py.

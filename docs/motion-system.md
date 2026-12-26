@@ -28,7 +28,8 @@ What moves on the site, when, for how long, and what happens when somebody inter
 | Approval check | 60 ms wait, 310 ms | `--again` | Drawn once, short stroke then long |
 | New figure | 140 ms after 60 ms | linear | The ink of the changed number settles from gold to brown |
 | Heading | 500 ms, 12 px | `--in` | Headings and short paragraphs below the fold, once |
-| Story step | 420 to 520 ms | `--in` | Picture and line of the next step |
+| Two boxes | 460 ms, 10 px | `--again` | The two added boxes are set down beside the eight, once, when the dark scene is in the middle of the window, or after 700 ms for somebody who stopped sooner |
+| Story step | 110 ms out, then 420 to 520 ms in | `--in` | The old line is gone before the next one is readable, so two lines never share the same spot |
 | Underline | 480 ms after 120 ms | `--trip` | The stroke under "the big Japanese maples" |
 | Last leaf | 2.6 s | `(.3,.1,.3,1)` | One leaf comes to rest on the last screen, once |
 
@@ -56,6 +57,7 @@ The first scroll brings wind. Leaves let go of the tips, cross the paper and blo
 | First pixel of scroll | The canvas draws the same leaves in the same places and takes over in the same frame |
 | Share of the way, 0 to 1 | From the top of the page until 66% of the picture's height has gone (70% on a phone), which is when the crown has left |
 | Back to 0 | The picture again |
+| Near the bottom of the picture | Every leaf fades. On a phone the last one is gone at 1.05 of the picture's height, before Dana's email begins |
 | Off screen, or a hidden tab | Nothing is drawn |
 
 At 200% enlargement, the still picture and the first canvas frame differ clearly (by more than 40 of 255) in 0.5% of the dots around the crown on the wide picture and 0.1% on the phone's, and by more than 12 in 1.7% and 0.4%. All of it is inside single leaves.
@@ -87,7 +89,7 @@ The matrices used by the script are written into `lib/leaves/cast.wide.ts` and `
 Needs Python with `bpy` 5.3.1, `numpy` and Pillow with AVIF. Rendering is on the processor and takes about half an hour for the whole set. The loose leaves hang in exactly the same places every time; their measured colours can move by a fraction of a percent.
 
 ```bash
-python scripts/sunlight.py hero renders 2400 48          # also hero_phone 1280 48, lane 2400 48, lane_phone 1170 64, purple 2200 96
+python scripts/sunlight.py hero renders 2400 48          # also hero_phone 1280 48, lane 2400 48, lane_phone 1170 64, eight and ten 2200 72, eight_phone and ten_phone 1400 72, glove 640 48, desk 1600 64
 python scripts/shots.py renders                          # writes public/photos, lib/photos.ts and lib/leaves/cast.*.ts
 npm test && npm run build                                # tests/unit/leaves.test.ts checks the new paths against the words
 ```
@@ -105,6 +107,14 @@ The real radio button changes first, and so do the line and the total. Then a co
 ## Text below the fold
 
 `components/Reveals.tsx`. A heading takes its starting frame only while it is still below the window, and only while somebody is scrolling by hand. A jump, a link, the keyboard, a search in the page, Back and print all find finished text. A block that is on screen waits 300 ms at most. Never on a form, a price, the order, a live message or a legal page.
+
+The two boxes use the same rules. The words beside them already say ten, so a reader who sees them arrive, one who jumps past and one who asked for less movement all learn the same thing.
+
+## The examples
+
+On `/workflows` nothing travels. A choice, a receiving slip or a payment changes the sheet at once, and only the ink of a new figure settles. Moving from one example to another is a change of address, with no transition, because Back has to feel the same. Buttons keep their place and width when their label changes. Where a new button does take an old one's place, a second tap on the same spot within 450 ms is taken for a slip of the finger (`components/workflows/useSettled.ts`). A press anywhere else, or a key, always counts.
+
+When a press removes the button that had the focus, the focus goes to the answer. The page scrolls only as far as it takes to show it (`lib/bring.ts`), and not at all if it is already in view.
 
 ## The twenty transitions, and what became of each
 
@@ -134,5 +144,6 @@ The real radio button changes first, and so do the line and the total. Then a co
 ## Tests
 
 - `tests/unit/leaves.test.ts`: same place, same picture; the leaves at rest are the leaves in the render; no jumps between two near places; the middle of every leaf stays off the words; three to five leaves come close, spread over the gust, and none of them over the lavender; every loose leaf ends off the picture or lying still.
+- `tests/e2e/workflows.spec.ts`: addresses, Back and reload; the four examples without scripts and on paper; focus after a button is gone.
 - `tests/e2e/site.spec.ts`: follows the scroll both ways, no frame at rest, still for the keyboard, reduced motion and a missing file, resize, Back, a change of mind in mid-air, text that never disappears; and with every script file blocked, all three story steps under each other.
 - By eye: sheets of frames at 0, .12, .28, .48, .65, .84 and 1, down and up, for both pictures; frames of every other movement at quarter steps. Results are in `docs/design-audit.md`.

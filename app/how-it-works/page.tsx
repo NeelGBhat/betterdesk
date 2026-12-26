@@ -62,10 +62,11 @@ const STEPS: { t: string; d: string; show: React.ReactNode }[] = [
   },
   {
     t: "It goes into your system.",
-    d: "Once someone approves the order, it is entered by a method we agree on with you. We confirm what your system can accept before promising anything.",
+    d: "Once someone approves the order, it is entered by a method we agree on with you. Before you sign anything, we confirm what your system can accept and whether the order becomes a sales order, an invoice or a file to import.",
     show: (
       <div className="slip !w-full">
         <div className="stack-big flex items-baseline justify-between gap-4 border-b border-rule pb-4"><span><span className="num font-semibold" translate="no">{chosen.code}</span> {whole(chosen.name)}</span><span className="num font-semibold">{usd(chosen.unitCents)}</span></div>
+        <div className="stack-big flex items-baseline justify-between gap-4 border-b border-rule py-4"><span>The other {d.lines.length} lines</span><span className="num font-semibold">{usd(sum - chosen.unitCents)}</span></div>
         <div className="stack-big flex items-center justify-between gap-x-4 gap-y-2 pt-4"><span className="flex items-center gap-3 font-semibold leading-snug"><InkCheck className="still !h-9 !w-9" /> <span>Approved by a person<span className="soft small block font-normal">Order total, {d.lines.length + 1} lines</span></span></span><span className="num text-[2rem] font-semibold tracking-[-0.025em]">{usd(sum)}</span></div>
       </div>
     ),
@@ -74,7 +75,7 @@ const STEPS: { t: string; d: string; show: React.ReactNode }[] = [
 
 const FACTS = [
   { t: "What BetterDesk reads", d: "Emails, PDFs and spreadsheets." },
-  { t: "What it flags", d: "Unknown items, unclear sizes, unusual quantities, possible duplicates." },
+  { t: "What it flags", d: "Unknown items, unclear sizes, unusual quantities, changed orders, possible duplicates." },
   { t: "What your team does", d: "Check, correct, approve." },
   { t: "What setup involves", d: "20 past orders, your item list and a short training session." },
   { t: "What it does not do", d: "Approve orders by itself, take phone orders or replace your accounting system." },
@@ -114,7 +115,7 @@ export default function Page() {
           <p className="soft mt-8 max-w-[42rem]">
             Past orders are collected only after we have an agreement, by a secure route we agree on with you. They are never sent through this website.
           </p>
-          <p className="mt-4 flex flex-wrap gap-x-8"><More href="/pricing#calculator">Estimate what it could save</More><More href="/security">How we handle your data</More></p>
+          <p className="mt-4 flex flex-wrap gap-x-8"><More href="/pricing">What it costs</More><More href="/workflows">What happens to other emails</More><More href="/security">How we handle your data</More></p>
         </div>
       </Tile>
       <Closing />

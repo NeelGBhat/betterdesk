@@ -31,7 +31,7 @@ export default function Page() {
         </ul>
         <h2 className="h3">What this site does not collect</h2>
         <ul className="ml-5 list-disc">
-          <li>The demo and calculator run in your browser. Your choices and numbers are not sent to us.</li>
+          <li>The demo, the examples and the calculator run in your browser. Your choices and numbers are not sent to us.</li>
           <li>The site does not accept real orders, uploads or payments.</li>
           <li>We do not sell inquiry details or use them for advertising.</li>
         </ul>

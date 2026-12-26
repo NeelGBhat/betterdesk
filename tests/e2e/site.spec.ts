@@ -1,7 +1,8 @@
+import { gzipSync } from "node:zlib";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const ROUTES = ["/", "/how-it-works", "/demo", "/pricing", "/industries/wholesale-nurseries", "/security", "/about", "/contact", "/privacy", "/terms"];
+const ROUTES = ["/", "/how-it-works", "/workflows", "/demo", "/pricing", "/industries/wholesale-nurseries", "/security", "/about", "/contact", "/privacy", "/terms"];
 const WIDTHS = [320, 360, 768, 1280, 1600];
 const events = (page: Page) => page.evaluate(() => (window as unknown as { __bdEvents?: string[] }).__bdEvents ?? []);
 const axe = async (page: Page) => {
@@ -119,16 +120,18 @@ test.describe("agreed copy and prices", () => {
     for (const t of [
       "A new service for small wholesalers.",
       "BetterDesk reads each order, matches it to your item codes and gets it ready for your system. Your team approves every one.",
-      "Your customer orders 300 boxes. You sell them in bundles of 25. Your team checks that the order says 12 bundles.",
-      "Yesterday’s order used PO 7731. Today’s email uses it again. Your team decides whether to stop it.",
-      "BetterDesk marks the line and asks your team which item it is.",
-      "During setup, we match the words your customers use to your item list.",
+      "Your customer buys 300 boxes. You sell them in bundles of 25.",
+      "Yesterday’s order was for eight. Today’s email uses the same PO number. Is the customer changing the order or placing another one?",
+      "Entered as a second order, it could send 18.",
+      "You can ask about order entry today. The other three are what we’re considering next.",
+      "We go through your item list with you. If a customer buys boxes and you ship bundles, we agree on the count before we test an order.",
+      "Your team still decides on sizes, substitutions and changed orders.",
       "Setup is $1,500. The first two clients pay $750. Month to month, up to 1,000 orders.",
       "We agree on an accuracy target in writing before work starts, then test BetterDesk on your own past orders. If it misses the target, you get back everything you paid for setup.",
-      "Which part takes longest to type? Describe it in a sentence or two. There’s no need to send the order.",
+      "Tell us what slowed you down. You don’t need to send the order.",
       "Demo with made-up orders.",
     ]) await expect(page.getByText(t, { exact: true }).first()).toBeVisible();
-    for (const h of ["You’re the order desk.", "300 boxes. How many bundles?", "What if it came through twice?", "“And the purple stuff again.”", "You call it LAV-01. Dana writes “lavender 1 gal.”", "$400 a month", "What could it save you? Use your own numbers.", "Tell us about your messiest order."]) {
+    for (const h of ["You’re the order desk.", "300 boxes. How many bundles?", "“Make that 10 boxes for Friday.”", "The order is only one of the emails.", "You call it LAV-01. Dana writes “lavender 1 gal.”", "Order entry is $400 a month.", "Is it worth it at your volume?", "Which order took the longest today?"]) {
       await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
     }
     // Nothing offers to book a time while there is no booking page.
@@ -154,12 +157,13 @@ test.describe("agreed copy and prices", () => {
       "Is there a long contract?", "No. It is month to month with 30 days’ notice.", "What if we get few orders?", "Below about 10 a day, it probably isn’t worth it, and we’ll tell you.",
       "When do we pay?", "Half of setup to start, half when it goes live. Monthly fees begin the month after.", "What if it isn’t accurate enough?",
       "We agree on a target in writing before work starts. If the trial misses it, you get back everything you paid for setup.", "What costs extra?", "Custom reports, extra systems and more than 1,000 orders a month.",
+      "What else are you planning?", "The $400 covers order entry. Quotes, supplier bills and payment follow-up are examples of what we’re considering next.",
     ]) await expect(page.getByText(t, { exact: true }).first()).toBeVisible();
   });
 
   test("no page shows a price that is not on the price list", async ({ page }) => {
-    // The offer, the two maples, and Dana's made-up receipt on the walk-through.
-    const allowed = new Set(["$750", "$1,500", "$400", "$95.00", "$240.00", "$6.50", "$18.00", "$5.75", "$78.00", "$108.00", "$115.00", "$396.00"]);
+    // The offer, the two maples, and Dana's made-up receipt on the walk-through, where her other three lines come to $301.
+    const allowed = new Set(["$301.00", "$750", "$1,500", "$400", "$95.00", "$240.00", "$6.50", "$18.00", "$5.75", "$78.00", "$108.00", "$115.00", "$396.00"]);
     for (const r of ["/how-it-works", "/industries/wholesale-nurseries", "/security", "/about", "/contact", "/privacy", "/terms"]) {
       await page.goto(r);
       const text = await page.locator("main").evaluate((m) => {
@@ -172,7 +176,7 @@ test.describe("agreed copy and prices", () => {
 
   test("other pages carry their agreed lines", async ({ page }) => {
     await page.goto("/industries/wholesale-nurseries");
-    await expect(page.locator("h1")).toHaveText("Plant orders. No retyping.");
+    await expect(page.locator("h1")).toHaveText("Plant orders in. No retyping.");
     await expect(page.getByText("Demo with made-up orders.")).toBeVisible();
     await page.goto("/security");
     await expect(page.getByText("This website’s demo uses made-up data and does not accept real orders.")).toBeVisible();
@@ -184,7 +188,7 @@ test.describe("agreed copy and prices", () => {
       await expect(page.getByText("needs legal review before launch")).toBeVisible();
     }
     await page.goto("/how-it-works");
-    for (const t of ["Emails, PDFs and spreadsheets.", "Unknown items, unclear sizes, unusual quantities, possible duplicates.", "Check, correct, approve.", "20 past orders, your item list and a short training session.", "We put the accuracy target in writing. You share your item list and 20 past orders by a secure route.", "Approve orders by itself, take phone orders or replace your accounting system."]) await expect(page.getByText(t, { exact: true })).toBeVisible();
+    for (const t of ["Emails, PDFs and spreadsheets.", "Unknown items, unclear sizes, unusual quantities, changed orders, possible duplicates.", "Check, correct, approve.", "20 past orders, your item list and a short training session.", "We put the accuracy target in writing. Then you share your item list and 20 past orders by a secure route.", "Approve orders by itself, take phone orders or replace your accounting system."]) await expect(page.getByText(t, { exact: true })).toBeVisible();
   });
 });
 
@@ -255,66 +259,138 @@ for (const where of ["/", "/demo"]) {
       await expect(total(page)).toHaveText("$378.00");
       await approve.click();
       await expect(page.getByTestId("approved")).toBeVisible();
+      // Start again stays on the same order, with nothing filled in.
       await page.getByRole("button", { name: "Start again" }).click();
-      await expect(page.getByRole("button", { name: "Nursery" })).toHaveAttribute("aria-pressed", "true");
-      await expect(total(page)).toHaveText("$301.00");
-      await page.getByRole("button", { name: "Packaging" }).click();
+      await expect(page.getByRole("button", { name: "Packaging" })).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByRole("button", { name: "Packaging" })).toBeFocused();
       await expect(box).not.toBeChecked();
+      await expect(approve).toBeDisabled();
     });
 
-    test("cleaning: quantity rules, removal and both totals", async ({ page }) => {
-      await page.getByRole("button", { name: "Cleaning supplies" }).click();
-      expect(await emailText(page)).toBe("Same PO as yesterday I think, 7731. 10 boxes large nitrile gloves and the purple stuff again. Example Property Services");
-      await expect(page.locator(".demo").getByText("PO 7731 was already used yesterday. Is this a duplicate?")).toBeVisible();
-      await expect(page.locator(".demo").getByText("What is “the purple stuff”?")).toBeVisible();
-      await expect(page.locator(".demo").getByText("Subtotal before the purple stuff")).toBeVisible();
-      const approve = page.getByRole("button", { name: "Approve", exact: true });
-      await expect(total(page)).toHaveText("$92.50");
+    const change = (page: Page) => page.getByRole("radio", { name: "Review a change to PO 7731" });
+    const duplicate = (page: Page) => page.getByRole("radio", { name: "Stop as a duplicate" });
+    const ask = (page: Page) => page.getByRole("radio", { name: "Ask the customer" });
+    const boxes = (page: Page) => page.getByRole("textbox", { name: "How many boxes should the order show now?" });
+    const approveChange = (page: Page) => page.getByRole("button", { name: "Approve change", exact: true });
 
-      await page.getByRole("radio", { name: /CLN-DEG-1/ }).check();
-      const qty = page.getByLabel("How many?");
-      await expect(qty).toHaveValue("");
-      for (const bad of ["0", "-1", "1.5", "abc"]) {
-        await qty.fill(bad);
-        await expect(qty).toHaveAttribute("aria-invalid", "true");
-        await expect(total(page)).toHaveText("$92.50");
+    test("cleaning: a second email changes the first order, and only 10 is right", async ({ page }) => {
+      await page.getByRole("button", { name: "Cleaning supplies" }).click();
+      expect(await emailText(page)).toBe("PO 7731. Make that 10 boxes for Friday. We had 8 on yesterday’s order. Same large nitrile gloves. Thanks, Example Property Services");
+      await expect(page.locator(".demo").getByText("PO 7731 is already open. What should happen?")).toBeVisible();
+      await expect(page.locator(".demo .versus")).toHaveText(/Yesterday’s order\s*8 boxes\s*Open, not shipped\s*Today’s email\s*10 boxes\s*Same PO number/);
+      // Yesterday's order as it stands, with nothing chosen and nothing to approve.
+      await expect(total(page)).toHaveText("$74.00");
+      await expect(page.getByTestId("answer-line")).toContainText(/GLV-N-L.*Nitrile Gloves, Large.*8 × .*\$9\.25.*\$74\.00/s);
+      await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+      await expect(approveChange(page)).toBeDisabled();
+      await expect(page.getByText("Say what should happen to PO 7731.")).toBeVisible();
+      await expect(boxes(page)).toHaveCount(0);
+      // The old way out made a second order. It is gone.
+      await expect(page.getByText("New order", { exact: true })).toHaveCount(0);
+
+      await change(page).check();
+      await expect(boxes(page)).toHaveValue("");
+      await expect(boxes(page)).toHaveAttribute("inputmode", "numeric");
+      await expect(approveChange(page)).toBeDisabled();
+      const why: [string, string][] = [
+        ["2", "That’s how many they added. Enter the new total."],
+        ["18", "They changed the first order. They didn’t order both quantities."],
+        ["8", "That’s yesterday’s count. Today’s email changes it."],
+        ["0", "Use a whole number, 1 or more."], ["-1", "Use a whole number, 1 or more."],
+        ["1.5", "Use a whole number, like 5."], ["10 boxes", "Use a whole number, like 5."], ["1e1", "Use a whole number, like 5."],
+        ["99999", "Use 9,999 or fewer."], ["11", "That isn’t the count in the email. Read the first line again."],
+      ];
+      for (const [typed, reason] of why) {
+        await boxes(page).fill(typed);
+        await expect(page.locator(".demo .how-many p")).toHaveText(reason);
+        await expect(boxes(page)).toHaveAttribute("aria-invalid", "true");
+        await expect(total(page)).toHaveText("$74.00");
+        await expect(approveChange(page)).toBeDisabled();
       }
-      await qty.fill("2");
-      await expect(total(page)).toHaveText("$120.50");
-      await expect(approve).toBeDisabled();
-      await page.getByRole("radio", { name: "New order" }).check();
-      await expect(approve).toBeEnabled();
+      await boxes(page).fill("");
+      await expect(boxes(page)).not.toHaveAttribute("aria-invalid", "true");
+      await expect(approveChange(page)).toBeDisabled();
+
+      await boxes(page).fill("10");
+      await expect(total(page)).toHaveText(/\$74\.00.*\$92\.50/);
+      await expect(page.getByTestId("difference")).toHaveText("2 more boxes, $18.50 more");
+      await expect(approveChange(page)).toBeEnabled();
+      await axe(page);
+      // A right answer that turns wrong closes the way to approval again.
+      await boxes(page).fill("18");
+      await expect(approveChange(page)).toBeDisabled();
+      await expect(total(page)).toHaveText("$74.00");
+      await boxes(page).fill("10");
+      await approveChange(page).click();
+      await expect(page.getByTestId("approved")).toHaveText("Approved in this example. PO 7731 now shows 10 boxes. No second order was created.");
+      await expect(total(page)).toHaveText("$92.50");
+      await expect(boxes(page)).toBeDisabled();
+      await expect(change(page)).toBeDisabled();
+      expect(await events(page)).toEqual(["demo_started", "demo_completed"]);
       await axe(page);
 
-      await page.getByRole("radio", { name: "Remove the line and ask the customer" }).check();
-      await expect(total(page)).toHaveText("$92.50");
-      await expect(page.getByTestId("answer-line").getByText("Removed. Ask the customer later.")).toBeVisible();
-      await page.getByRole("radio", { name: /CLN-DEG-1/ }).check();
-      await expect(page.getByLabel("How many?")).toHaveValue("");
-      await expect(approve).toBeDisabled();
-      await page.getByRole("radio", { name: "Remove the line and ask the customer" }).check();
-      await approve.click();
-      await expect(page.getByTestId("approved")).toBeVisible();
-      await expect(total(page)).toHaveText("$92.50");
+      // Nothing typed here is waiting in another order, or in this one after a fresh start.
+      await page.getByRole("button", { name: "Start again" }).click();
+      await expect(total(page)).toHaveText("$74.00");
+      await change(page).check();
+      await expect(boxes(page)).toHaveValue("");
+      await boxes(page).fill("10");
+      await page.getByRole("button", { name: "Packaging" }).click();
+      await page.getByRole("button", { name: "Cleaning supplies" }).click();
+      await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+      await expect(total(page)).toHaveText("$74.00");
     });
 
     test("cleaning: stopping a duplicate is final and records no completion", async ({ page }) => {
       await page.getByRole("button", { name: "Cleaning supplies" }).click();
-      await page.getByRole("radio", { name: "Remove the line and ask the customer" }).check();
-      await page.getByRole("radio", { name: "Stop, it’s a duplicate." }).check();
-      await expect(page.getByTestId("stopped")).toContainText("Stopped as a duplicate. Nothing was approved.");
-      await expect(page.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
-      await expect(page.getByRole("radio", { name: "New order" })).toBeDisabled();
+      await change(page).check();
+      await boxes(page).fill("10");
+      await duplicate(page).check();
+      await expect(page.getByTestId("stopped")).toHaveText("Stopped as a duplicate. Nothing was approved. PO 7731 still shows 8 boxes, and the email asked for 10.");
+      await expect(total(page)).toHaveText("$74.00");
+      await expect(approveChange(page)).toHaveCount(0);
+      await expect(boxes(page)).toHaveCount(0);
+      await expect(change(page)).toBeDisabled();
       await expect(page.getByTestId("approved")).toHaveCount(0);
+      await expect(page.locator(".demo .ink-check")).toHaveCount(0);
       await expect(page.getByText("Demo with made-up orders.")).toBeVisible();
       expect(await events(page)).toEqual(["demo_started"]);
       await axe(page);
       await page.getByRole("button", { name: "Start again" }).click();
-      await expect(page.getByRole("button", { name: "Nursery" })).toBeFocused();
-      await expect(total(page)).toHaveText("$301.00");
-      await page.getByRole("button", { name: "Cleaning supplies" }).click();
-      await expect(page.getByRole("radio", { name: "New order" })).toBeEnabled();
+      await expect(page.getByRole("button", { name: "Cleaning supplies" })).toBeFocused();
+      await expect(change(page)).toBeEnabled();
       await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+    });
+
+    test("cleaning: asking the customer holds the order and says that nothing was sent", async ({ page }) => {
+      await page.getByRole("button", { name: "Cleaning supplies" }).click();
+      await change(page).check();
+      await boxes(page).fill("10");
+      await ask(page).check();
+      await expect(page.getByTestId("held")).toHaveText("On hold. PO 7731 stays at 8 boxes until somebody asks the customer. Nothing is saved or sent.");
+      await expect(approveChange(page)).toBeDisabled();
+      await expect(total(page)).toHaveText("$74.00");
+      await expect(boxes(page)).toHaveCount(0);
+      // A hold can be lifted, and the count starts empty.
+      await change(page).check();
+      await expect(page.getByTestId("held")).toHaveCount(0);
+      await expect(boxes(page)).toHaveValue("");
+      expect(await events(page)).toEqual(["demo_started"]);
+    });
+
+    test("after an approval there is one way on, and it opens nothing by itself", async ({ page }) => {
+      const next = page.locator(".demo .order-next");
+      await page.getByRole("radio", { name: /MAP-15/ }).check();
+      await page.getByRole("button", { name: "Approve", exact: true }).click();
+      await page.waitForTimeout(400);
+      await expect(page.getByRole("button", { name: "Nursery" })).toHaveAttribute("aria-pressed", "true");
+      await next.getByRole("button", { name: "check an order for 300 boxes" }).click();
+      await expect(page.getByRole("button", { name: "Packaging" })).toBeFocused();
+      await page.getByRole("checkbox", { name: "Yes, 12 bundles is right" }).check();
+      await page.getByRole("button", { name: "Approve", exact: true }).click();
+      await expect(next).toContainText("see the quote that came first (planned)");
+      await next.getByRole("link", { name: "see the quote that came first" }).click();
+      await expect(page).toHaveURL(/\/workflows#quotes$/);
     });
 
     test("the demo sends nothing over the network", async ({ page }) => {
@@ -323,8 +399,9 @@ for (const where of ["/", "/demo"]) {
       await page.getByRole("radio", { name: /MAP-15/ }).check();
       await page.getByRole("button", { name: "Approve", exact: true }).click();
       await page.getByRole("button", { name: "Cleaning supplies" }).click();
-      await page.getByRole("radio", { name: /CLN-DEG-1/ }).check();
-      await page.getByLabel("How many?").fill("7");
+      await change(page).check();
+      await boxes(page).fill("10");
+      await approveChange(page).click();
       await page.waitForTimeout(300);
       expect(sent).toEqual([]);
       expect(await page.evaluate(() => Object.keys(localStorage).length + Object.keys(sessionStorage).length + document.cookie.length)).toBe(0);
@@ -337,47 +414,82 @@ for (const where of ["/", "/pricing"]) {
     test.beforeEach(async ({ page }) => { await page.goto(where); });
     const after = (page: Page) => page.getByTestId("calc-after");
 
-    test("defaults, zero, 100 percent, bad input, over-volume note and reset", async ({ page }) => {
+    test("defaults, zero, 100 percent, bad input, high volume and reset", async ({ page }) => {
       const sent: string[] = [];
       page.on("request", (r) => { if (r.method() !== "GET") sent.push(r.url()); });
-      const result = page.getByTestId("calc-result");
-      await expect(result).toContainText("52.5 hours");
-      await expect(result).toContainText("$1,417.50");
-      await expect(result).toContainText("$850.50");
-      await expect(result).toContainText("−$400.00");
-      await expect(page.getByTestId("calc-cover")).toHaveText("At these numbers, the $1,500 setup is covered in about 4 months.");
+      const calc = page.locator("#calculator"), how = calc.locator("details");
+      await expect(page.getByTestId("calc-time")).toHaveText("31.5 hours");
       await expect(after(page)).toHaveText("$450.50");
-      await expect(page.getByText("This is an estimate using your numbers, not a promise.")).toBeVisible();
+      await expect(calc.getByText("Before the one-time setup fee.")).toBeVisible();
+      await expect(page.getByTestId("calc-cover")).toHaveText("At these numbers, the $1,500 setup fee is covered during month 4 of service. At the first two clients’ $750, during month 2.");
+      await expect(calc.getByText("This is an estimate using your numbers, not a promise.")).toBeVisible();
+      // Every step from the inputs to the answer is one press away.
+      await how.locator("summary").click();
+      await expect(how.locator("dt")).toHaveText(["Orders a month", "Hours of entry now", "Hours still spent checking", "What entry costs now", "Value of the time back", "Our monthly fee", "Left after the fee"]);
+      await expect(how.locator("dd")).toHaveText(["315", "52.5", "21", "$1,417.50", "$850.50", "−$400.00", "$450.50"]);
+      await expect(page.getByTestId("calc-hours")).toHaveText("At $27 an hour, you’d need to save about 15 hours a month to cover the monthly fee.");
       expect(await events(page)).toEqual([]);
 
-      const orders = page.getByLabel(/Orders a day/);
-      const share = page.getByLabel(/Share of typing time saved/);
+      const orders = page.getByLabel(/Orders a day/), minutes = page.getByLabel(/Minutes per order/), days = page.getByLabel(/Working days a month/), hourly = page.getByLabel(/Full hourly cost/);
+      const share = page.getByLabel(/Share of entry time saved/);
       await orders.fill("0");
       await expect(after(page)).toHaveText("−$400.00");
-      await expect(page.getByText("At these numbers, BetterDesk probably isn’t worth it.")).toBeVisible();
+      await expect(page.getByTestId("calc-says")).toHaveText("At this volume, BetterDesk probably isn’t worth it yet.");
+      await expect(page.getByTestId("calc-cover")).toHaveText("At these numbers, the $1,500 setup fee is never covered.");
       await expect(orders).toBeFocused();
       expect(await events(page)).toEqual(["calculator_used"]);
       await axe(page);
 
+      // 25 orders a day, then 15 short ones, then too few to be worth it whatever the sum says.
+      await orders.fill("25");
+      await expect(after(page)).toHaveText("$1,017.50");
+      await expect(page.getByTestId("calc-says")).toHaveCount(0);
       await orders.fill("15");
+      await minutes.fill("3");
+      await expect(after(page)).toHaveText("−$144.85");
+      await expect(page.getByTestId("calc-says")).toHaveText("At this volume, BetterDesk probably isn’t worth it yet.");
+      await minutes.fill("60");
+      await orders.fill("5");
+      await expect(page.getByTestId("calc-says")).toHaveText("Below about 10 orders a day, BetterDesk probably isn’t worth it yet. Talk to us before you pay for setup.");
+      await minutes.fill("10");
+      await orders.fill("15");
+      await hourly.fill("0");
+      await expect(page.getByTestId("calc-hours")).toHaveCount(0);
+      await hourly.fill("27");
+
       await share.fill("100");
       await expect(after(page)).toHaveText("$1,017.50");
       await share.fill("0");
       await expect(after(page)).toHaveText("−$400.00");
 
-      for (const bad of ["", "   ", "-5", "abc", "1e3", "150"]) {
+      for (const bad of ["", "   ", "-5", "abc", "1e3", "150", "5."]) {
         await share.fill(bad);
+        await share.blur();
         await expect(share).toHaveAttribute("aria-invalid", "true");
         // No number is shown for a number that is not there. Only the fixed monthly price stays.
-        await expect(result.locator("dd").filter({ hasText: "No result yet" })).toHaveCount(4);
+        await expect(page.getByTestId("calc-time")).toContainText("No result yet");
+        await expect(after(page)).toContainText("No result yet");
+        await expect(how.locator("dd").filter({ hasText: "No result yet" })).toHaveCount(6);
         await expect(page.getByTestId("calc-says")).toHaveText("Fix the marked numbers to see a result.");
       }
       await axe(page);
       await share.fill("60");
       await expect(after(page)).toHaveText("$450.50");
 
-      await orders.fill("60");
-      await expect(page.getByTestId("calc-over")).toContainText("not a quote");
+      // Exactly 1,000 orders a month is included. One more is a conversation, with no price attached.
+      await days.fill("20");
+      await orders.fill("50");
+      await expect(page.getByTestId("calc-over")).toHaveCount(0);
+      await expect(after(page)).toHaveText("$2,300.00");
+      await days.fill("7");
+      await orders.fill("143");
+      await expect(page.getByTestId("calc-over")).toContainText("That is more than 1,000 orders a month.");
+      await expect(after(page)).toHaveCount(0);
+      await expect(page.getByTestId("calc-cover")).toHaveCount(0);
+      await expect(how.getByText("Our monthly fee")).toHaveCount(0);
+      await expect(page.getByTestId("calc-time")).toHaveText("100.1 hours");
+      await expect(page.getByTestId("calc-over").getByRole("link", { name: "Talk to us about your volume" })).toHaveAttribute("href", "/contact?about=volume#call");
+      await axe(page);
       await page.getByRole("button", { name: "Reset to starting numbers" }).click();
       await expect(after(page)).toHaveText("$450.50");
       await expect(page.getByTestId("calc-over")).toHaveCount(0);
@@ -405,9 +517,11 @@ test.describe("visitor journeys", () => {
     await page.goto("/industries/wholesale-nurseries");
     await page.getByRole("link", { name: "How it works, step by step" }).click();
     await expect(page).toHaveURL(/\/how-it-works$/);
-    await page.getByRole("link", { name: "Estimate what it could save" }).click();
-    await expect(page).toHaveURL(/\/pricing#calculator$/);
-    await expect(page.getByRole("heading", { name: /What could it save you/ })).toBeInViewport();
+    await page.getByRole("link", { name: "What it costs" }).click();
+    await expect(page).toHaveURL(/\/pricing$/);
+    await page.getByRole("heading", { name: "Is it worth it at your volume?" }).scrollIntoViewIfNeeded();
+    await page.getByLabel(/Orders a day/).fill("4");
+    await expect(page.getByTestId("calc-says")).toHaveText("At this volume, BetterDesk probably isn’t worth it yet.");
     await page.locator("main").getByRole("link", { name: "Talk to us" }).last().click();
     await expect(page).toHaveURL(/\/contact#call$/);
     await page.goBack();
@@ -513,7 +627,7 @@ test.describe("which maple: words, check and pictures", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Packaging" }).click();
     await expect(total(page)).toHaveText("$378.00");
-    await page.getByRole("button", { name: "Start again" }).click();
+    await page.getByRole("button", { name: "Nursery" }).click();
     await page.getByRole("radio", { name: /MAP-24/ }).check();
     await page.getByRole("button", { name: "Approve", exact: true }).click();
     await expect(page.getByTestId("approved")).toBeVisible();
@@ -667,12 +781,13 @@ test.describe("the leaves in the opening", () => {
 test("the two links to the other samples open them, and never throw away an answer", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
-  await page.getByRole("link", { name: "Check that order" }).click();
+  await page.getByRole("link", { name: "Check the order" }).click();
   await expect(page.getByRole("button", { name: "Packaging" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".demo")).toBeInViewport();
   await page.getByRole("checkbox", { name: "Yes, 12 bundles is right" }).check();
-  await page.getByRole("link", { name: "Check that order" }).click();
+  await page.getByRole("link", { name: "Check the order" }).click();
   await expect(page.getByRole("checkbox", { name: "Yes, 12 bundles is right" })).toBeChecked();
+  await page.locator("#change").scrollIntoViewIfNeeded();
   await page.getByRole("link", { name: "Check PO 7731" }).click();
   await expect(page.getByRole("button", { name: "Cleaning supplies" })).toHaveAttribute("aria-pressed", "true");
 });
@@ -699,7 +814,7 @@ test("a change of mind while the container travels sends it home, and leaves one
 
 test("each page has its own title and description, and a picture for shared links", async ({ request }) => {
   const seen = new Set<string>();
-  for (const path of ["/", "/how-it-works", "/demo", "/pricing", "/industries/wholesale-nurseries", "/security", "/about", "/contact", "/privacy", "/terms"]) {
+  for (const path of ROUTES) {
     const html = await (await request.get(path)).text();
     const read = (re: RegExp) => html.match(re)?.[1] ?? "";
     const title = read(/<title>([^<]+)</), about = read(/<meta name="description" content="([^"]+)"/);
@@ -709,7 +824,7 @@ test("each page has its own title and description, and a picture for shared link
     expect(read(/<meta property="og:image:alt" content="([^"]+)"/), path).toContain("Stop retyping emailed orders");
     seen.add(title).add(about);
   }
-  expect(seen.size).toBe(20);
+  expect(seen.size).toBe(ROUTES.length * 2);
 });
 
 test("tabbing through the bar never moves the page", async ({ page }) => {
@@ -749,10 +864,14 @@ test("very large numbers stay on one line in the calculator", async ({ page }) =
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     const inputs = page.locator(".sheet-row input");
+    const whole = (id: string) => page.getByTestId(id).evaluate((e: HTMLElement) => e.scrollWidth <= e.clientWidth && e.offsetHeight < parseFloat(getComputedStyle(e).fontSize) * 1.5);
+    // The most that still has a price, then the most that can be typed.
+    for (const [i, v] of ["33", "999", "30", "500", "100"].entries()) await inputs.nth(i).fill(v);
+    await expect(page.getByTestId("calc-after")).toHaveText(/^\$[\d,]+/);
+    expect(await whole("calc-after")).toBe(true);
     for (const [i, v] of ["999", "100", "30", "500", "100"].entries()) await inputs.nth(i).fill(v);
-    const out = page.getByTestId("calc-after");
-    await expect(out).toHaveText("$24,974,600");
-    expect(await out.evaluate((e: HTMLElement) => e.scrollWidth <= e.clientWidth && e.offsetHeight < parseFloat(getComputedStyle(e).fontSize) * 1.5)).toBe(true);
+    await expect(page.getByTestId("calc-time")).toHaveText("49,950 hours");
+    expect(await whole("calc-time")).toBe(true);
   }
 });
 
@@ -761,7 +880,7 @@ test("the bar takes the tone of the section under it", async ({ page }) => {
   await page.goto("/");
   const bar = page.locator(".site-header");
   await expect(bar).toHaveAttribute("data-tone", "light");
-  for (const [id, tone] of [["desk", "sun"], ["purple", "dark"], ["words", "light"], ["price", "sun"]]) {
+  for (const [id, tone] of [["desk", "sun"], ["change", "dark"], ["others", "light"], ["price", "sun"]]) {
     await page.evaluate((i) => scrollTo({ top: scrollY + document.getElementById(i)!.closest(".tile")!.getBoundingClientRect().top + 60, behavior: "instant" }), id);
     await expect(bar).toHaveAttribute("data-tone", tone);
   }
@@ -815,16 +934,34 @@ test("the three sample names share one row on every common phone width", async (
   }
 });
 
-test("words never lie on the things in a picture", async ({ page }) => {
+test("somebody who stops with the ten boxes on the screen sees ten", async ({ page }) => {
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.mouse.move(width / 2, height / 2);
+    const two = page.locator('[data-reveal="set"]');
+    // By hand, to the first place where the two added boxes are wholly on the screen, and no further.
+    for (let i = 0; i < 200; i++) {
+      const r = await two.evaluate((e) => e.getBoundingClientRect().bottom - innerHeight);
+      if (r <= 0) break;
+      await page.mouse.wheel(0, Math.min(Math.max(r, 40), 400));
+      await page.waitForTimeout(30);
+    }
+    await expect.poll(() => two.evaluate((e) => Number(getComputedStyle(e).opacity)), { message: `${width}`, timeout: 2500 }).toBe(1);
+  }
+});
+
+test("words never lie on the cartons in the dark picture", async ({ page }) => {
   await page.goto("/");
-  for (const width of [1024, 1100, 1280, 1440, 1920, 2560]) {
+  for (const width of [320, 390, 768, 1024, 1100, 1280, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: 900 });
-    const [end, bottle] = await page.evaluate(() => {
-      const words = document.createRange(), pic = document.querySelector(".stage-side img")!.getBoundingClientRect();
-      words.selectNodeContents(document.querySelector(".stage-side .stage-in")!);
-      return [Math.max(...[...words.getClientRects()].map((r) => r.right)), pic.left + pic.width * 0.47];
+    const [end, cartons] = await page.evaluate(() => {
+      const words = document.createRange(), art = document.querySelector<HTMLImageElement>(".change-art img")!, pic = art.getBoundingClientRect();
+      words.selectNodeContents(document.querySelector(".change")!);
+      // The top of the first carton, measured on the two renders.
+      return [Math.max(...[...words.getClientRects()].map((r) => r.bottom)), pic.top + pic.height * (/_phone-/.test(art.currentSrc) ? 0.27 : 0.31)];
     });
-    expect(end, `${width}`).toBeLessThan(bottle - 12);
+    expect(end, `${width}`).toBeLessThan(cartons);
   }
 });
 
@@ -933,7 +1070,8 @@ test.describe("footer", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/pricing");
     const foot = page.getByRole("contentinfo");
-    for (const g of ["Explore", "BetterDesk", "Legal"]) await expect(foot.getByRole("list", { name: g })).toBeVisible();
+    for (const g of ["Explore", "BetterDesk", "Examples"]) await expect(foot.getByRole("list", { name: g })).toBeVisible();
+    await expect(foot.getByRole("list", { name: "Examples" }).getByRole("link")).toHaveText(["Quotes Planned", "Orders New service", "Bills Planned", "Collections Planned"]);
     await expect(foot).toContainText("The product pictures are computer-made and do not show real stock.");
     await foot.getByRole("link", { name: "Back to top" }).click();
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
@@ -969,7 +1107,7 @@ test("retyping a number in the calculator moves nothing", async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/pricing");
     const field = page.getByLabel(/Orders a day/);
-    const places = () => page.locator("#calculator").evaluate((el) => [...el.querySelectorAll(".sheet-row, .sheet-out, .sheet-net")].map((x) => Math.round(x.getBoundingClientRect().top - el.getBoundingClientRect().top)));
+    const places = () => page.locator("#calculator").evaluate((el) => [...el.querySelectorAll(".sheet-row, .sheet-out, .results > div")].map((x) => Math.round(x.getBoundingClientRect().top - el.getBoundingClientRect().top)));
     const before = await places();
     await field.click();
     await field.press("End");
@@ -1007,6 +1145,98 @@ test("browser text at 200% on a phone wraps instead of pushing the page sideways
     await page.goto(r);
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), r).toBeLessThanOrEqual(0);
+  }
+});
+
+test("browser text at 200% on a phone leaves every label room for whole words", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 32 } });
+  // Text squeezed beside a figure runs one letter to a line. No page may do that, before or after its buttons have been used.
+  const squeezed = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("main dt, main dd, main p, main h2, main h3, main h4, main label")].flatMap((e) => {
+    if (!e.getClientRects().length || e.closest(".sr-only, table")) return [];
+    const g = document.createRange();
+    const words = [...e.childNodes].filter((n) => n.nodeType === 3 && (n.textContent ?? "").trim().length > 5);
+    return words.flatMap((n) => { g.selectNodeContents(n); const lines = new Set([...g.getClientRects()].map((r) => Math.round(r.top))).size, long = (n.textContent ?? "").trim().length; return long / lines < 3.2 ? [`${lines} lines: ${n.textContent}`] : []; });
+  }));
+  await page.goto("/workflows#quotes");
+  await page.getByText("I’ll take this").click();
+  expect(await squeezed()).toEqual([]);
+  await page.goto("/workflows#collections");
+  await page.getByRole("button", { name: "Check the payment" }).click();
+  expect(await squeezed()).toEqual([]);
+  for (const r of ["/workflows#bills", "/workflows#orders", "/demo", "/demo#sample-cleaning", "/demo#sample-packaging", "/"]) {
+    await page.goto("about:blank");
+    await page.goto(r);
+    expect(await squeezed(), r).toEqual([]);
+  }
+});
+
+test("each page's own file fits in the first trip over a slow line", async ({ request }) => {
+  // A server sends about 14.6 KB before it has to wait for an answer. One byte more costs a phone another 150 ms, and it has done so before.
+  for (const url of ROUTES) expect(gzipSync(await (await request.get(url)).body()).length, url).toBeLessThan(13_800);
+});
+
+test("the first Tab after opening the phone menu goes into the menu", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Menu" }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link").first()).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByRole("link", { name: "BetterDesk" }).first()).toBeFocused();
+});
+
+test("whatever gets the focus is on the screen, and a tap never throws the page", async ({ page }) => {
+  const seen = () => page.evaluate(() => { const r = document.activeElement!.getBoundingClientRect(); return r.bottom > 60 && r.top < innerHeight && r.height > 0; });
+  for (const [width, height] of [[390, 844], [320, 256], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("about:blank");
+    await page.goto("/demo#sample-packaging");
+    await page.getByLabel("Yes, 12 bundles is right").focus();
+    await page.keyboard.press("Space");
+    await page.locator(".approve").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("approved")).toBeVisible();
+    expect(await seen(), `approved ${width}`).toBe(true);
+    await page.getByRole("button", { name: "Start again" }).focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(100);
+    expect(await seen(), `again ${width}`).toBe(true);
+    await page.goto("/workflows#collections");
+    await page.getByRole("button", { name: "Check the payment" }).focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(100);
+    expect(await seen(), `payment ${width}`).toBe(true);
+  }
+  // Approve pressed near the bottom of the window: the page goes no further than it takes to read the answer.
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("about:blank");
+  await page.goto("/demo#sample-packaging");
+  await page.getByText("Yes, 12 bundles is right").click();
+  await page.locator(".approve").evaluate((e) => window.scrollBy({ top: e.getBoundingClientRect().bottom - innerHeight + 12, behavior: "instant" }));
+  const before = await page.evaluate(() => scrollY);
+  await page.locator(".approve").click();
+  await page.waitForTimeout(900);
+  await expect(page.getByTestId("approved")).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => scrollY) - before).toBeLessThan(200);
+});
+
+test("nothing moves under somebody who is typing", async ({ page }) => {
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("about:blank");
+    await page.goto("/demo#sample-cleaning");
+    await page.getByText("Review a change to").click();
+    const top = (sel: string) => page.locator(sel).first().evaluate((e) => Math.round(e.getBoundingClientRect().top + scrollY));
+    const from = await top(".approve"), box = page.getByRole("textbox", { name: /How many boxes/ });
+    for (const n of ["1", "10"]) { await box.fill(n); await page.waitForTimeout(n === "1" ? 0 : 750); expect(await top(".approve"), `${n} at ${width}`).toBe(from); }
+    await page.goto("/pricing");
+    const line = await top("#calculator details"), orders = page.getByLabel(/Orders a day/);
+    // A pause on 1, an empty box, a small number, and more than a thousand orders a month.
+    for (const n of ["1", "", "8", "100", "25"]) { await orders.fill(n); await page.waitForTimeout(750); expect(Math.abs(await top("#calculator details") - line), `${n} orders at ${width}`).toBeLessThanOrEqual(2); }
   }
 });
 
@@ -1156,17 +1386,22 @@ test.describe("what a screen reader hears in the demo", () => {
     await page.getByRole("button", { name: "Approve", exact: true }).click();
     await expect(page.locator(":focus")).toContainText("Approved. In a real setup, this would now go into your system.");
     await page.getByRole("button", { name: "Start again" }).click();
-    await expect(said).toHaveText("Started again with the nursery order.");
+    await expect(said).toHaveText("Started this order again.");
     await page.getByRole("button", { name: "Cleaning supplies" }).click();
     await expect(said).toHaveText("Cleaning supplies sample order.");
-    await page.getByRole("radio", { name: "Stop, it’s a duplicate." }).check();
+    await page.getByRole("radio", { name: "Review a change to PO 7731" }).check();
+    await page.getByRole("textbox", { name: /How many boxes/ }).fill("18");
+    await expect(said).toHaveText("They changed the first order. They didn’t order both quantities.");
+    await page.getByRole("textbox", { name: /How many boxes/ }).fill("10");
+    await expect(said).toHaveText("10 boxes. $74.00 becomes $92.50.");
+    await page.getByRole("radio", { name: "Stop as a duplicate" }).check();
     await expect(page.locator(":focus")).toContainText("Stopped as a duplicate. Nothing was approved.");
   });
 
   test("the arrow keys never stop an order by accident", async ({ page }) => {
     await page.goto("/demo");
     await page.getByRole("button", { name: "Cleaning supplies" }).click();
-    const fresh = page.getByRole("radio", { name: "New order" }), stop = page.getByRole("radio", { name: "Stop, it’s a duplicate." });
+    const fresh = page.getByRole("radio", { name: "Review a change to PO 7731" }), stop = page.getByRole("radio", { name: "Stop as a duplicate" });
     await fresh.focus();
     await page.keyboard.press("Space");
     await expect(fresh).toBeChecked();
@@ -1184,7 +1419,7 @@ test("the calculator says its result once the typing stops", async ({ page }) =>
   const said = page.locator("#calculator [role=status]");
   await expect(said).toHaveText("");
   await page.getByLabel(/^Orders a day/).fill("30");
-  await expect(said).toHaveText("After the fee: $1,301.00 a month.");
+  await expect(said).toHaveText("63 hours back each month. $1,301.00 a month after the fee, before setup.");
 });
 
 test("on paper every fold is open and no label lies on the picture", async ({ page }) => {

@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { LastLeaf } from "./LastLeaf";
 import { Picture } from "./Picture";
+import { WORKFLOWS, statusText } from "@/lib/workflows/registry";
 import { CONTACT_EMAIL, CONTACT_PHONE, LEGAL_NAME, SITE_NAME, telHref } from "@/lib/site";
 
 const GROUPS = [
   { name: "Explore", links: [
     { href: "/how-it-works", label: "How it works" },
+    { href: "/workflows", label: "Workflows" },
     { href: "/demo", label: "Demo" },
     { href: "/pricing", label: "Pricing" },
     { href: "/industries/wholesale-nurseries", label: "Wholesale nurseries" },
@@ -14,8 +16,6 @@ const GROUPS = [
     { href: "/about", label: "About" },
     { href: "/security", label: "Security" },
     { href: "/contact", label: "Contact" },
-  ] },
-  { name: "Legal", links: [
     { href: "/privacy", label: "Privacy" },
     { href: "/terms", label: "Terms" },
   ] },
@@ -39,6 +39,13 @@ export function Footer() {
               </ul>
             </div>
           ))}
+          <div>
+            <p className="foot-name" id="foot-examples">Examples</p>
+            {/* Plain links: the page opens the sheet that its address names. */}
+            <ul aria-labelledby="foot-examples">
+              {Object.values(WORKFLOWS).map((w) => <li key={w.id}><a href={w.href} className="foot-link">{w.name} <small>{statusText(w.status)}</small></a></li>)}
+            </ul>
+          </div>
           {(CONTACT_EMAIL || CONTACT_PHONE) && (
             <div>
               <p className="foot-name" id="foot-reach">Reach us</p>

@@ -1,6 +1,117 @@
-# Design audit: golden maple
+# Design audit
 
-What was measured, what was wrong, what was changed, and what is still open. Every number here came out of a command that was run on this branch. Where something was not checked, it says so.
+What was measured, what was wrong, what was changed, and what is still open. Every number came out of a command that was run on the branch named. Where something was not checked, it says so. The newest work comes first.
+
+# The second email, 26 December 2026
+
+The site showed one order arriving. It now also shows the email that comes the next morning: "Make that 10 boxes for Friday", on a purchase order that already has eight. A new page, `/workflows`, shows a quote, the same order, a supplier's bill and a payment. Only order entry is a service people can ask for. The other three say "Planned" wherever they are named.
+
+- Branch: `design/second-email-v7`, from `f82849d`. A local commit. It does not change the live site.
+- Machine: Linux container, four shared processor cores, no graphics card, Chromium with Playwright 1.65.0. Firefox, Safari, Edge, a physical phone and a screen reader were not available. Phone results come from a simulated phone.
+- Screenshots, recordings and measurement files are private and stay outside the repository.
+
+## Before and after
+
+| Home page | 390 x 844, before | after | 1440 x 900, before | after |
+|---|---:|---:|---:|---:|
+| The demo starts at | 1,951 px | 1,773 px | 2,853 px | 2,628 px |
+| The first choice in the demo | 2,437 px | 2,239 px | 3,452 px | 3,183 px |
+| Page height | 8,598 px | 8,775 px | 8,898 px | 8,665 px |
+
+On a phone the page is 177 px longer, which is a fifth of a screen. The dark scene and the list of other emails took the place of three scenes, and the footer has four more links.
+
+## What was wrong, and what became of it
+
+**In the old version**
+
+| Found | Fixed |
+|---|---|
+| "Is this a duplicate?" offered "New order", which is how an order gets shipped twice | The question is now what the second email means: change the order, stop it, or ask. A change needs the new total typed in. 2 and 18 are refused, each with its reason |
+| A purple bottle and "the purple stuff again", which had nothing to do with an order desk | Gone from the text, the pictures, the item list and the share picture. Eight glove boxes and two more tell the same story as the words |
+| "Start again" went back to the nursery order | It stays on the order you are on |
+| The calculator's big figure was called time and was dollars | Hours first, then dollars after the fee, each with its own label. Under ten orders a day it says the service probably isn't worth it yet |
+
+**In the first build of this one.** Three separate AI agents went through it: a code reviewer, a first-time buyer and copy critic, and a tester told to break it. They had not written the code. None of them is a customer, and this is not user research.
+
+| Found | Fixed |
+|---|---|
+| A quick second tap landed on the button that had just appeared under the finger | A tap on the same spot within 450 ms is not an answer |
+| After Back, or a tap before the scripts arrived, the marked choice and the sheet disagreed | The page reads what is marked and follows it |
+| "Skip to content" or "Back to top" changed the open example | An address that names no example leaves the open one alone |
+| A subject picked on one page stuck to the contact form later | It is read from the address each time |
+| With text at 150% or 200% on a phone, labels ran one letter to a line | Rows stack. A test holds this |
+| The keyboard focus went off the screen after "Start again" and "Check the payment" | The page scrolls just far enough. A test holds this |
+| Approve and the calculator's lines moved while somebody typed | Their place is kept for them. Measured at nine widths, 0 or 1 px |
+| Links into the demo landed with the heading cut by the bar | Clear of it at 390 and 1440 |
+| The two added boxes stayed hidden for somebody who stopped scrolling early | They come after 700 ms |
+| Two story lines lay on top of each other for a moment | The old one goes first |
+| A leaf crossed Dana's email on a phone | The last one is gone before the email starts |
+| The first Tab in the phone menu went past the menu | It goes into it |
+| Savings were off by a cent for some hourly costs | Rounded to the cent before anything is added |
+
+**Found by the last measurements**
+
+| Found | Fixed |
+|---|---|
+| The home page's own file had grown to 15.1 KB. A server sends about 14.6 KB before it waits for an answer, so a slow phone waited one more round trip | Picture file names were written into the page twice. They are now written once: 13.5 KB. A test holds every page under 13.8 KB |
+| Class names were being made from words in tests and scripts | Only `app`, `components` and `lib` are read |
+
+A stylesheet for each page was tried and taken out again. It saved 0.15 s on the local test server, which opens a new connection for each file. Over HTTP/2, which is how a real host serves the site, it saved nothing, and the browser logged a warning on every page.
+
+## Lighthouse, phone, three cold loads each
+
+Lighthouse 13.9.1, its standard slow phone: 150 ms round trip, 1.6 Mbit/s, processor four times slower. Production build on the local server.
+
+| Page | Performance | Accessibility | Largest paint, median (range) | Before | Layout shift | Blocking time | Weight |
+|---|---|---|---:|---:|---:|---|---:|
+| Home | 99, 99, 98 | 100 | 2,258 ms (2,257 to 2,260) | 2,184 ms | 0 | 61, 60, 88 ms | 521 KB |
+| Demo | 100, 100, 100 | 100 | 907 ms (906 to 909) | 757 ms | 0 | 52, 61, 72 ms | 391 KB |
+| Workflows | 100, 100, 100 | 100 | 1,059 ms (1,058 to 1,060) | new | 0 | 44, 60, 55 ms | 395 KB |
+| Pricing | 99, 99, 99 | 100 | 908 ms (908 to 909) | 756 ms | 0 | 110, 108, 108 ms | 343 KB |
+
+Demo and Pricing paint 0.15 s later here because the shared stylesheet grew from 13.6 to 15.2 KB, past the same limit. Behind a local HTTP/2 front, old and new were level in three runs each: home 1,355 and 1,353 ms, demo 903 and 902 ms.
+
+Best practice is 100 on all four. The search score of a local build is 61, on purpose: every build except the live one tells search engines to stay away. These are laboratory numbers from one machine. There is no field data.
+
+## Scrolling
+
+Ten seconds of steady scrolling, down and back up over the opening and the story. A perfect run has 600 frames.
+
+| Device, simulated | Frames | 95 of 100 frames within | Longest | Tasks over 50 ms |
+|---|---:|---:|---:|---|
+| 1440 x 900 | 600 | 16.7 ms | 16.8 ms | none |
+| 1440 x 900, processor four times slower | 541 | 33.3 ms | 100 ms | 9, from 50 to 111 ms |
+| 390 x 844 at 3x, four times slower | 573 | 16.8 ms | 66.6 ms | 1, 68 ms |
+| 390 x 844, two cores, six times slower | 537 | 33.3 ms | 83 ms | 1, 87 ms |
+
+About the same as before on the wide window, and 12 to 16 frames worse on the simulated phones, where runs differ by up to 26. The gust drawn on the way down and on the way back up was the same picture, dot for dot, at both places compared.
+
+## Commands and results
+
+| Command | Result |
+|---|---|
+| `npm run typecheck`, `npm run lint` | Clean |
+| `npm test` | 89 of 89 |
+| `npm run build` | Passes |
+| `npm run test:e2e` | 125 of 125 |
+| `npm run test:db` | Not run. Nothing in the database code changed |
+| `npm run release-check` | **Not ready to launch, 17 items**, the same as before. See "Before any launch" below |
+
+axe runs on every page, and on each example in its first and last state: no violations. That is not a claim of conformance. Also run: 216 combinations of address and window from 320 to 1920 px (no sideways scroll, no broken picture, no target under 44 px, no console message), 200% text, print, forced colours, no scripts, keyboard only, and nine pages for breaches of the site's own security rules.
+
+Five made-up visitors were walked through on a simulated phone: an owner, a packaging operator, a bookkeeper, somebody with few orders, and somebody in a hurry. Each could finish. That shows the paths work. It does not show that people find them.
+
+## Still open
+
+- Nobody outside has seen this version. The first question to ask a new viewer, after five seconds: who is it for, what arrives, who approves?
+- The site does not say how much of the work is software and how much is a person at BetterDesk. That is for the founder to decide and say.
+- The calculator accepts plain numbers only. "1,000" and "$27" are marked as errors, on purpose.
+- The leaves stop with the scroll. A visitor who stops halfway sees them hang in the air.
+- At 320 px with text at 200%, one or two long words still break in the middle.
+
+# Golden maple, 25 December 2026
+
+This part describes the version before, as it was written then. Its purple scene and its duplicate question no longer exist.
 
 - Branch: `design/golden-maple-v6`, from `e992cd4`, the version live on betterdesk.ai on 25 December 2026. This work is a local commit. It does not change the live site.
 - Machine: Linux container, four shared processor cores, no graphics card, Chromium with Playwright 1.65.0. Firefox, Safari, Edge and physical phones were not available. Nothing below says how the site behaves there.
@@ -202,12 +313,12 @@ Out of 10, by the person who built it, which is a poor judge. Where the critic g
 
 None reaches 9.5.
 
-## Still open
+## Still open then
 
 Changes that would be a new feature or go against the brief, so they were not made:
 
-- Demo: "Start again" always returns to the nursery order. It could stay on the current one.
-- Demo: packaging could offer "No, ask the customer" with an ending of its own.
+- Demo: "Start again" always returns to the nursery order. *Done since.*
+- Demo: packaging could offer "No, ask the customer" with an ending of its own. *A line under the box now says to leave it unchecked and ask.*
 - The leaves stop with the scroll. A visitor who stops halfway sees them hang in the air.
 
 Before any launch:

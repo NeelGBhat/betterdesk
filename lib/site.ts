@@ -32,6 +32,7 @@ export const DEMO_LABEL = "Try the demo";
 export const PUBLIC_ROUTES = [
   "/",
   "/how-it-works",
+  "/workflows",
   "/demo",
   "/pricing",
   "/industries/wholesale-nurseries",
@@ -44,7 +45,7 @@ export const PUBLIC_ROUTES = [
 
 export const NAV = [
   { href: "/how-it-works", label: "How it works" },
+  { href: "/workflows", label: "Workflows" },
   { href: "/demo", label: "Demo" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/industries/wholesale-nurseries", label: "Nurseries" },
 ] as const;

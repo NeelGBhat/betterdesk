@@ -38,11 +38,11 @@ function light(nx: number, ny: number, nz: number, sun: number[], vx: number, vy
 
 /** The canvas reaches this far below the picture, so a leaf that leaves at the bottom fades on the way out and is never cut off. */
 const TAIL = 0.16;
-type Options = { cast: Cast; fly: number; specks: number; keep: readonly Zone[]; wall: number; air: Air };
+type Options = { cast: Cast; fly: number; specks: number; keep: readonly Zone[]; wall: number; out: readonly [number, number]; air: Air };
 
 const rest = () => new Promise<void>((go) => setTimeout(go));
 
-export async function scene(canvas: HTMLCanvasElement, { cast, fly, specks, keep, wall, air }: Options) {
+export async function scene(canvas: HTMLCanvasElement, { cast, fly, specks, keep, wall, out, air }: Options) {
   const g = canvas.getContext("2d");
   if (!g) return null;
   const run: Flight = await flightInPieces(rest, cast, fly, keep, air), pose = new Float32Array(run.count * PER), { pieces, veins, ribs, outline } = shape(), { view, eye, sun } = cast;
@@ -158,7 +158,7 @@ export async function scene(canvas: HTMLCanvasElement, { cast, fly, specks, keep
       const list = cast.leaves.map((_, i) => i * PER).map((o) => ({ o, at: project(view, pose[o], pose[o + 1], pose[o + 2]) })).filter(({ at }) => at[0] > -0.2 && at[0] < 1.2 && at[1] < 1 + TAIL && at[2] > 0.4).sort((a, b) => b.at[2] - a.at[2]);
       if (p > 0) for (const { o } of list) if (pose[o + 12] > 0) shadow(o, o / PER);
       dust(p);
-      for (const { o, at } of list) { g.globalAlpha = Math.min(1, (1 + TAIL - 0.02 - at[1]) / (TAIL * 0.6)); if (g.globalAlpha > 0 && at[1] < 1 + TAIL - 0.02) leaf(o, o / PER); }
+      for (const { o, at } of list) { if (at[1] >= out[1]) continue; g.globalAlpha = Math.min(1, (out[1] - at[1]) / (out[1] - out[0])); leaf(o, o / PER); }
       g.globalAlpha = 1;
     },
     /** The device cannot keep up. First the dust goes, then fine detail. The leaves stay. True when the drawing needs a new size. */

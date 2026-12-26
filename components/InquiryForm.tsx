@@ -7,6 +7,8 @@ import {
   fieldErrors, inquirySchema, type InquiryField,
 } from "@/lib/inquiry/schema";
 import { CONTACT_EMAIL } from "@/lib/site";
+import { NOT_YET, noteFor, TOPICS, type Topic } from "@/lib/topics";
+import { TopicLink } from "./TopicLink";
 
 const LABELS: Record<InquiryField, string> = {
   name: "Name", company: "Company", email: "Work email", phone: "Phone", sells: "What do you sell?",
@@ -27,6 +29,9 @@ export function InquiryForm() {
   const summary = useRef<HTMLDivElement | null>(null);
   const result = useRef<HTMLDivElement | null>(null);
   const sentOnce = useRef(false);
+  // What to read next takes the focus once it is on the page, however long that takes.
+  const [tell, setTell] = useState<{ what: "summary" | "result" } | null>(null);
+  useEffect(() => { if (tell) (tell.what === "summary" ? summary : result).current?.focus(); }, [tell]);
 
   // Anything typed before the scripts were ready is on the page but not in here yet. Take it over, or the next letter would wipe it.
   const form = useRef<HTMLFormElement | null>(null);
@@ -34,6 +39,10 @@ export function InquiryForm() {
     const typed = [...new FormData(form.current ?? undefined)].filter(([k, v]) => k in EMPTY_INQUIRY && v !== "");
     if (typed.length) setValues((p) => ({ ...p, ...Object.fromEntries(typed) }));
   }, []);
+
+  // A link from one of the examples says what it was about. That goes into the optional message, and only while the message is empty.
+  const [topic, setTopic] = useState<Topic | null>(null);
+  const about = (t: Topic | null) => { setTopic(t); setValues((p) => ({ ...p, notes: noteFor(t, p.notes) })); };
 
   const set = (k: InquiryField, v: string) => {
     setValues((p) => ({ ...p, [k]: v }));
@@ -47,7 +56,7 @@ export function InquiryForm() {
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error.issues));
       setStatus("idle");
-      requestAnimationFrame(() => summary.current?.focus());
+      setTell({ what: "summary" });
       return;
     }
     setErrors({});
@@ -75,7 +84,7 @@ export function InquiryForm() {
       } else if (r.status === 422 && data?.errors) {
         setErrors(data.errors);
         setStatus("idle");
-        requestAnimationFrame(() => summary.current?.focus());
+        setTell({ what: "summary" });
         return;
       } else {
         setRateLimited(r.status === 429);
@@ -86,7 +95,7 @@ export function InquiryForm() {
     } finally {
       clearTimeout(timer);
     }
-    requestAnimationFrame(() => result.current?.focus());
+    setTell({ what: "result" });
   }
 
   if (status === "sent") {
@@ -112,6 +121,7 @@ export function InquiryForm() {
 
   return (
     <form ref={form} noValidate onSubmit={submit} className="light card lift p-7 sm:p-10" aria-describedby="f-helper">
+      <TopicLink on={about} />
       <div ref={summary} tabIndex={-1} className="outline-none">
         {errorList.length > 0 && (
           <div role="alert" className="mb-5 rounded-2xl border border-bad p-4">
@@ -138,6 +148,7 @@ export function InquiryForm() {
         <div className="sm:col-span-2">
           {label("notes")}
           <p className="hint !mt-0 mb-2" id="f-notes-h">Which part takes longest to type? Describe it in a sentence or two. <span id="f-helper">{HELPER_TEXT}</span></p>
+          {topic && TOPICS[topic].planned && <p className="hint !mt-0 mb-2" data-testid="topic">{TOPICS[topic].subject}: {NOT_YET.replace(/^./, (c) => c.toLowerCase())}</p>}
           <textarea className="input min-h-24" maxLength={2000} rows={3} {...common("notes")} aria-describedby={describe("notes", "f-notes-h")} onChange={(e) => set("notes", e.target.value)} />
           {err("notes")}
         </div>

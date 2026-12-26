@@ -1,12 +1,26 @@
+"use client";
+
+// The file names are looked up in the browser too. As a server component each picture would write its whole list into the page a second time.
 import { PHOTOS } from "@/lib/photos";
 
 export type CropName = keyof typeof PHOTOS;
 
 /** A full-width picture that comes closer on phones: zoom is how much, at is the point that stays in the middle (0 to 1). */
-export function WideShot({ crop, alt, zoom = 1, at = 0.5, lights = false, first = false, className = "" }: { crop: CropName; alt: string; zoom?: number; at?: number; lights?: boolean; first?: boolean; className?: string }) {
+export function WideShot({ crop, alt, zoom = 1, at = 0.5, first = false, className = "" }: { crop: CropName; alt: string; zoom?: number; at?: number; first?: boolean; className?: string }) {
   return (
-    <div className={`wide-shot ${lights ? "lights" : ""} ${className}`} style={{ "--zoom": zoom, "--at": at } as React.CSSProperties}>
+    <div className={`wide-shot ${className}`} style={{ "--zoom": zoom, "--at": at } as React.CSSProperties}>
       <Picture crop={crop} sizes={`(min-width: 100rem) 100rem, (min-width: 48rem) 100vw, ${Math.round(zoom * 100)}vw`} alt={alt} first={first} />
+    </div>
+  );
+}
+
+/** Eight boxes, and the two that make it ten. The two are their own small picture, laid exactly where they stand. */
+export function TenBoxes({ className = "" }: { className?: string }) {
+  const sizes = "(min-width: 60rem) 62vw, 100vw";
+  return (
+    <div className={`ten ${className}`}>
+      <Picture crop="eight" phone="eight_phone" sizes={sizes} alt="A neat stack of eight glove boxes in low light, and two more set down beside it." />
+      <span className="ten-two" data-reveal="set"><Picture crop="ten" phone="ten_phone" sizes="(min-width: 60rem) 31vw, 50vw" phoneSizes="72vw" alt="" /></span>
     </div>
   );
 }

@@ -16,3 +16,4 @@ docs/redesign/screenshots/r*/
 .jury/
 .hallmark/
 .review/
+__pycache__/

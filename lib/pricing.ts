@@ -42,12 +42,14 @@ export const TERMS = [
   "Custom reports or extra systems are quoted separately.",
 ] as const;
 
-/** The four steps to a working setup. No dates: how long it takes depends on the system it goes into. */
+/** The steps to a working setup. No dates: how long it takes depends on the system it goes into. */
 export const START = [
   { t: "Talk for 15 minutes", d: "Tell us what you sell, how orders arrive and which system you type them into." },
-  { t: "Agree on a target", d: "We put the accuracy target in writing. You share your item list and 20 past orders by a secure route." },
-  { t: "Watch the trial", d: "We set it up and test it on those orders. If it misses the target, you get back everything you paid for setup." },
-  { t: "Go live", d: "Your team gets a short training session. From then on they check and approve instead of typing." },
+  { t: "Agree on a target", d: "We put the accuracy target in writing. Then you share your item list and 20 past orders by a secure route." },
+  { t: "Go through your item list", d: "We do this with you. If a customer buys boxes and you ship bundles, we agree on the count before we test an order." },
+  { t: "Test it on orders it hasn’t seen", d: "We set it up with some of your past orders and try it on the rest. If it misses the target, you get back everything you paid for setup." },
+  { t: "Compare for a week", d: "Your team types orders as usual while BetterDesk prepares the same ones. You see every difference." },
+  { t: "Go live when you’re ready", d: "Your team gets a short training session. From then on they check and approve instead of typing." },
 ] as const;
 
 /** BetterDesk next to the two usual ways. Every line has to be true of any client and any portal. */
@@ -70,4 +72,5 @@ export const FAQ = [
   { q: "When do we pay?", a: "Half of setup to start, half when it goes live. Monthly fees begin the month after." },
   { q: "What if we get few orders?", a: "Below about 10 a day, it probably isn’t worth it, and we’ll tell you." },
   { q: "What costs extra?", a: "Custom reports, extra systems and more than 1,000 orders a month." },
+  { q: "What else are you planning?", a: "The $400 covers order entry. Quotes, supplier bills and payment follow-up are examples of what we’re considering next." },
 ] as const;

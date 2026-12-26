@@ -1,4 +1,4 @@
-"""The goods: pots, plants, cartons and bottles, modelled in Blender for scripts/sunlight.py, which lights and photographs them.
+"""The goods: pots, plants, cartons and a packing list, modelled in Blender for scripts/sunlight.py, which lights and photographs them.
 Needs the `bpy` package. Everything is modelled here, so there is nothing to license and nothing that looks like a real brand."""
 import math
 import numpy as np
@@ -235,65 +235,9 @@ def carton(s=12 * IN):
 
 def roll():
     """A roll of clear tape on a paper core."""
-    clear = mat("clear", (0.9, 0.93, 0.95), 0.06, **{"Transmission Weight": 0.82, "IOR": 1.47, "Coat Weight": 0.6})[0]; core = cardboard(); w = 0.048
+    clear = mat("clear", (0.93, 0.66, 0.38), 0.06, **{"Transmission Weight": 0.82, "IOR": 1.47, "Coat Weight": 0.6})[0]; core = cardboard(); w = 0.048
     def ring(n, a, b, m): return lathe(n, [(a, 0), (b - 0.0006, 0), (b, 0.0006), (b, w - 0.0006), (b - 0.0006, w), (a, w), (a, 0)], m, 160)
     return [ring("tape", 0.0415, 0.062, clear), ring("core", 0.0375, 0.0414, core)]
-
-
-PURPLE = (0.42, 0.035, 0.60)
-
-
-def jug(cap=(0.86, 0.86, 0.87)):
-    """A one gallon jug of something purple, with no label, because nobody said what it was."""
-    w, d, h = 0.176, 0.124, 0.265
-    glass = mat("hdpe", (0.965, 0.955, 0.985), 0.2, **{"Transmission Weight": 1.0, "IOR": 1.08, "Coat Weight": 0.9, "Coat Roughness": 0.1})[0]
-    liquid = mat("liquid", PURPLE, 0.06, **{"Transmission Weight": 0.92, "IOR": 1.33})[0]
-    v = liquid.node_tree.nodes.new("ShaderNodeVolumeAbsorption"); v.inputs["Color"].default_value = (0.72, 0.12, 0.80, 1); v.inputs["Density"].default_value = 17
-    liquid.node_tree.links.new(v.outputs[0], liquid.node_tree.nodes["Material Output"].inputs["Volume"])
-
-    def body(k, top, mt, name):
-        n = 96; a = np.linspace(0, 2 * math.pi, n, endpoint=False); p = 0.36
-        sx, sy = np.sign(np.cos(a)) * np.abs(np.cos(a)) ** p, np.sign(np.sin(a)) * np.abs(np.sin(a)) ** p
-        rows = [(0.86, 0.0), (0.955, 0.003), (0.99, 0.012), (1, 0.026), (1, 0.6), (1, 0.70), (0.985, 0.76), (0.93, 0.82), (0.80, 0.872), (0.60, 0.91), (0.40, 0.935), (0.30, 0.95)]
-        vs, cut = [], top / h
-        for s, z in rows:
-            if z > cut: s = np.interp(cut, [r[1] for r in rows], [r[0] for r in rows]); z = cut
-            q = max(0.0, (z - 0.70) / 0.25)  # The shoulders turn from a rounded square into a round neck, set to one side.
-            x = (1 - q) * sx * w / 2 * s + q * np.cos(a) * 0.062 * s + 0.030 * q
-            y = (1 - q) * sy * d / 2 * s + q * np.sin(a) * 0.062 * s
-            vs.append(np.c_[x * k, y * k, np.full(n, z * h + (0.0016 if k < 1 else 0))])
-            if z >= cut: break
-        v = np.concatenate(vs); m = len(vs)
-        f = [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(m - 1) for j in range(n)]
-        f += [list(range(n))[::-1], list(range((m - 1) * n, m * n))]
-        o = mesh(name, v, f, mt); sb = o.modifiers.new("s", "SUBSURF"); sb.levels = sb.render_levels = 2
-        o.data.edges.foreach_set("use_seam", np.zeros(len(o.data.edges), bool)); return o
-
-    shell, fill = body(1, h, glass, "shell"), body(0.965, h * 0.79, liquid, "fill")
-    neck = lathe("neck", [(0.0185, 0), (0.0185, 0.018)], glass, 96); neck.location = (0.030, 0, h * 0.945)
-    ribs = lambda a, r, z: (0.0005 * np.sign(np.sin(a * 60)) if r > 0.0225 and 0.003 < z < 0.021 else 0)
-    c = lathe("cap", [(0.021, 0), (0.0232, 0.001), (0.0234, 0.004), (0.0234, 0.02), (0.0226, 0.0232), (0.02, 0.0242), (0.0, 0.0242)], plastic("cap", cap, 0.34), 240, ribs); c.location = (0.030, 0, h * 0.958)
-    hp = [(0.002, 0, h * .885), (-0.022, 0, h * .968), (-0.052, 0, h * .985), (-0.072, 0, h * .945), (-0.0815, 0, h * .86), (-0.080, 0, h * .70)]
-    t = np.linspace(0, 1, 40); q = np.array([np.interp(t, np.linspace(0, 1, 6), [p[i] for p in hp]) for i in range(3)]).T
-    for _ in range(14): q[1:-1] = (q[:-2] + q[1:-1] * 2 + q[2:]) / 4
-    return [shell, fill, neck, c, tube("handle", q, [0.0088] * 40, glass, 8)]
-
-
-def spray():
-    """A trigger bottle, also purple."""
-    m = mat("bottle", (0.965, 0.955, 0.985), 0.14, **{"Transmission Weight": 1.0, "IOR": 1.08, "Coat Weight": 1.0})[0]
-    liquid = mat("liquid2", PURPLE, 0.05, **{"Transmission Weight": 0.92, "IOR": 1.33})[0]
-    v = liquid.node_tree.nodes.new("ShaderNodeVolumeAbsorption"); v.inputs["Color"].default_value = (0.72, 0.12, 0.80, 1); v.inputs["Density"].default_value = 30
-    liquid.node_tree.links.new(v.outputs[0], liquid.node_tree.nodes["Material Output"].inputs["Volume"])
-    shell = [(0.0, 0.0), (0.040, 0.0), (0.0435, 0.004), (0.044, 0.012), (0.044, 0.125), (0.0425, 0.142), (0.037, 0.158), (0.027, 0.172), (0.0185, 0.182), (0.0155, 0.192), (0.0155, 0.205)]
-    a = lathe("shell", shell, m, 128)
-    b = lathe("fill", [(0.0, 0.002)] + [(r * 0.965, z + 0.002) for r, z in shell[1:5]] + [(0.0425, 0.128), (0.0, 0.128)], liquid, 128)
-    p = plastic("trigger", (0.88, 0.88, 0.89), 0.32)
-    collar = lathe("collar", [(0.0, 0.193), (0.0195, 0.193), (0.0198, 0.195), (0.0198, 0.212), (0.018, 0.215), (0.0, 0.215)], p, 160, lambda a, r, z: 0.0004 * np.sign(np.sin(a * 48)) if r > 0.0195 else 0)
-    head = box("head", (0.083, 0.024, 0.030), (-0.012, 0, 0.234), p, 0.009, seg=8); stem = box("stem", (0.024, 0.02, 0.03), (0.002, 0, 0.222), p, 0.006, seg=6)
-    nose = lathe("nose", [(0, 0), (0.0088, 0), (0.0094, 0.001), (0.0094, 0.011), (0.0086, 0.0125), (0, 0.0125)], plastic("nose", (0.10, 0.03, 0.26), 0.3), 96); nose.rotation_euler = (0, -math.pi / 2, 0); nose.location = (-0.052, 0, 0.236)
-    t = np.linspace(0, 1, 18); lever = tube("lever", np.c_[-0.030 - 0.017 * np.sin(t * 1.9), np.zeros(18), 0.222 - 0.058 * t], 0.0062 - 0.0018 * t, p, 6)
-    return [a, b, collar, head, stem, nose, lever]
 
 
 def limp(edge, top):
@@ -323,16 +267,30 @@ def limp(edge, top):
     return np.r_[at(use, 1), at(own, -1)], np.r_[side(a, -1), side(b, 1)]
 
 
-def gloves():
-    """A box of gloves with one pulled half out, hanging limp over the front. Purple as well."""
-    card = mat("carton", (0.86, 0.86, 0.875), 0.46)[0]; w, d, h = 0.236, 0.106, 0.128
-    b = box("box", (w, d, h), (0, 0, h / 2), card, 0.0016)
+def gloves(out=True):
+    """A box of gloves with no brand on it: cream card and one brown band. With out, a glove hangs limp over the front."""
+    card = mat("card", (0.70, 0.60, 0.46), 0.6)[0]; w, d, h = 0.236, 0.106, 0.128
+    obs = [box("box", (w, d, h), (0, 0, h / 2), card, 0.0016), box("band", (w + .0006, d + .0006, .013), (0, 0, .0265), mat("ink", (0.165, 0.062, 0.022), 0.5)[0], 0.0016)]
     a = np.linspace(0, 2 * math.pi, 80, endpoint=False)
-    hole = mesh("hole", np.c_[0.062 * np.cos(a), 0.019 * np.sin(a), np.full(80, h + 0.0004)], [list(range(80))], mat("dark", (0.03, 0.012, 0.08), 0.8)[0], False)
-    m, nt, p = mat("nitrile", (0.22, 0.035, 0.45), 0.46, **{"Subsurface Weight": 0.12, "Coat Weight": 0.12, "Coat Roughness": 0.35}); bump(nt, p, noise(nt, 420, 3).outputs["Fac"], 0.10, 0.0006)
+    obs.append(mesh("hole", np.c_[0.062 * np.cos(a), 0.019 * np.sin(a), np.full(80, h + 0.0004)], [list(range(80))], mat("slot", (0.05, 0.022, 0.010) if out else (0.55, 0.45, 0.33), 0.8)[0], False))
+    if not out: return obs
+    m, nt, p = mat("nitrile", (0.86, 0.84, 0.80), 0.46, **{"Subsurface Weight": 0.10, "Coat Weight": 0.16, "Coat Roughness": 0.35}); bump(nt, p, noise(nt, 420, 3).outputs["Fac"], 0.10, 0.0006)
     v, f = limp(d / 2, h); g = mesh("glove", v, f, m); sm = g.modifiers.new("s", "SMOOTH"); sm.factor, sm.iterations = 0.5, 16
-    band = box("band", (w + .0006, d + .0006, .013), (0, 0, .0265), mat("ink", (0.20, 0.040, 0.38), 0.5)[0], 0.0016)
-    return [b, band, hole, g]
+    return obs + [g]
+
+
+def slip(w=.216, h=.279):
+    """A packing list, folded in three and let go. The printing is only grey lines: there is nothing on it to read."""
+    n = 60; t = np.linspace(0, 1, n * 3 + 1); fold = np.interp(t, [0, 1 / 3, 2 / 3, 1], [0.012, .0035, .016, .0045]); fold = np.convolve(np.pad(fold, 4, "edge"), np.ones(9) / 9, "valid")
+    X, Y = np.meshgrid(np.linspace(-w / 2, w / 2, 24), (t - .5) * h * .985); Z = np.repeat(fold[:, None], 24, 1) + .0012 * np.sin(X * 14 + Y * 9)
+    at = lambda q: np.c_[X.ravel(), Y.ravel(), Z.ravel() + q]; k = 24; f = [[i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j] for i in range(n * 3) for j in range(k - 1)]
+    obs = [mesh("slip", at(0), f, mat("sheet", (.99, .90, .775), .8)[0])]; ink = mat("rule", (.42, .36, .30), .8)[0]
+    top = lambda x, y: float(np.interp(y / (h * .985) + .5, t, fold)) + .0012 * math.sin(x * 14 + y * 9) + .0007
+    def line(x0, x1, y, th=.0011):
+        q = np.linspace(x0, x1, 14); v = [(x, y + s * th, top(x, y + s * th)) for x in q for s in (-1, 1)]; return mesh("rule", v, [[2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1] for i in range(13)], ink, False)
+    obs += [line(-.088, -.030, .116, .0022), line(-.088, .088, .094, .0004)]
+    for i in range(7): y = .076 - i * .021; obs += [line(-.088, -.088 + (.074, .061, .083, .056, .078, .066, .071)[i], y), line(.066, .088, y)]
+    return obs
 
 
 # ---------- plants ----------
@@ -456,18 +414,6 @@ def camera(loc, target, lens, fstop=None, focus=None):
     o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler(); bpy.context.scene.camera = o
     if fstop: c.dof.use_dof, c.dof.aperture_fstop, c.dof.focus_distance = True, fstop, focus
     return o
-
-
-def glow(x, y, z, w, h, power):
-    """A soft purple card behind a bottle, brightest in the middle. It is seen only through the liquid."""
-    m = D.materials.new("glow"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
-    out, em, g, co, mp = (nt.nodes.new("ShaderNode" + n) for n in ("OutputMaterial", "Emission", "TexGradient", "TexCoord", "Mapping"))
-    g.gradient_type = "SPHERICAL"; mp.inputs["Scale"].default_value = (1.7 / w, 1, 1.7 / h)
-    r = ramp(nt, g.outputs["Fac"], [(0.0, (.020, .002, .050)), (0.45, (.34, .040, .44)), (1.0, (.92, .24, 1.0))])
-    nt.links.new(co.outputs["Object"], mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], g.inputs["Vector"])
-    nt.links.new(r.outputs["Color"], em.inputs["Color"]); em.inputs["Strength"].default_value = power; nt.links.new(em.outputs[0], out.inputs["Surface"])
-    o = mesh("glow", [(-w, 0, -h), (w, 0, -h), (w, 0, h), (-w, 0, h)], [[0, 1, 2, 3]], m, False); o.location = (x, y, z)
-    o.visible_camera = o.visible_glossy = o.visible_diffuse = o.visible_shadow = False; return o
 
 
 # ---------- arranging ----------

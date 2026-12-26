@@ -4,7 +4,7 @@ The values, the reasons and the tests. `DESIGN.md` is the short version to read 
 
 ## The idea
 
-The first email of the morning. Warm paper on a desk, low sun from the right, brown ink. Goods a wholesaler sells stand on the paper and throw long shadows across it. One tree has to be asked about.
+The first email of the morning. Warm paper on a desk, low sun from the right, brown ink. Goods a wholesaler sells stand on the paper and throw long shadows across it. One tree has to be asked about, and one order changes overnight.
 
 There is one light. It comes from the right, so every shadow falls down and to the left: in the pictures, under the order sheet, and under the leaves in flight. Only things have shadows. Buttons do not.
 
@@ -92,13 +92,16 @@ Amounts use figures of equal width, so columns line up and a total does not shif
 ## Parts
 
 - **Bar.** 60 px, takes the tone of the section under it, words and ground together and at once. The ground is 95% solid: with more glass, bright pictures left smears behind the menu. Below 896 px the menu grows out of its own button.
-- **Buttons.** One filled and one text link in any place, never two of the same weight. 46 px, 54 px in the opening. Focus is a 3 px outline. Every target on the site is at least 44 by 44.
+- **Buttons.** One filled and one text link in any place, never two of the same weight. A button that can't be used yet is an outline with no fill, and the line beside it says what is missing. 46 px, 54 px in the opening. Focus is a 3 px outline. Every target on the site is at least 44 by 44.
 - **Text link with an arrow.** Underlined at rest, so it is a link without hovering.
-- **Order.** One sheet with a rule where it tears: the email and the question on the left, the prepared order on the right. On a phone the question, both sizes, the total and Approve fit in one screen's height. Nothing risky is chosen for you, and nothing approves itself.
+- **Order.** All three samples have a decision in the same place: which maple, how many bundles, what "Make that 10" means. One sheet with a rule where it tears: the email and the question on the left, the prepared order on the right. On a phone the question, both sizes, the total and Approve fit in one screen's height. Nothing risky is chosen for you, and nothing approves itself.
+- **A changed order.** The first email and its slip stay on the sheet beside the second. The new total is typed, not picked, because picking would give the answer away. 2 is refused with "That's how many they added", 18 with the reason that both orders would count. "Stop as a duplicate" ends the order; "Ask the customer" holds it and can be left again.
+- **Example sheets** (`/workflows`). The message and the evidence are on the left, the decision and its result on the right. The status is the first line of the sheet. Every end state says what did not happen: nothing sent, posted or paid. "Start again" sits at the foot, away from the decision.
+- **Status words.** "Planned" and "New service" in the text's own size and colour. The words do the work, so they read the same in print, in forced colours and out loud.
 - **Routine matches** are folded into one line with their count and sum. A question, a duplicate, the total and the next step are never folded. A question is red while it is open and brown once the order is approved.
 - **Folds and questions** are native `details`. They open without scripts and the browser's own search finds text inside.
 - **Approve** keeps its place and width when it becomes Approved. Its colours change at once, because halfway through a fade the words could not be read.
-- **Calculator.** The answer changes with every key, and no row moves. `$` and `%` sit in the box with their number. An error waits for a pause and uses space the row already has.
+- **Calculator.** Two answers that are not the same thing, hours and dollars, each with its own label. Below them, how they were worked out. Above 1,000 orders a month the dollars go and an invitation to talk comes. The answer changes with every key, and nothing under it moves, whichever answer it is. Figures stand on the right edge in even digits. `$` and `%` sit in the box with their number. An error waits for a pause and uses space the row already has.
 - **Prices.** The usual price is the large one. The lower price for the first two clients is the line under it.
 - **Form.** It starts with the question in the page's headline. Labels stay visible. An error sits under its field and is also listed at the top with a link. A failed send keeps every answer.
 
@@ -107,8 +110,9 @@ Amounts use figures of equal width, so columns line up and a total does not shif
 All goods are our own models, built and lit from code in Blender (`scripts/studio.py`, `scripts/sunlight.py`) and rendered with Cycles, a path tracer. The footer and `/terms` say they are computer-made.
 
 - **On paper.** Each picture is rendered twice, once on a paper sweep and once with the goods alone. `scripts/prints.py` compares the two, so plain paper becomes fully clear and a shadow becomes clear brown ink. The picture then lies on the page with no edge, and a shadow that reaches a letter falls on the letter.
-- **The dark stage.** One lamp in a dark room, for "the purple stuff". The words end before the first bottle. Whatever the lamp does not reach is exactly the page's espresso, and its light is gone before any edge of the picture, so the picture can end anywhere.
+- **The dark stage.** One lamp in a dark room, on eight boxes, with two more set beside them. It is two pictures of one scene: the eight, and only the two with their shade, which completes it to the dot. The words end before the first box. Whatever the lamp does not reach is exactly the page's espresso, and its light is gone before any edge of the picture, so the picture can end anywhere.
 - **The last screen.** A nursery road between saplings, printed in two inks: brown on espresso, then pale gold for what the evening sun touches. Distance thins the ink. The road is the same ground, worn pale, with no edge of its own. The tree at the end of it is the one from the opening. A very large wordmark was tried in its place; it was generic, and it was cut off on phones.
+- **The desk.** For the other emails: a folded packing list, a box of gloves and tape. The printing on the list is grey lines, so there is nothing on it to read.
 - **Phones** have their own opening and their own last screen, framed for a narrow window. On its side, a phone shows the words on the left and the tree beside them. A phone never downloads the wide ones.
 - Never a logo, a readable document, an invented face, a claimed client or a stated size. The one face is the founder's own portrait.
 

@@ -8,7 +8,7 @@ import bpy
 from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import studio as st
-from studio import carton, crate, boxwood, camera, fescue, gloves, glow, jug, lavender, maple, mesh, mat, pick, pot, roll, rows, spray, tree_on
+from studio import carton, crate, boxwood, camera, fescue, gloves, lavender, maple, mesh, mat, pick, pot, roll, rows, slip, tree_on
 
 
 def paper(wall=None, bend=.5):
@@ -82,7 +82,7 @@ def loosen(ratio, tips, keep_clear=.8):
 def goods(at=(.98, .22), turn=.22):
     pick(carton(), (-1.36, .10, 0), .50); pick(pot(.175, .175) + lavender(.125, .16), (-.94, -.16, 0)); pick(pot(.24, .235) + fescue(.18, .215), (-.52, .08, 0))
     pick(pot(.28, .27) + boxwood(.175, .41), (-.08, -.12, 0)); pick(crate() + tree(), (*at, 0), turn)
-    pick(jug(), (1.62, -.26, 0), .36); pick(gloves(), (1.90, -.04, 0), -.30)
+    pick(gloves(False), (1.60, -.24, 0), .30); pick(gloves(False), (1.605, -.235, .1285), .16); pick(gloves(), (1.89, -.06, 0), -.30)
 
 
 def hero():
@@ -136,11 +136,25 @@ def range_():
     camera((-.05, -7.6, 1.2), (-.05, 0, .72), 72)
 
 
-def purple():
-    """Three things that could be “the purple stuff”, in one narrow beam on a dark brown stage."""
-    paper(.55, .30); bpy.data.materials["paper"].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.085, .040, .018, 1); sky(.07, (1, .8, .62))
-    glow(.01, .20, .12, .30, .34, 1.5); glow(-.225, .10, .08, .15, .22, 1.5); pick(jug(), (0, .02, 0), .30); pick(spray(), (-.225, -.03, 0), .5); pick(gloves(), (.265, -.03, 0), -.38)
-    beam((1.5, -1.6, 1.05), (-.02, .05, .17), 25, 330); camera((-.25, -2.1, .30), (-.25, 0, .150), 50)
+def more(phone, two):
+    """Yesterday eight boxes of gloves, today ten: a neat stack of eight, and two set down beside it, in one narrow beam on a dark brown stage.
+    Drawn twice, with the two and without, so the page can set them down."""
+    paper(.62, .30); bpy.data.materials["paper"].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.085, .040, .018, 1); sky(.05, (1, .8, .62)); r = np.random.default_rng(3)
+    for i in range(8): pick(gloves(False), ((i % 4 - 1.5) * .240 - (.34 if not phone else .16) + r.normal(0, .0012), .10 + r.normal(0, .003), i // 4 * .1285), r.normal(0, .010))
+    if two:
+        for x, y, turn, out in ([(.46, -.04, -.30, False), (.745, -.12, -.16, True)] if not phone else [(.02, -.52, -.24, False), (.315, -.60, -.42, True)]): pick(gloves(out), (x, y, 0), turn)
+    if phone: beam((2.1, -1.85, 1.22), (-.04, -.16, .06), 27, 560); camera((-.03, -3.5, 1.62), (-.03, -.16, .075), 84)
+    else: beam((2.6, -1.55, 1.05), (.0, .0, .09), 28, 760); camera((.03, -3.4, .80), (.03, 0, .115), 56)
+
+
+def glove():
+    """One box, for the line of the order."""
+    small(40, 32); pick(gloves(), (0, 0, 0), .34); camera((0, -2.4, .95), (-.015, 0, .058), 176)
+
+
+def desk():
+    """For the page about the other emails: one of the same boxes, the tape that closes it, and a packing list."""
+    paper(1.6, .8); sun(54, 19, 4.8); sky(.46); pick(carton(), (-.24, .20, 0), .46); pick(roll(), (.02, -.20, 0), .3); pick(slip(), (.27, -.10, 0), -.30); camera((.0, -3.3, 1.55), (.0, 0, .115), 100)
 
 
 def beam(at, to, width, power):
@@ -196,9 +210,9 @@ def leaf():
     g = pick([o, stem], (0, 0, .03)); g.rotation_euler = (math.radians(-90), 0, math.radians(35)); small(50, 30); camera((.12, -2.4, 2.4), (.03, .06, 0), 66)
 
 
-SHOTS = dict(leaf=(leaf, 1), hero=(hero, 1.6), hero_phone=(hero_phone, 1.0), lav12=(lav12, 1.6), shrubs=(shrubs, 1.9), both=(both, 1.5), pot15=(pot15, 1), box24=(box24, 1), cartons=(cartons, 1.9), range=(range_, 1.75), purple=(purple, 2.1), lane=(lane, 2.1), lane_phone=(lane_phone, .82))
+SHOTS = dict(leaf=(leaf, 1), hero=(hero, 1.6), hero_phone=(hero_phone, 1.0), lav12=(lav12, 1.6), shrubs=(shrubs, 1.9), both=(both, 1.5), pot15=(pot15, 1), box24=(box24, 1), cartons=(cartons, 1.9), range=(range_, 1.75), eight=(lambda: more(False, False), 2.4), ten=(lambda: more(False, True), 2.4), eight_phone=(lambda: more(True, False), 1.25), ten_phone=(lambda: more(True, True), 1.25), glove=(glove, 1), desk=(desk, 1.7), lane=(lane, 2.1), lane_phone=(lane_phone, .82))
 MARKS, EXPOSURE = {}, .62
-RAW, OPEN = {"purple", "lane", "lane_phone"}, {"lane", "lane_phone"}  # These keep their own ground. The last two have no sky: the page is the sky.
+RAW, OPEN = {"eight", "ten", "eight_phone", "ten_phone", "lane", "lane_phone"}, {"lane", "lane_phone"}  # These keep their own ground. The last two have no sky: the page is the sky.
 
 def render(out, w, ratio, spp, clear=False, exposure=0.0, view="AgX"):
     s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.samples = spp; s.cycles.use_denoising = not clear or exposure > 0; s.cycles.denoiser = "OPENIMAGEDENOISE"; s.cycles.adaptive_threshold = .02; s.cycles.seed = 3

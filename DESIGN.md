@@ -1,6 +1,6 @@
 # BetterDesk design: golden maple
 
-A visitor should leave remembering two things: a red maple in low morning sun with its leaves blowing off the page, and *the one line where somebody had to ask which maple they meant.*
+A visitor should leave remembering two things: a red maple in low morning sun with its leaves blowing off the page, and *the moment "Make that 10" turns out to mean ten in all, not ten more.*
 
 This is the short version. Values, contrast and tests are in `docs/design-system.md`; every movement is in `docs/motion-system.md`; what was studied is in `docs/design-resources.md`; what was checked is in `docs/design-audit.md`.
 
@@ -8,10 +8,11 @@ This is the short version. Values, contrast and tests are in `docs/design-system
 - **The first email of the morning.** Warm paper, brown ink, one low sun from the right. Real goods stand on the paper and throw long shadows over it.
 - **Their words become your line.** "lavender 1 gal" is LAV-01 in the opening, the email becomes an order in the story, the visitor does it in the demo.
 - **Clay asks, green answers.** Clay ink means a person has to decide. Green appears only after a person approves. Neither is decoration.
-- **It stops.** The air is still when the question appears, and "the purple stuff" gets its own dark stage. That honesty is the brand.
+- **Two facts, side by side.** Yesterday's eight boxes and today's "Make that 10" are on one sheet. So are the PO and the pack size, the bill and the receiving slip, the payment and the balance.
+- **It stops.** The air is still when the question appears, and the changed order gets the one dark stage on the page. That honesty is the brand.
 
 ## Grounds (`components/ui.tsx`, `app/globals.css`)
-`light` is paper, `sun` a warmer paper, `dark` espresso. Each sets the roles (`--ground --card --ink --head --soft --rule --link --focus --fill --ask …`); components use only roles. Dark appears twice on the home page: the purple stuff, and the last screen. One authored scheme: no theme switch.
+`light` is paper, `sun` a warmer paper, `dark` espresso. Each sets the roles (`--ground --card --ink --head --soft --rule --link --focus --fill --ask …`); components use only roles. Dark appears twice on the home page: the second email, and the last screen. One authored scheme: no theme switch.
 
 Eight pigments and no others: paper, sheet, pale gold, gold, brown, espresso, muted, clay. Gold is light and a button on espresso, never a word on paper.
 
@@ -31,8 +32,10 @@ Newsreader 560 for headlines, the customer's words and the question. Instrument 
 - Everything is in the HTML and visible. Never move a form, a price, the order, a live message or a legal page into view.
 
 ## Parts
-- **Order**: one sheet with a rule where it tears. Routine matches fold into one line; a question, a duplicate, the total and the next step never do. A button never moves out from under a second tap.
-- **Calculator**: the answer first and large. An error uses space the row already has.
+- **Order** (`OrderDemo`): one sheet with a rule where it tears. Routine matches fold into one line; a question, a duplicate, the total and the next step never do. A button never moves out from under a second tap.
+- **Example** (`components/workflows`): the same sheet for quotes, bills and collections. One is shown at a time, chosen by the address (`/workflows#bills`), so Back, reload and a page without scripts all work.
+- **Status**: "New service" or "Planned" in ordinary words, right beside the name and the action, everywhere a job is named. It comes from `lib/workflows/registry.ts` and nothing a visitor does can change it. Never a badge that glows, a switch, a date or a price on a planned job.
+- **Calculator**: hours first, then dollars after the fee, then how both were worked out. An unfavourable answer is shown like any other. An error uses space the row already has.
 - **Questions and details**: native `details`.
 - Every control is at least 44 px, focus is a visible 3 px outline, text at 200% wraps, nothing scrolls sideways.
 

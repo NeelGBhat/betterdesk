@@ -90,16 +90,21 @@ def loose(folder, name):
     return rgba(np.dstack([np.where(m[..., None] > .97, full, near), m]))
 
 
+FLOOR = np.array([.012, .006, .004])  # What the room itself gives off, so two pictures of one stage match exactly.
 ESPRESSO, BROWN, PALE, GOLD = (np.array(c) / 255 for c in ((41, 26, 18), (96, 62, 30), (241, 217, 171), (255, 195, 77)))
 
 
 def stage(folder, name):
-    """A lamp in a dark brown room. Whatever the lamp does not reach is exactly the page's espresso."""
-    I = load(f"{folder}/{name}.png")[..., :3]; x = (np.arange(I.shape[1]) + .5) / I.shape[1]; s = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1))
-    # And nothing at the top and the two sides, so it can end anywhere. On the right the pool of light closes in a curve under the last thing it shows.
-    y = (np.arange(I.shape[0]) + .5) / I.shape[0]; edge = .945 - .19 * s((y - .60) / .13)[:, None]
-    I = np.clip(I - np.quantile(I.reshape(-1, 3), .02, 0), 0, 1) * (s(x / .16)[None] * s((1 - x[None]) / (1 - edge)) * s(y / .14)[:, None])[..., None]
-    return rgba(1 - (1 - ESPRESSO) * (1 - I))
+    """A lamp in a dark brown room. Whatever the lamp does not reach is exactly the page's espresso, and the pool of light runs out before the picture does."""
+    I = load(f"{folder}/{name}.png")[..., :3]; h, w, _ = I.shape; s = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1))
+    x, y = (np.abs((np.arange(n) + .5) / n * 2 - 1) for n in (w, h)); r = (x[None] ** 3.2 + y[:, None] ** 2.6) ** (1 / 2.6)
+    return rgba(1 - (1 - ESPRESSO) * (1 - np.clip(I - FLOOR, 0, 1) * s((1 - r) / .34)[..., None]))
+
+
+def added(folder, name, before):
+    """Only what is new on a stage: the things set down since the picture called before, with their shade. Over that picture it completes this one, to the dot."""
+    A, B = (np.asarray(stage(folder, n), float) / 255 for n in (before, name)); d = np.abs(B - A).max(-1); d = np.where(blur((d > .02).astype(float), 3) > .35, 1.0, 0.0)
+    return rgba(np.dstack([B, np.clip(blur(d, max(6, d.shape[1] // 160)) * 2.2, 0, 1)]))
 
 
 def two_inks(folder, name, foot=.16):

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { canApprove, fresh, isStopped, parseQty, qtyError, reduce, remainingChecks, total, type DemoAction, type DemoState } from "@/lib/demo/state";
+import { bundlesFor, no } from "@/lib/demo/catalog";
+import { SAMPLES } from "@/lib/demo/fixtures";
+import { canApprove, fresh, isHeld, isStopped, parseQty, qtyError, reduce, remainingChecks, revised, revisionError, total, type DemoAction, type DemoState } from "@/lib/demo/state";
 
 const run = (s: DemoState, ...a: DemoAction[]) => a.reduce(reduce, s);
 
@@ -34,7 +36,6 @@ describe("packaging order", () => {
     expect(total(start).cents).toBe(37800);
     const c = run(start, { type: "bundles", confirmed: true });
     expect(total(c).cents).toBe(37800);
-    expect(total(c).cents).not.toBe(300 * 2250 + 10800);
   });
   it("needs explicit confirmation, which can be undone before approval", () => {
     expect(canApprove(start)).toBe(false);
@@ -44,60 +45,94 @@ describe("packaging order", () => {
     const a = run(c, { type: "approve" });
     expect(run(a, { type: "bundles", confirmed: false }).bundlesConfirmed).toBe(true);
   });
-  it("start again goes back to the untouched nursery order", () => {
-    expect(run(start, { type: "bundles", confirmed: true }, { type: "reset" })).toEqual(fresh("nursery"));
+  it("start again gives back the same order, untouched", () => {
+    expect(run(start, { type: "bundles", confirmed: true }, { type: "reset" })).toEqual(fresh("packaging"));
   });
 });
 
-describe("cleaning order", () => {
-  const start = fresh("cleaning");
-  const withQty = (q: string) => run(start, { type: "duplicate", choice: "new" }, { type: "purple", choice: "degreaser" }, { type: "qty", value: q });
+describe("bundles", () => {
+  it("counts whole bundles and never rounds or guesses", () => {
+    expect(bundlesFor(300, 25)).toBe(12);
+    for (const [pieces, per] of [[310, 25], [10, 25], [0, 25], [-25, 25], [300, null], [300, 0], [300, 2.5], [1.5, 1], [Number.NaN, 25]] as const) expect(bundlesFor(pieces, per), `${pieces}/${per}`).toBeNull();
+  });
+  it("keeps every kind of paper's number to its own shape", () => {
+    expect(no("customerPo", "1042")).toBe("1042");
+    expect(() => no("customerPo", "SUP-882")).toThrow();
+    expect(() => no("invoice", "1042")).toThrow();
+    expect(() => no("supplierBill", "INV-1042")).toThrow();
+  });
+});
 
-  it("new order plus removal is $92.50", () => {
-    const s = run(start, { type: "duplicate", choice: "new" }, { type: "purple", choice: "remove" });
+describe("a change to PO 7731", () => {
+  const start = fresh("cleaning");
+  const change: DemoAction = { type: "revision", choice: "change" };
+  const typed = (q: string) => run(start, change, { type: "qty", value: q });
+
+  it("quotes the email exactly, once each", () => {
+    const { email, revision: r } = SAMPLES.cleaning;
+    expect(email).toBe("PO 7731. Make that 10 boxes for Friday. We had 8 on yesterday’s order. Same large nitrile gloves. Thanks, Example Property Services");
+    for (const words of [r.reference, r.ask, r.change, r.before, r.item]) expect(email.split(words), words).toHaveLength(2);
+  });
+  it("opens on yesterday's order, $74.00, with nothing chosen or filled in", () => {
+    expect(start).toMatchObject({ revision: null, qtyInput: "", approved: false });
+    expect(total(start)).toEqual({ cents: 7400, partial: true });
+    expect(canApprove(start)).toBe(false);
+  });
+  it("becomes ten boxes, $92.50, only when a person types 10, and never a second order", () => {
+    const s = typed("10");
+    expect(revised(s)).toBe(10);
     expect(total(s)).toEqual({ cents: 9250, partial: false });
+    expect(total(s).cents - total(start).cents).toBe(1850);
+    expect(s.approved).toBe(false);
     expect(canApprove(s)).toBe(true);
+    expect(revised(typed(" 10 "))).toBe(10);
   });
-  it("new order plus 2 units is $120.50, in either order", () => {
-    expect(total(withQty("2"))).toEqual({ cents: 12050, partial: false });
-    const other = run(start, { type: "purple", choice: "degreaser" }, { type: "qty", value: "2" }, { type: "duplicate", choice: "new" });
-    expect(total(other).cents).toBe(12050);
-    expect(canApprove(other)).toBe(true);
+  it("explains the two likely slips, and points any other count back to the email", () => {
+    expect(revisionError("2")).toBe("That’s how many they added. Enter the new total.");
+    expect(revisionError("18")).toBe("They changed the first order. They didn’t order both quantities.");
+    for (const n of ["8", "9", "11", "100"]) expect(revisionError(n), n).toMatch(/email/);
+    for (const n of ["2", "18", "8", "9", "11"]) { expect(canApprove(typed(n)), n).toBe(false); expect(total(typed(n)).cents, n).toBe(7400); }
+    expect(revisionError("10")).toBeNull();
   });
-  it("has no default quantity and rejects empty, zero, negative, fractional and unsafe values", () => {
-    expect(run(start, { type: "purple", choice: "degreaser" }).qtyInput).toBe("");
-    for (const bad of ["", " ", "0", "00", "-1", "1.5", "2e3", "abc", "１２", "99999", "9007199254740993", "1 2"]) {
+  it("rejects empty, zero, negative, fractional and unsafe counts", () => {
+    for (const bad of ["", " ", "0", "00", "-1", "-10", "1.5", "10.0", "1e1", "abc", "１０", "99999", "9007199254740993", "1 0"]) {
       expect(parseQty(bad), bad).toBeNull();
       expect(qtyError(bad), bad).toBeTruthy();
-      expect(canApprove(withQty(bad)), bad).toBe(false);
+      expect(run(typed(bad), { type: "approve" }).approved, bad).toBe(false);
     }
     expect(parseQty(" 3 ")).toBe(3);
     expect(parseQty("9999")).toBe(9999);
   });
-  it("blocks approval with an unresolved duplicate or an unresolved item", () => {
-    const itemOnly = run(start, { type: "purple", choice: "degreaser" }, { type: "qty", value: "2" });
-    expect(canApprove(itemOnly)).toBe(false);
-    expect(remainingChecks(itemOnly)).toHaveLength(1);
-    const dupOnly = run(start, { type: "duplicate", choice: "new" });
-    expect(canApprove(dupOnly)).toBe(false);
-    expect(run(dupOnly, { type: "approve" }).approved).toBe(false);
+  it("approves once, and is then closed to every later action", () => {
+    const a = run(typed("10"), { type: "approve" });
+    expect(a.approved).toBe(true);
+    expect(run(a, { type: "approve" }, { type: "qty", value: "18" }, { type: "revision", choice: "stop" })).toEqual(a);
   });
-  it("clears a stale quantity on removal and when switching back", () => {
-    const s = run(withQty("5"), { type: "purple", choice: "remove" });
-    expect(s.qtyInput).toBe("");
-    expect(total(s).cents).toBe(9250);
-    expect(run(s, { type: "purple", choice: "degreaser" }).qtyInput).toBe("");
+  it("cannot be approved straight away, by a dispatched action or otherwise", () => {
+    expect(run(start, { type: "approve" })).toEqual(start);
+    expect(run(start, { type: "qty", value: "10" })).toEqual(start);
+    expect(run(start, change, { type: "approve" }).approved).toBe(false);
   });
-  it("stopping is terminal, before or after the line is resolved", () => {
-    for (const before of [start, withQty("2"), run(start, { type: "purple", choice: "remove" })]) {
-      const s = run(before, { type: "duplicate", choice: "stop" });
+  it("stopping is final until somebody starts again", () => {
+    for (const before of [start, typed("10"), run(start, { type: "revision", choice: "ask" })]) {
+      const s = run(before, { type: "revision", choice: "stop" });
       expect(isStopped(s)).toBe(true);
-      expect(canApprove(s)).toBe(false);
-      const after = run(s, { type: "duplicate", choice: "new" }, { type: "purple", choice: "remove" }, { type: "approve" });
-      expect(after).toEqual(s);
-      expect(after.approved).toBe(false);
+      expect(run(s, change, { type: "qty", value: "10" }, { type: "approve" })).toEqual(s);
     }
-    expect(run(run(start, { type: "duplicate", choice: "stop" }), { type: "reset" })).toEqual(fresh("nursery"));
+    expect(run(start, { type: "revision", choice: "stop" }, { type: "reset" })).toEqual(start);
+  });
+  it("asking the customer holds it, and can be taken back", () => {
+    const s = run(typed("10"), { type: "revision", choice: "ask" });
+    expect(isHeld(s)).toBe(true);
+    expect(s.qtyInput).toBe("");
+    expect(remainingChecks(s)).toHaveLength(1);
+    expect(run(s, { type: "approve" }).approved).toBe(false);
+    expect(canApprove(run(s, change, { type: "qty", value: "10" }))).toBe(true);
+  });
+  it("carries no count into another order, or back into this one", () => {
+    expect(run(typed("10"), { type: "select", sample: "nursery" }, { type: "select", sample: "cleaning" })).toEqual(start);
+    expect(run(typed("10"), { type: "reset" })).toEqual(start);
+    expect(run(typed("10"), { type: "revision", choice: "ask" }, change).qtyInput).toBe("");
   });
 });
 

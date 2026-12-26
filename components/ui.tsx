@@ -51,9 +51,9 @@ export function Closing({ who = true }: { who?: boolean }) {
   return (
     <Tile tone="dark" className="closing">
       <div className="frame closing-in">
-        <h2 className="display"><span className="print block">Tell us about your messiest order.</span></h2>
+        <h2 className="display"><span className="print block">Which order took the longest today?</span></h2>
         <div>
-          <p className="lead">Which part takes longest to type? Describe it in a sentence or two. There’s no need to send the order.</p>
+          <p className="lead">Tell us what slowed you down. You don’t need to send the order.</p>
           <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-5">
             <BookButton large />
             {name && (

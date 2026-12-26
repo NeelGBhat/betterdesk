@@ -6,12 +6,17 @@ import { useEffect } from "react";
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 /** The longest a block may wait once it is on screen. After this it plays by itself, so nothing can be left unseen. */
 const HOLD = 300;
+/** A thing in a picture waits a little longer, for the picture to come up. */
+const LINGER = 700;
 
 /** Up out of its own line, a short way. The lower edge of the mask lets go before the end, so no descender is ever cut. */
 const RISE: Keyframe[] = [
   { opacity: 0, transform: "translateY(12px)", clipPath: "inset(-10% -5% 30% -5%)" },
   { opacity: 1, transform: "none", clipPath: "inset(-10% -5% -25% -5%)" },
 ];
+
+/** Two boxes set down beside the rest: out of the shade, a few dots to the left, and still. The count is already in the words next to them. */
+const SET: Keyframe[] = [{ opacity: 0, transform: "translateX(10px)" }, { opacity: 1, transform: "none" }];
 
 /**
  * Text below the fold arrives once, as the reader scrolls to it. The page is complete without this: every block is
@@ -31,6 +36,14 @@ export function Reveals() {
     return () => { window.removeEventListener("keydown", keys, true); window.removeEventListener("pointerdown", pointer, true); };
   }, []);
 
+  // The router only knows the addresses it wrote itself. A plain link to a place on this page is written by the browser, and Back would
+  // then change the address and leave the wrong page standing. Writing the same address again tells the router about it.
+  useEffect(() => {
+    const own = () => { if (!history.state) history.replaceState(null, "", location.href); };
+    window.addEventListener("hashchange", own);
+    return () => window.removeEventListener("hashchange", own);
+  }, []);
+
   useEffect(() => {
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (calm.matches || typeof IntersectionObserver === "undefined" || !("animate" in Element.prototype)) return;
@@ -41,7 +54,7 @@ export function Reveals() {
     const held = new Map<HTMLElement, Animation>();
 
     const forget = (el: HTMLElement) => { waiting.delete(el); near.unobserve(el); };
-    const show = (el: HTMLElement) => { held.get(el)?.cancel(); held.delete(el); enter.unobserve(el); line.unobserve(el); };
+    const show = (el: HTMLElement) => { held.get(el)?.cancel(); held.delete(el); enter.unobserve(el); line.unobserve(el); middle.unobserve(el); };
 
     // First: the block comes within a third of a window below the bottom edge. Hold its starting frame there, unseen.
     const near = new IntersectionObserver((entries) => {
@@ -51,12 +64,13 @@ export function Reveals() {
         if (!scrolling) { if (el.getBoundingClientRect().top < innerHeight) forget(el); continue; }
         forget(el);
         if (el.getBoundingClientRect().top < innerHeight || el.contains(document.activeElement)) continue;
-        const rise = el.animate(RISE, { duration: 500, delay: HOLD, easing: EASE, fill: "backwards" });
+        const set = el.dataset.reveal === "set";
+        const rise = el.animate(set ? SET : RISE, set ? { duration: 460, easing: "cubic-bezier(0.2, 0, 0, 1)", fill: "backwards" } : { duration: 500, delay: HOLD, easing: EASE, fill: "backwards" });
         rise.pause();
         held.set(el, rise);
         rise.finished.then(() => show(el), () => undefined);
         enter.observe(el);
-        line.observe(el);
+        (set ? middle : line).observe(el);
       }
     }, { rootMargin: "0px 0px 34% 0px" });
     // Then: it is on screen, so its short wait begins. If the reader flew past or jumped, it is simply there.
@@ -66,6 +80,7 @@ export function Reveals() {
         const el = e.target as HTMLElement;
         enter.unobserve(el);
         if (!scrolling || el.getBoundingClientRect().top < innerHeight * 0.7) show(el);
+        else if (el.dataset.reveal === "set") setTimeout(() => held.get(el)?.play(), LINGER); // A reader who stops here still sees them all.
         else held.get(el)?.play();
       }
     });
@@ -80,6 +95,11 @@ export function Reveals() {
         if (a && Number(a.currentTime) < HOLD) a.currentTime = HOLD;
       }
     }, { rootMargin: "0px 0px -7% 0px" });
+
+    // A thing in a picture waits until the picture is in front of the reader.
+    const middle = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { middle.unobserve(e.target); held.get(e.target as HTMLElement)?.play(); }
+    }, { rootMargin: "0px 0px -28% 0px" });
 
     const watch = () => {
       for (const el of waiting) near.unobserve(el);
@@ -107,7 +127,7 @@ export function Reveals() {
     calm.addEventListener("change", showAll);
     return () => {
       showAll();
-      for (const o of [near, enter, line]) o.disconnect();
+      for (const o of [near, enter, line, middle]) o.disconnect();
       window.removeEventListener("wheel", hand);
       window.removeEventListener("touchmove", hand);
       window.removeEventListener("pointerdown", jump);

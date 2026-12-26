@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
-import { CALC_DEFAULTS, CALC_FIELDS, calculate, hoursText, money, type CalcInputs, type CalcKey, type CalcResult } from "@/lib/calculator";
+import { advice, CALC_DEFAULTS, CALC_FIELDS, calculate, feeText, hoursText, money, setupText, type CalcInputs, type CalcKey, type CalcResult } from "@/lib/calculator";
 import { PRICING, usd } from "@/lib/pricing";
+import { contactAbout } from "@/lib/topics";
 
 const first = calculate(CALC_DEFAULTS);
 const BEGIN = { n: 0, was: null, now: first.ok ? first.result : null, says: "" };
@@ -20,7 +22,8 @@ export function Calculator() {
   const out = calculate(inputs);
 
   // Announce the result once the visitor pauses, not on every keystroke.
-  const summary = out.ok ? `After the fee: ${money(out.result.afterFee)} a month.` : "Fix the marked numbers to see a result.";
+  const summary = !out.ok ? FIX
+    : `${hoursText(out.result.timeBack)} hours back each month. ${out.result.afterFee === null ? "Above 1,000 orders a month we agree on a new price." : `${money(out.result.afterFee)} a month after the fee, before setup.`}`;
   useEffect(() => {
     if (!edited) return;
     const t = setTimeout(() => setSaid(summary), 900);
@@ -65,23 +68,21 @@ export function Calculator() {
 
   const isDefault = CALC_FIELDS.every((f) => inputs[f.key] === CALC_DEFAULTS[f.key]);
   const r = out.ok ? out.result : null;
-  const judged = !r ? "Fix the marked numbers to see a result."
-    : r.afterFee < 0 || r.ordersPerDay < 10 ? "At these numbers, BetterDesk probably isn’t worth it." : "";
+  const judged = r ? advice(r) : FIX;
   const says = paused ? judged : mark.says;
   /** Marks a result that ended up different once the typing stopped. */
   const moved = (k: keyof CalcResult) => (paused && r && mark.n > 0 && mark.was?.[k] !== r[k] ? mark.n : 0);
-
-  const cover = r?.monthsToCover ?? null;
+  const over = r?.overIncludedVolume ?? false;
   return (
     <section id="calculator" aria-labelledby={`${uid}-t`} className="scroll-mt-16">
       <div className="head-copy" data-reveal="rise">
-        <h2 id={`${uid}-t`} className="h2">What could it save you? <span className="quiet">Use your own numbers.</span></h2>
+        <h2 id={`${uid}-t`} className="h2">Is it worth it at your volume?</h2>
         <noscript><p className="hint mt-3">Turn on JavaScript to use your own numbers. The results shown are for the starting numbers only.</p></noscript>
       </div>
 
-      <div className="calc mt-10 md:mt-14">
+      <div className="calc mt-8 md:mt-10">
         <div>
-          <p className="soft">These starting numbers are our guesses. Change them to match your order desk.</p>
+          <p className="soft">These starting numbers are our guesses, so put in yours. Checking and corrections still take time. Leave that out of the share saved.</p>
           <div ref={sheet} className="mt-3">
             {CALC_FIELDS.map((f) => {
               const err = out.ok || !paused ? undefined : out.errors[f.key];
@@ -116,27 +117,49 @@ export function Calculator() {
         </div>
 
         <div className="dark flex flex-col">
-          <dl data-testid="calc-result">
-            <div className="sheet-net pb-7">
-              <dt className="lead text-balance">Time saved each month, minus our fee</dt>
-              <dd key={moved("afterFee")} className={`num mt-1 ${moved("afterFee") ? "changed" : ""}`} data-long={r && Math.abs(r.afterFee) >= 1e5 ? "" : undefined} data-testid="calc-after">{r ? (Math.abs(r.afterFee) >= 1e5 ? money(r.afterFee).slice(0, -3) : money(r.afterFee)) : <None />}</dd>
+          <h3 className="cell-name">Order entry</h3>
+          <dl data-testid="calc-result" className="results">
+            <div>
+              <dt>Estimated time back each month</dt>
+              <dd key={`t${moved("timeBack")}`} className={`num ${moved("timeBack") ? "changed" : ""}`} data-long={r && r.timeBack >= 1e5 ? "" : undefined} data-testid="calc-time">{r ? <>{hoursText(r.timeBack)} <small>{hoursText(r.timeBack) === "1" ? "hour" : "hours"}</small></> : <None />}</dd>
             </div>
-            <Out label="Hours spent typing orders" value={r && hoursText(r.hours)} after=" hours" mark={moved("hours")} />
-            <Out label="What that time costs now" value={r && money(r.currentCost)} mark={moved("currentCost")} />
-            <Out label="Value of the time saved" value={r && money(r.saved)} mark={moved("saved")} />
-            <Out label="BetterDesk monthly service" value={`−${usd(PRICING.monthlyCents)}`} />
+            {!over && (
+              <div>
+                <dt>Estimated monthly value after the fee</dt>
+                <dd key={`v${moved("afterFee")}`} className={`num ${moved("afterFee") ? "changed" : ""}`} data-long={r && Math.abs(r.afterFee ?? 0) >= 1e5 ? "" : undefined} data-testid="calc-after">{r && r.afterFee !== null ? (Math.abs(r.afterFee) >= 1e5 ? money(r.afterFee).slice(0, -3) : money(r.afterFee)) : <None />}</dd>
+                <dd className="soft">Before the one-time setup fee.</dd>
+              </div>
+            )}
           </dl>
-          <p className="border-t border-rule py-4 font-semibold" data-testid="calc-cover">
-            {!r ? "–" : cover && cover > 36 ? `At these numbers, the ${usd(PRICING.setupCents, { whole: true })} setup takes more than three years to cover.` : cover ? `At these numbers, the ${usd(PRICING.setupCents, { whole: true })} setup is covered in about ${cover} ${cover === 1 ? "month" : "months"}.` : "At these numbers, the setup fee is never covered."}
-          </p>
-          {says && <p className="font-semibold text-ask" data-testid="calc-says">{says}</p>}
-          {r?.overIncludedVolume && (
-            <p className="note-flag mt-4" data-testid="calc-over">
-              <strong className="font-semibold">That is more than 1,000 orders a month.</strong> The $400 here only illustrates the math. Above 1,000 orders a new price has to be agreed, so this is not a quote.
-            </p>
+          {over && (
+            <div className="calc-over" data-testid="calc-over">
+              <p><b>That is more than {PRICING.includedOrdersPerMonth.toLocaleString("en-US")} orders a month.</b> Above that we agree on a new price, so there is no after-fee number to show you here.</p>
+              <p className="mt-2"><Link className="link inline-flex min-h-11 items-center" href={contactAbout("volume")}>Talk to us about your volume</Link></p>
+            </div>
           )}
-          <p className="soft small mt-auto pt-6">
-            This is an estimate using your numbers, not a promise. Saved time only becomes saved money if you avoid overtime, delay a hire or use the time for something valuable.
+          {/* One reserved place for both sentences, so the lines below stay put while somebody types. */}
+          {!over && (
+            <div className="calc-talk">
+              {says && <p className="font-semibold text-ask" data-testid="calc-says">{says}</p>}
+              {/* With too few orders to count on, a month for setup would say the opposite of the sentence above it. */}
+              {(says === "" || !r || r.monthsToCover === null) && <p data-testid="calc-cover">{r ? setupText(r) : "–"}</p>}
+            </div>
+          )}
+          <details className="fold matched mt-6 border-b border-rule">
+            <summary>How we got there {chevron}</summary>
+            <dl>
+              <Out label="Orders a month" value={r && r.ordersPerMonth.toLocaleString("en-US", { maximumFractionDigits: 1 })} mark={moved("ordersPerMonth")} />
+              <Out label="Hours of entry now" value={r && hoursText(r.hours)} mark={moved("hours")} />
+              <Out label="Hours still spent checking" value={r && hoursText(r.remaining)} mark={moved("remaining")} />
+              <Out label="What entry costs now" value={r && money(r.currentCost)} mark={moved("currentCost")} />
+              <Out label="Value of the time back" value={r && money(r.saved)} mark={moved("saved")} />
+              {!over && <Out label="Our monthly fee" value={`−${usd(PRICING.monthlyCents)}`} />}
+              {!over && <Out label="Left after the fee" value={r && r.afterFee !== null ? money(r.afterFee) : null} mark={moved("afterFee")} />}
+            </dl>
+            {r && !over && feeText(r) && <p className="soft border-t border-rule py-4" data-testid="calc-hours">{feeText(r)}</p>}
+          </details>
+          <p className="soft small mt-auto pt-5">
+            This is an estimate using your numbers, not a promise. Time back only becomes money if it replaces overtime, avoids a hire or goes into useful work.
           </p>
         </div>
       </div>
@@ -145,18 +168,17 @@ export function Calculator() {
   );
 }
 
+const FIX = "Fix the marked numbers to see a result.";
+const chevron = <svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 5 7 9.5 11.5 5" /></svg>;
+
 const None = () => <><span aria-hidden="true">–</span><span className="sr-only">No result yet</span></>;
 
-/** One result. The decimal points line up down the column. Without a valid set of numbers there is no result, only its place. */
-function Out({ label, value, after = "", mark = 0 }: { label: string; value: string | null; after?: string; mark?: number }) {
-  const [whole, part] = (value ?? "").split(".");
+/** One result, at the right-hand measure. Without a valid set of numbers there is no result, only its place. */
+function Out({ label, value, mark = 0 }: { label: string; value: string | null; mark?: number }) {
   return (
     <div className="sheet-out">
       <dt>{label}</dt>
-      <dd key={mark} className={`num font-semibold ${mark ? "changed" : ""}`}>
-        <span className="amount"><span>{value === null ? <None /> : whole}</span><span>{part ? `.${part}` : ""}</span></span>
-        {after && value !== null && <span className="sr-only">{after}</span>}
-      </dd>
+      <dd key={mark} className={`num font-semibold whitespace-nowrap ${mark ? "changed" : ""}`}>{value ?? <None />}</dd>
     </div>
   );
 }

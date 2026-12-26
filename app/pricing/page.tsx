@@ -5,19 +5,20 @@ import { Closing, PageIntro, Tile } from "@/components/ui";
 import { COMPARE, INCLUDED, PRICE_ROWS, PRICING, TERMS } from "@/lib/pricing";
 import { meta } from "@/lib/meta";
 
+const [intro, setup, monthly] = PRICE_ROWS;
+
 export const metadata = meta(
   "Pricing",
-  "BetterDesk pricing: $1,500 setup, then $400 a month. The first two clients pay $750 for setup. Month to month.",
+  `Order entry is ${monthly.price} a month after a ${setup.price} setup. The first two clients pay ${intro.price} for setup. Month to month.`,
   "/pricing",
 );
-
-const [intro, setup, monthly] = PRICE_ROWS;
 
 export default function Page() {
   return (
     <>
       <PageIntro title="What it costs." action={<BookButton large />}>
-        <p>$1,500 setup, then $400 a month. The first two clients pay $750 for setup.</p>
+        <p>Order entry is {monthly.price} a month after a {setup.price} setup. The first two clients pay {intro.price} for setup.</p>
+        <p className="soft mt-3">It covers reading your emailed orders, matching them to your item codes and getting each one ready for your team to approve.</p>
       </PageIntro>
       <Tile tone="sun">
         <ul className="frame fees">

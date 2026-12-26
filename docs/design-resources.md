@@ -33,6 +33,35 @@ Sizes are minified, gzip, without React.
 | 19 | [NumberFlow](https://number-flow.barvian.me/) ([source](https://github.com/barvian/number-flow)) | 0.6.2 | MIT | 5.7 kB | **Turned down.** Each digit rolls through the ones between, so a wrong price shows for a moment. Amounts change at once. Source |
 | 20 | [Sonner](https://sonner.emilkowal.ski/) ([source](https://github.com/emilkowalski/sonner)) | 2.0.8 | MIT | 9.3 kB | **Turned down.** An order question must not vanish after four seconds. Messages stay beside their cause. Source |
 
+## The same twenty, for the second email
+
+Looked at again on 26 December 2026, when the changed order and the four examples were built. Each repository's newest commit, its license file and the npm versions were read directly. Nothing had moved except beUI (`0820a358bf81`) and Impeccable (`db524262c0fb`); those two were not read again, so the versions in the table above are the ones that were used. The product websites were still blocked.
+
+**Result.** Still no new runtime dependency. The examples needed native radio buttons, one form field, `details` and the address of the page.
+
+| # | Resource | Now | Why |
+|---|---|---|---|
+| 01 | affectUI | Reused | The email and its record on one sheet, now with two emails |
+| 02 | HorizonX | Rejected | Nothing in it for a paper sheet |
+| 03 | Libraries.dev | Reused | The eased edge, for the pool of light around the ten boxes |
+| 04 | Bencho | Reused | One state drives the choice, the counts and the total |
+| 05 | BoardUI | Reused | Right-aligned amounts and hairlines, in all four examples |
+| 06 | beUI | Consulted | Tabs were considered for the examples. Plain links won, because Back and a page without scripts then work by themselves |
+| 07 | Transitions.dev | Reused | The timings already on the site. No new recipe |
+| 08 | Arc UI | Consulted | No new menu was needed |
+| 09 | Kobra | Inaccessible | No public source or license found |
+| 10 | Evil Charts | Rejected | Two figures do not need a chart |
+| 11 | Impeccable | Reused | Critique by hand, with the text read before. Its program was not run |
+| 12 | Emil Kowalski's skills | Reused | Decided what should *not* move: nothing on `/workflows` travels |
+| 13 | Humanizer | Reused | Every new line |
+| 14 | Motion | Rejected | No shared movement between the examples |
+| 15 | GSAP | Rejected | The two boxes are one short native animation |
+| 16 | React Bits | Rejected | License adds a no-resale condition, and it hides text first |
+| 17 | Paper Shaders | Rejected | The light is in the picture |
+| 18 | Base UI | Consulted | Native radios and `details` cover it |
+| 19 | NumberFlow | Rejected | $74.00 must not roll through wrong totals on its way to $92.50 |
+| 20 | Sonner | Rejected | A held bill needs a reason that stays on the page |
+
 ## Native or Motion
 
 Three moves were built twice in a separate test project, outside this repository: the container travelling into its row, the matched lines unfolding, and the approval check. React 19.3.1, Vite 8.4.6, Motion 15.0.3 in its smallest form that supports shared elements, Chromium 159, medians of seven runs with the processor slowed four times.

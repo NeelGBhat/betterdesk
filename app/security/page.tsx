@@ -34,7 +34,7 @@ export default function Page() {
           <h2 className="h2">This website.</h2>
           <ul className="grid-rows mt-8 border-y border-rule text-[clamp(1.1875rem,1.1rem+0.4vw,1.375rem)] leading-[1.35] tracking-[-0.014em]">
             <li className="py-5">This website’s demo uses made-up data and does not accept real orders.</li>
-            <li className="py-5">The demo and the savings calculator run in your browser. What you choose or type there is not sent to us.</li>
+            <li className="py-5">The demo, the examples and the calculator run in your browser. What you choose or type there is not sent to us.</li>
             <li className="py-5">Inquiry details are used only to reply.</li>
           </ul>
           <p className="mt-8">Questions? <Link className="link" href="/contact">Ask {FOUNDER_NAME ?? <FillIn what="founder name" />}</Link>, who runs BetterDesk. You can also read <Link className="link" href="/how-it-works">how it works</Link>.</p>

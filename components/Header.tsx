@@ -45,7 +45,7 @@ export function Header() {
   // While the menu covers the page, the page behind it cannot be scrolled or reached.
   useEffect(() => {
     if (!open) return;
-    const behind = [...document.querySelectorAll<HTMLElement>("#main, footer")];
+    const behind = [...document.querySelectorAll<HTMLElement>(".skip, #main, footer")];
     behind.forEach((el) => { el.inert = true; });
     document.documentElement.style.overflow = "hidden";
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") { close(); button.current?.focus(); } };
@@ -66,6 +66,10 @@ export function Header() {
       <div className="bar-glass" aria-hidden="true" />
       <div className="frame bar-in">
         <Link href="/" className="wordmark mr-auto" translate="no" onClick={close}>{SITE_NAME}</Link>
+        {/* Before the menu it opens, so Tab goes from one to the other. The style sheet keeps it at the end of the bar. */}
+        <button ref={button} type="button" className="menu-btn" aria-expanded={open} aria-controls="main-nav" aria-label={open ? "Close menu" : "Menu"} onClick={() => setMenu(open ? "closing" : "open")}>
+          <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M2 9h14" /><path d="M2 9h14" /></svg>
+        </button>
         <nav aria-label="Main" id="main-nav" className="main-nav">
           <ul>
             {NAV.map((n) => (
@@ -77,9 +81,6 @@ export function Header() {
           <div className="main-nav-cta" onClick={close}><BookButton large /></div>
         </nav>
         <div className="header-cta"><BookButton small /></div>
-        <button ref={button} type="button" className="menu-btn" aria-expanded={open} aria-controls="main-nav" aria-label={open ? "Close menu" : "Menu"} onClick={() => setMenu(open ? "closing" : "open")}>
-          <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M2 9h14" /><path d="M2 9h14" /></svg>
-        </button>
       </div>
     </header>
   );
