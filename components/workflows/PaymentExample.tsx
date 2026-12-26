@@ -4,9 +4,10 @@ import { useId, useReducer, useRef, useState } from "react";
 import { Paper, Row, Sheet } from "./Sheet";
 import { useSettled } from "./useSettled";
 import { bring } from "@/lib/bring";
+import { moves } from "@/lib/moves";
 import { usd } from "@/lib/pricing";
 import { CLAIM, INVOICE, LEDGERS, type LedgerCase } from "@/lib/workflows/fixtures";
-import { applied, draft, freshPayment, paymentReducer, verdict, type PaymentState } from "@/lib/workflows/payment";
+import { applied, draft, freshPayment, paymentReducer, verdict, type PaymentState, type Wait } from "@/lib/workflows/payment";
 
 const judge = (s: PaymentState<LedgerCase>) => verdict(INVOICE, LEDGERS[s.books], s.looked);
 const reduce = paymentReducer<LedgerCase>("part", (s) => judge(s).state === "remind");
@@ -15,14 +16,27 @@ const BOOKS: { id: LedgerCase; label: string }[] = [
   { id: "part", label: `${whole("part")} is on this invoice` },
   { id: "full", label: `The full ${whole("full")} is on it` },
   { id: "loose", label: `${whole("loose")} came in, for no invoice` },
+  { id: "disputed", label: "They say a box arrived crushed" },
+  { id: "promised", label: "They promised the rest by Friday" },
 ];
+/** Why a reminder waits. Said to the person who would have sent it. */
+const WAIT: Record<Wait, string> = {
+  claim: "There’s a payment to check first.",
+  "loose-payment": `Somebody has to say which invoice the ${whole("loose")} is for.`,
+  disputed: "Sort out the crushed box before you ask for the rest.",
+  promised: "Friday hasn’t come yet.",
+  stale: "The books haven’t been updated today.",
+  "not-due": "The invoice isn’t due yet.",
+  contacted: "Somebody already wrote to them this week.",
+  overpaid: "They’ve paid more than the invoice.",
+};
 
-export function PaymentExample({ contact }: { contact: React.ReactNode }) {
+export function PaymentExample({ contact }: { contact?: React.ReactNode }) {
   const [s, send] = useReducer(reduce, undefined, () => freshPayment<LedgerCase>("part"));
   const [said, setSaid] = useState("");
   const uid = useId();
   const v = judge(s), books = LEDGERS[s.books], [payment] = books.payments, words = draft(INVOICE, books, v);
-  const look = useRef<HTMLButtonElement | null>(null), found = useRef<HTMLDivElement | null>(null), note = useRef<HTMLDivElement | null>(null);
+  const look = useRef<HTMLButtonElement | null>(null), found = useRef<HTMLDivElement | null>(null), note = useRef<HTMLDivElement | null>(null), tells = useRef<HTMLDivElement | null>(null);
 
   const { turn, settled } = useSettled();
 
@@ -30,7 +44,9 @@ export function PaymentExample({ contact }: { contact: React.ReactNode }) {
     if (!settled()) return;
     const n = verdict(INVOICE, LEDGERS[id], true);
     send({ type: "books", books: id });
-    setSaid(n.state === "remind" ? `${usd(n.openCents)} still open.` : n.state === "none" ? "Paid in full. No reminder." : "On hold. Somebody has to match the payment first.");
+    setSaid(n.state === "remind" ? `${usd(n.openCents)} still open.` : n.state === "none" ? "Paid in full. No reminder." : `On hold. ${n.state === "hold" ? WAIT[n.why] : ""}`);
+    // On a phone the invoice stands under the choices. The part that changed comes onto the screen, and where it already is nothing moves.
+    requestAnimationFrame(() => tells.current?.scrollIntoView({ block: "nearest", behavior: moves() ? "smooth" : "instant" }));
   }
 
   return (
@@ -53,7 +69,7 @@ export function PaymentExample({ contact }: { contact: React.ReactNode }) {
                 <fieldset>
                   <legend className="sr-only">What the books say</legend>
                   <div className="picks picks-lead">
-                    {BOOKS.map((b) => <label key={b.id} className="pick"><input type="radio" name={`${uid}-books`} checked={s.books === b.id} onChange={() => open(b.id)} /><span>{b.label}</span></label>)}
+                    {BOOKS.map((b) => <label key={b.id} className="pick"><input type="radio" autoComplete="off" name={`${uid}-books`} checked={s.books === b.id} onChange={() => open(b.id)} /><span>{b.label}</span></label>)}
                   </div>
                 </fieldset>
               </>
@@ -72,13 +88,13 @@ export function PaymentExample({ contact }: { contact: React.ReactNode }) {
               <Row total label="Still open" value={v.openCents === null ? <span className="soft">{s.looked ? "Can’t say yet" : "Check first"}</span> : usd(v.openCents)} />
             </dl>
           </div>
-          <div className="verdict" data-testid="payment-state">
-            {v.state === "hold" && <p><b>The reminder is on hold.</b> {v.why === "claim" ? "There’s a payment to check first." : `Somebody has to say which invoice the ${whole("loose")} is for.`}</p>}
+          <div ref={tells} className="verdict" data-testid="payment-state">
+            {v.state === "hold" && <p><b>The reminder is on hold.</b> {WAIT[v.why]}</p>}
             {v.state === "none" && <p><b>Paid in full. No reminder.</b> There’s nothing to ask them for.</p>}
-            {v.state === "remind" && !s.open && <><p><b>{usd(v.openCents)} is still open.</b> The reminder can say so, and thank them for the rest.</p><button type="button" className="btn btn-primary mt-4" onClick={() => { if (!settled()) return; turn(); send({ type: "open" }); requestAnimationFrame(() => bring(note.current)); }}>View reminder</button></>}
+            {v.state === "remind" && !s.open && <><p><b>{usd(v.openCents)} is still open.</b> The reminder can ask for that, and thank them for what they’ve paid.</p><button type="button" className="btn btn-primary mt-4" onClick={() => { if (!settled()) return; turn(); send({ type: "open" }); requestAnimationFrame(() => bring(note.current)); }}>View draft</button></>}
             {v.state === "remind" && s.open && (
               <div ref={note} tabIndex={-1} className="outline-none">
-                <p className="soft small">Draft reminder</p>
+                <p className="soft small">Draft reminder. Not sent.</p>
                 <p className="draft" data-testid="reminder">“{words}”</p>
                 <button type="button" className="btn btn-primary approve mt-4" data-done={s.left ? "" : undefined} aria-disabled={s.left} onClick={() => { if (s.left || !settled()) return; send({ type: "leave" }); setSaid("Left for review. Nothing was sent."); }}>{s.left ? "Left for review" : "Leave for review"}</button>
                 <p className="mt-3">{s.left ? <><b>Waiting for a person to read it.</b> Nothing was sent.</> : "Someone on your team reads it before it goes out."}</p>

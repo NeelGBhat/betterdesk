@@ -6,23 +6,13 @@ import { billReducer, freshBill, match, type BillAction, type BillState, type Re
 import { BILL, INVOICE, LEDGERS, QUOTE, SLIPS, SUPPLIER_PO, type LedgerCase } from "@/lib/workflows/fixtures";
 import { applied, draft, freshPayment, paymentReducer, verdict, type Ledger, type PaymentAction } from "@/lib/workflows/payment";
 import { canReview, followUp, freshQuote, needsOwner, priceLines, reduceQuote, type QuoteAction } from "@/lib/workflows/quote";
-import { exampleText, sampleFrom, statusText, WORKFLOW_ORDER, workflowFrom, WORKFLOWS } from "@/lib/workflows/registry";
+import { SERVICES } from "@/lib/services";
 
-describe("what we say about each workflow", () => {
-  it("offers a trial of order entry and calls the other three planned", () => {
-    expect(WORKFLOW_ORDER.map((id) => [id, WORKFLOWS[id].status])).toEqual([["quotes", "planned"], ["orders", "trial"], ["bills", "planned"], ["collections", "planned"]]);
-    expect(exampleText("planned")).toBe("Planned feature. This example uses made-up data.");
-    expect(statusText("planned")).toBe("Planned");
-  });
+describe("what we say about each service", () => {
   it("uses the words of the samples themselves", () => {
-    expect(SAMPLES.cleaning.email).toContain(WORKFLOWS.orders.says);
-    expect(QUOTE.email.replace(" The 12x12x12 ones.", "")).toContain(WORKFLOWS.quotes.says);
+    expect(SAMPLES.cleaning.email).toContain(SERVICES.orders.says);
+    expect(QUOTE.email.replace(" The 12x12x12 ones.", "")).toContain(SERVICES.quotes.says);
     expect(INVOICE.customer).toBe("Example Shipping Co");
-  });
-  it("lets an address name only what exists", () => {
-    expect(workflowFrom("#bills")).toBe("bills");
-    expect(sampleFrom("#sample-packaging")).toBe("packaging");
-    for (const bad of ["", "#", "#bill", "#BILLS", "bills", "#__proto__", "#constructor", "#sample-", "#sample-toString"]) { expect(workflowFrom(bad), bad).toBeNull(); expect(sampleFrom(bad), bad).toBeNull(); }
   });
 });
 

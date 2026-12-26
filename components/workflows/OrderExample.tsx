@@ -7,7 +7,7 @@ const { bundle, email, from, po } = SAMPLES.packaging;
 const quoted = QUOTE.lines[0].qty ?? 0;
 
 /** The order itself is in the demo, with its approval. Here is only the question it turns on, from the same numbers. */
-export function OrderExample({ contact }: { contact: React.ReactNode }) {
+export function OrderExample({ contact }: { contact?: React.ReactNode }) {
   const whole = bundlesFor(bundle.requested, bundle.perBundle);
   return (
     <Sheet id="orders" foot={contact}>

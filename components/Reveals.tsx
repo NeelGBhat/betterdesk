@@ -36,6 +36,21 @@ export function Reveals() {
     return () => { window.removeEventListener("keydown", keys, true); window.removeEventListener("pointerdown", pointer, true); };
   }, []);
 
+  // A choice made before the scripts were ready is marked on the page, but nothing here knows of it. Press it once more, now that somebody listens.
+  useEffect(() => {
+    const early = [...document.querySelectorAll<HTMLInputElement>("input[type=radio], input[type=checkbox]")].filter((e) => e.checked !== e.defaultChecked && (e.checked || e.type === "checkbox")).map((e) => [e, e.checked] as const);
+    let timer = 0;
+    const next = () => {
+      const [e, on] = early.shift() ?? [];
+      if (!e) return;
+      if (e.checked === on) e.checked = !on;
+      e.click();
+      timer = window.setTimeout(next); // One at a time, so each is counted on top of the last.
+    };
+    if (early.length) timer = window.setTimeout(next);
+    return () => clearTimeout(timer);
+  }, []);
+
   // The router only knows the addresses it wrote itself. A plain link to a place on this page is written by the browser, and Back would
   // then change the address and leave the wrong page standing. Writing the same address again tells the router about it.
   useEffect(() => {

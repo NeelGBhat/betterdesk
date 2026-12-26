@@ -8,6 +8,8 @@ export type DemoState = {
   sample: SampleId;
   maple: MapleChoice | null;
   bundlesConfirmed: boolean;
+  /** The bundle count waits for the customer. It is never confirmed at the same time. */
+  asked: boolean;
   revision: RevisionChoice | null;
   qtyInput: string;
   approved: boolean;
@@ -17,13 +19,14 @@ export type DemoAction =
   | { type: "select"; sample: SampleId }
   | { type: "maple"; choice: MapleChoice }
   | { type: "bundles"; confirmed: boolean }
+  | { type: "ask-bundles" }
   | { type: "revision"; choice: RevisionChoice }
   | { type: "qty"; value: string }
   | { type: "approve" }
   | { type: "reset" };
 
 export function fresh(sample: SampleId = "nursery"): DemoState {
-  return { sample, maple: null, bundlesConfirmed: false, revision: null, qtyInput: "", approved: false };
+  return { sample, maple: null, bundlesConfirmed: false, asked: false, revision: null, qtyInput: "", approved: false };
 }
 
 const MAX_QTY = 9_999;
@@ -54,7 +57,7 @@ export function revisionError(raw: string): string | null {
   const n = parseQty(raw);
   if (n === now) return null;
   if (n === now - was) return "That’s how many they added. Enter the new total.";
-  if (n === now + was) return "They changed the first order. They didn’t order both quantities.";
+  if (n === now + was) return "That counts both emails. They changed the first order.";
   if (n === was) return "That’s yesterday’s count. Today’s email changes it.";
   return "That isn’t the count in the email. Read the first line again.";
 }
@@ -63,7 +66,7 @@ export function revisionError(raw: string): string | null {
 export const revised = (s: DemoState) => (s.sample === "cleaning" && s.revision === "change" && revisionError(s.qtyInput) === null ? parseQty(s.qtyInput) : null);
 
 export const isStopped = (s: DemoState) => s.sample === "cleaning" && s.revision === "stop";
-export const isHeld = (s: DemoState) => s.sample === "cleaning" && s.revision === "ask";
+export const isHeld = (s: DemoState) => (s.sample === "cleaning" && s.revision === "ask") || (s.sample === "packaging" && s.asked);
 export const isLocked = (s: DemoState) => s.approved || isStopped(s);
 
 /** What still needs a person before this order can be approved. */
@@ -74,6 +77,7 @@ export function remainingChecks(s: DemoState): string[] {
     case "packaging": {
       const { requested, perBundle, qty } = SAMPLES.packaging.bundle;
       if (qty === null) return [`${requested} boxes don’t fill whole bundles of ${perBundle}. Ask the customer.`];
+      if (s.asked) return ["Nothing can be approved while this waits."];
       return s.bundlesConfirmed ? [] : [`Confirm the ${qty} bundles before you approve.`];
     }
     case "cleaning":
@@ -114,7 +118,9 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     case "maple":
       return s.sample === "nursery" ? { ...s, maple: a.choice } : s;
     case "bundles":
-      return s.sample === "packaging" ? { ...s, bundlesConfirmed: a.confirmed } : s;
+      return s.sample === "packaging" ? { ...s, bundlesConfirmed: a.confirmed, asked: false } : s;
+    case "ask-bundles":
+      return s.sample === "packaging" ? { ...s, bundlesConfirmed: false, asked: true } : s;
     case "revision":
       // A count belongs to the change it was typed for.
       return s.sample === "cleaning" ? { ...s, revision: a.choice, qtyInput: a.choice === s.revision ? s.qtyInput : "" } : s;

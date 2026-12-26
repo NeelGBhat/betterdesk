@@ -19,7 +19,7 @@ What moves on the site, when, for how long, and what happens when somebody inter
 | `--t-press` | 120 ms | `--again` | Pressing a button (.97), an option (.985), the menu button (.94) |
 | `--t-hover` | 170 ms | `--again` | Hover, only where there is a real pointer |
 | `--t-state` | 210 ms | `--again` | A line under a link, a chevron, release after a press |
-| `--t-menu` | 220 ms in, 175 ms out | `--in`, `--again` | Phone menu, .96 from its own button |
+| `--t-menu` | 220 ms in, 175 ms out | `--in`, `--again` | Phone menu, .96 from its own button. The two lists in the wide bar open from under their names |
 | `--t-layout` | 270 ms | `--again`, `--in` | The sliding choice, a fold opening |
 | Container | 270 ms | `--trip` | The chosen pot or box travelling to its row |
 | Container, going home | 120 to 270 ms, by how far it got | `--again` | A change of mind in mid-air |
@@ -28,16 +28,16 @@ What moves on the site, when, for how long, and what happens when somebody inter
 | Approval check | 60 ms wait, 310 ms | `--again` | Drawn once, short stroke then long |
 | New figure | 140 ms after 60 ms | linear | The ink of the changed number settles from gold to brown |
 | Heading | 500 ms, 12 px | `--in` | Headings and short paragraphs below the fold, once |
-| Two boxes | 460 ms, 10 px | `--again` | The two added boxes are set down beside the eight, once, when the dark scene is in the middle of the window, or after 700 ms for somebody who stopped sooner |
+| Two boxes, home | the first 8.5rem of scroll | linear | The two added boxes are set down beside the eight, by the style sheet's own scroll timeline, both ways. Only the boxes travel: their shade is a second picture that lies still and deepens as they arrive. A browser without scroll timelines shows all ten |
+| Two boxes, dark scene | 460 ms, 10 px | `--again` | The same two on `/industries/cleaning-supplies`, once, when the scene is in the middle of the window, or after 700 ms for somebody who stopped sooner |
 | Story step | 110 ms out, then 420 to 520 ms in | `--in` | The old line is gone before the next one is readable, so two lines never share the same spot |
 | Underline | 480 ms after 120 ms | `--trip` | The stroke under "the big Japanese maples" |
-| Last leaf | 2.6 s | `(.3,.1,.3,1)` | One leaf comes to rest on the last screen, once |
 
 `--in` is `cubic-bezier(.22,1,.36,1)`, for something arriving. `--again` is `cubic-bezier(.2,0,0,1)`, for something people do often. `--trip` is `cubic-bezier(.65,0,.35,1)`, for one thing on one journey. No spring and no overshoot: these are orders and money.
 
-The last leaf is longer than everything else on purpose. Nobody waits for it and nothing depends on it.
-
 ## The gust
+
+On `/industries/wholesale-nurseries` only. Nothing of it is downloaded anywhere else.
 
 The first scroll brings wind. Leaves let go of the tips, cross the paper and blow off the bottom of the picture toward the email below. Scrolling back puts each leaf where it was.
 
@@ -89,7 +89,7 @@ The matrices used by the script are written into `lib/leaves/cast.wide.ts` and `
 Needs Python with `bpy` 5.3.1, `numpy` and Pillow with AVIF. Rendering is on the processor and takes about half an hour for the whole set. The loose leaves hang in exactly the same places every time; their measured colours can move by a fraction of a percent.
 
 ```bash
-python scripts/sunlight.py hero renders 2400 48          # also hero_phone 1280 48, lane 2400 48, lane_phone 1170 64, eight and ten 2200 72, eight_phone and ten_phone 1400 72, glove 640 48, desk 1600 64
+python scripts/sunlight.py hero renders 2400 48          # also hero_phone 1280 48, eight and ten 2200 72, eight_phone and ten_phone 1400 72, glove 640 48, desk 1600 64
 python scripts/shots.py renders                          # writes public/photos, lib/photos.ts and lib/leaves/cast.*.ts
 npm test && npm run build                                # tests/unit/leaves.test.ts checks the new paths against the words
 ```
@@ -110,9 +110,13 @@ The real radio button changes first, and so do the line and the total. Then a co
 
 The two boxes use the same rules. The words beside them already say ten, so a reader who sees them arrive, one who jumps past and one who asked for less movement all learn the same thing.
 
+## Choosing jobs
+
+Ticking a job changes the sheet beside it at once. The sheet keeps its height, so nothing under it moves. The address changes in place and adds no step to Back.
+
 ## The examples
 
-On `/workflows` nothing travels. A choice, a receiving slip or a payment changes the sheet at once, and only the ink of a new figure settles. Moving from one example to another is a change of address, with no transition, because Back has to feel the same. Buttons keep their place and width when their label changes. Where a new button does take an old one's place, a second tap on the same spot within 450 ms is taken for a slip of the finger (`components/workflows/useSettled.ts`). A press anywhere else, or a key, always counts.
+On `/workflows`, `/demo`, the product pages and the trade pages nothing travels. A choice, a receiving slip or a payment changes the sheet at once, and only the ink of a new figure settles. Moving from one example to another is a change of address, with no transition, because Back has to feel the same. Buttons keep their place and width when their label changes. Where a new button does take an old one's place, a second tap on the same spot within 450 ms is taken for a slip of the finger (`components/workflows/useSettled.ts`). A press anywhere else, or a key, always counts.
 
 When a press removes the button that had the focus, the focus goes to the answer. The page scrolls only as far as it takes to show it (`lib/bring.ts`), and not at all if it is already in view.
 
@@ -144,6 +148,7 @@ When a press removes the button that had the focus, the focus goes to the answer
 ## Tests
 
 - `tests/unit/leaves.test.ts`: same place, same picture; the leaves at rest are the leaves in the render; no jumps between two near places; the middle of every leaf stays off the words; three to five leaves come close, spread over the gust, and none of them over the lavender; every loose leaf ends off the picture or lying still.
+- `tests/e2e/offers.spec.ts`: all sixteen choices of jobs from the price to the inquiry, the estimates, and the two trade sheets.
 - `tests/e2e/workflows.spec.ts`: addresses, Back and reload; the four examples without scripts and on paper; focus after a button is gone.
 - `tests/e2e/site.spec.ts`: follows the scroll both ways, no frame at rest, still for the keyboard, reduced motion and a missing file, resize, Back, a change of mind in mid-air, text that never disappears; and with every script file blocked, all three story steps under each other.
 - By eye: sheets of frames at 0, .12, .28, .48, .65, .84 and 1, down and up, for both pictures; frames of every other movement at quarter steps. Results are in `docs/design-audit.md`.

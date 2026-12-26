@@ -1,6 +1,6 @@
 # Design resources
 
-What was studied for the golden maple redesign, what was used, and what was turned down. Checked on 25 December 2026.
+What was studied for the site, what was used, and what was turned down. First checked on 25 December 2026, last looked at on 26 December 2026. The newest decisions are in the third table.
 
 **How it was checked.** "Source" means the repository or npm package was opened and the named file read. "Search" means only a search engine's summary was read. None of the product websites themselves could be opened: the network this work ran in blocks them. So nothing here is a claim about how those sites look or move today.
 
@@ -62,6 +62,37 @@ Looked at again on 26 December 2026, when the changed order and the four example
 | 19 | NumberFlow | Rejected | $74.00 must not roll through wrong totals on its way to $92.50 |
 | 20 | Sonner | Rejected | A held bill needs a reason that stays on the page |
 
+## The same twenty, for four jobs and 24 pages
+
+Looked at a third time on 26 December 2026. The newest commit of each repository and the newest npm version were read again. Nothing had moved since the second look. The product websites were blocked again. "Used" means an idea or a rule, written as our own code. **The site still has no library for movement, menus, charts or numbers.**
+
+| # | Resource | Now | Where, or why not |
+|---|---|---|---|
+| 01 | affectUI | Used | An email and what it turned into share one sheet, now also for 310 boxes and 500 ft of cable |
+| 02 | HorizonX | Declined | Nothing in the public code for a desk or a sheet |
+| 03 | Libraries.dev | Used | The eased edge, in the light on the last screen. Its shader loader is not |
+| 04 | Bencho | Used | One state drives the four checkboxes, the address and the sheet beside them |
+| 05 | BoardUI | Used | Amounts on the right edge, hairlines only between rows, in the estimate and the price sheet |
+| 06 | beUI | Reference only | Its tabs. The inbox is a list of buttons, and all four papers show without scripts |
+| 07 | Transitions.dev | Used | The menu's timing, already on the site |
+| 08 | Arc UI | Used | Close faster than open, and the name does not scale. The menus themselves are native `details` |
+| 09 | Kobra | Inaccessible | No public source or license found |
+| 10 | Evil Charts | Declined | The estimate is four rows and a total. A chart would make a guess look like a measurement |
+| 11 | Impeccable | Used | Critique, copy and polish by hand. Its program downloads a binary and was not run |
+| 12 | Emil Kowalski's skills | Used | Nothing moves in a sheet, a price or a form. The two boxes in the opening follow the scroll and can be turned round at any point |
+| 13 | Humanizer | Used | Every line on every page, twice |
+| 14 | Motion | Declined | No movement shared between pages or lists |
+| 15 | GSAP | Declined | The one scroll movement in the opening is a line of CSS |
+| 16 | React Bits | Declined | License with a no-resale condition, and it hides text first |
+| 17 | Paper Shaders | Declined | The light is in the pictures |
+| 18 | Base UI | Reference only | Its menu was compared with native `details`, which open without scripts and are found by the browser's own search |
+| 19 | NumberFlow | Declined | An estimate must not roll through wrong totals |
+| 20 | Sonner | Declined | An answer stays beside its question |
+
+### REA
+
+[morluto/rea](https://github.com/morluto/rea) 7.1.0, MIT, was used for one thing: pictures of the old and the new version of our own site, taken in an empty browser profile and compared. It was installed outside this repository without install scripts, and its decompiling, native and network features were not touched. It is not a dependency.
+
 ## Native or Motion
 
 Three moves were built twice in a separate test project, outside this repository: the container travelling into its row, the matched lines unfolding, and the approval check. React 19.3.1, Vite 8.4.6, Motion 15.0.3 in its smallest form that supports shared elements, Chromium 159, medians of seven runs with the processor slowed four times.
@@ -88,6 +119,7 @@ These guide the work on the code. They are not part of the website and do not de
 | [emilkowalski/skills](https://github.com/emilkowalski/skills) | `82d613b20ae1ef6e8c1951232d8f8edabf784f95` | MIT | `.claude/skills` | Motion and controls |
 | [blader/humanizer](https://github.com/blader/humanizer) | `772ddef05eaca885ea74a24eb3ff56c96a200a3b` | MIT | read from a clone, not committed | Wording |
 | [LemonFace0309/charles-skills](https://github.com/LemonFace0309/charles-skills) | `ce3216da0df4700347f4a3541e8bde27ad2c4e5b` | MIT | kept locally, not committed | Colour, art and finish |
+| [morluto/rea](https://github.com/morluto/rea) | npm 7.1.0 | MIT | kept outside this repository | Pictures of our own site, before and after |
 | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) | `afa8da942115f2961fdbfa80807ea0b232ff6c00` | MIT | kept locally, not committed | Loading speed |
 
 All six commits were fetched by their full hash and were still the newest on that day. The ECC agents were run as written briefs given to separate reviewers, because agent files added during a session are only found after a restart.

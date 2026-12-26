@@ -1,124 +1,88 @@
-import { InkCheck } from "@/components/InkCheck";
 import { Picture } from "@/components/Picture";
-import { Buttons, Closing, More, PageIntro, Tile } from "@/components/ui";
-import { SAMPLES, whole } from "@/lib/demo/fixtures";
-import { START, usd } from "@/lib/pricing";
+import { Closing, More, PageIntro, Tile } from "@/components/ui";
+import { BookButton } from "@/components/BookButton";
+import { Paper } from "@/components/workflows/Sheet";
+import { SAMPLES } from "@/lib/demo/fixtures";
+import { AFTER, BEFORE } from "@/lib/pricing";
 import { meta } from "@/lib/meta";
 
 export const metadata = meta(
   "How it works",
-  "Follow one emailed order from the customer’s words to an approved entry, then see how setup works.",
+  "What happens from the first call to the week you compare: what we prepare, what your team checks and how approved work gets into your system.",
   "/how-it-works",
 );
 
-const d = SAMPLES.nursery;
-const [before, after] = d.email.split(d.maple.phrase);
-const chosen = d.maple.options[0];
-const sum = d.lines.reduce((a, l) => a + l.qty * l.unitCents, 0) + d.maple.qty * chosen.unitCents;
-
-const STEPS: { t: string; d: string; show: React.ReactNode }[] = [
-  {
-    t: "An order arrives.",
-    d: "Dana writes the same kind of email as always, to the address your customers already use.",
-    show: (
-      <div className="slip !w-full">
-        <p className="soft">{d.from}</p>
-        <p>{whole(before)}{d.maple.phrase}{after}</p>
-      </div>
-    ),
-  },
-  {
-    t: "BetterDesk prepares it.",
-    d: "BetterDesk matches each line to an item code on your list, using your customers’ own words. When a line is unclear, it marks the line and asks your team.",
-    show: (
-      <ul className="slip !w-full !py-3">
-        {d.lines.map((l) => (
-          <li key={l.code} className="line">
-            <p className="line-said">“{l.phrase}”</p>
-            <p className="line-item"><span className="num" translate="no">{l.code}</span> {whole(l.name)}</p>
-            <p className="line-math num">{l.qty} × {usd(l.unitCents)}</p>
-            <p className="line-sum num">{usd(l.qty * l.unitCents)}</p>
-          </li>
-        ))}
-      </ul>
-    ),
-  },
-  {
-    t: "Your team checks it.",
-    d: "Two maples on the list could be “big.” BetterDesk shows both and waits. In this example, someone on your team calls Dana and picks the 15 gallon.",
-    show: (
-      <figure>
-        <Picture crop="both" className="block h-auto w-full" sizes="(min-width: 60rem) 40rem, 92vw" alt="Two red Japanese maples: a smaller one in a black pot, a larger one in a wooden box." />
-        <figcaption>
-          <p className="font-semibold text-ask">{d.maple.flag}</p>
-          <ul className="mt-2">
-            {d.maple.options.map((o) => (
-              <li key={o.code} className="story-line tight"><p><b className="num" translate="no">{o.code}</b> {whole(o.name)}</p><p className="num"><b>{usd(o.unitCents)}</b></p></li>
-            ))}
-          </ul>
-        </figcaption>
-      </figure>
-    ),
-  },
-  {
-    t: "It goes into your system.",
-    d: "Once someone approves the order, it is entered by a method we agree on with you. Before you sign anything, we confirm what your system can accept and whether the order becomes a sales order, an invoice or a file to import.",
-    show: (
-      <div className="slip !w-full">
-        <div className="stack-big flex items-baseline justify-between gap-4 border-b border-rule pb-4"><span><span className="num font-semibold" translate="no">{chosen.code}</span> {whole(chosen.name)}</span><span className="num font-semibold">{usd(chosen.unitCents)}</span></div>
-        <div className="stack-big flex items-baseline justify-between gap-4 border-b border-rule py-4"><span>The other {d.lines.length} lines</span><span className="num font-semibold">{usd(sum - chosen.unitCents)}</span></div>
-        <div className="stack-big flex items-center justify-between gap-x-4 gap-y-2 pt-4"><span className="flex items-center gap-3 font-semibold leading-snug"><InkCheck className="still !h-9 !w-9" /> <span>Approved by a person<span className="soft small block font-normal">Order total, {d.lines.length + 1} lines</span></span></span><span className="num text-[2rem] font-semibold tracking-[-0.025em]">{usd(sum)}</span></div>
-      </div>
-    ),
-  },
-];
-
+const { bundle, po, from } = SAMPLES.packaging;
 const FACTS = [
-  { t: "What BetterDesk reads", d: "Emails, PDFs and spreadsheets." },
-  { t: "What it flags", d: "Unknown items, unclear sizes, unusual quantities, changed orders, possible duplicates." },
-  { t: "What your team does", d: "Check, correct, approve." },
-  { t: "What setup involves", d: "20 past orders, your item list and a short training session." },
-  { t: "What it does not do", d: "Approve orders by itself, take phone orders or replace your accounting system." },
+  { t: "Who types what", d: "If your system can take a direct entry, nobody types the clear parts again. If it can’t, a person imports an approved file or enters the approved lines from one screen. We tell you which one it is before you sign." },
+  { t: "When something isn’t clear", d: "The line is marked and stays where it is. Someone on your team picks, corrects or asks the customer. BetterDesk doesn’t guess for them." },
+  { t: "When something’s wrong", d: "Your reviewer corrects it. We look at why it happened and change the setup to make it less likely." },
+  { t: "How the time is measured", d: "We time a normal day before setup, then the same kind of day during the comparison week. Checking and corrections count as time spent." },
+  { t: "What it never does", d: "Send a quote or a reminder, pay a bill or take a payment. It never enters an order your team hasn’t approved." },
 ];
+
+const Steps = ({ items, from: start }: { items: readonly { t: string; d: string }[]; from: number }) => (
+  <ol className="walkway" start={start}>
+    {items.map((s, i) => <li key={s.t}><span className="walk-no num" aria-hidden="true">{start + i}</span><div><h3 className="h3">{s.t}</h3><p>{s.d}</p></div></li>)}
+  </ol>
+);
 
 export default function Page() {
   return (
     <>
-      <PageIntro title={<>From email to entry. <span className="quiet">Checked by your team.</span></>} action={<Buttons />}>
-        <p>Follow one made-up order, step by step.</p>
+      <PageIntro title="What happens after you say yes?" action={<div className="btn-pair"><BookButton large /><More href="#setup">See the steps</More></div>}>
+        <p>First we find out whether it can work with the system you have. Then you see it handle your own past paperwork, before anybody relies on it.</p>
       </PageIntro>
-      <Tile className="!pt-0">
-        <ol className="frame">
-          {STEPS.map((s) => (
-            <li key={s.t} className="scene walk">
-              <div data-reveal="rise">
-                <h2 className="h2">{s.t}</h2>
-                <p className="lead">{s.d}</p>
-              </div>
-              <div>{s.show}</div>
-            </li>
-          ))}
-        </ol>
-      </Tile>
-      <Tile tone="sun" aria-labelledby="setup">
+
+      <Tile tone="sun" aria-labelledby="one" className="tile-short">
         <div className="frame">
-          <h2 id="setup" className="h2 head-copy" data-reveal="rise">What happens before you go live.</h2>
-          <ol className="steps mt-10 md:mt-14">
-            {START.map((s) => <li key={s.t}><h3 className="h3">{s.t}</h3><p className="soft mt-2">{s.d}</p></li>)}
-          </ol>
+          <h2 id="one" className="h2 head-copy">Three hundred boxes, and who does what.</h2>
+          <p className="soft mt-3">Example with made-up data. {from.replace(/\.$/, "")}, PO <Paper no={po} />.</p>
+          <div className="roles">
+            <div className="role">
+              <h3 className="role-name">What we prepare</h3>
+              <p className="mail-says">“{bundle.requested} boxes” becomes {bundle.qty} bundles of <Paper no={bundle.code} />.</p>
+              <p className="soft">The price comes from your list. The line is marked, because the customer counted in one unit and you sell in another.</p>
+            </div>
+            <div className="role">
+              <h3 className="role-name">What you check</h3>
+              <p className="mail-says">{bundle.qty} × {bundle.perBundle} is {bundle.requested}. Did they mean boxes?</p>
+              <p className="soft">Someone on your team says yes, changes it or asks. The order can’t be approved while that question is open.</p>
+            </div>
+            <div className="role">
+              <h3 className="role-name">What happens next</h3>
+              <p className="mail-says">A person approves. Then it’s entered.</p>
+              <p className="soft">How it’s entered depends on your system. We’ll check how approved work can get into your system before we quote.</p>
+            </div>
+          </div>
+          <p className="mt-5"><More href="/demo#sample-packaging">Do this check yourself</More></p>
         </div>
       </Tile>
-      <Tile>
-        <div className="frame">
-          <h2 className="h2" data-reveal="rise">What it does, and what it doesn’t.</h2>
-          <dl className="mt-8 border-b border-rule">{FACTS.map((f) => <div key={f.t} className="fact"><dt>{f.t}</dt><dd>{f.d}</dd></div>)}</dl>
-          <p className="soft mt-8 max-w-[42rem]">
-            Past orders are collected only after we have an agreement, by a secure route we agree on with you. They are never sent through this website.
-          </p>
-          <p className="mt-4 flex flex-wrap gap-x-8"><More href="/pricing">What it costs</More><More href="/workflows">What happens to other emails</More><More href="/security">How we handle your data</More></p>
+
+      <Tile id="setup" aria-labelledby="setup-t" className="tile-short">
+        <div className="frame ways">
+          <div>
+            <h2 id="setup-t" className="h2">Before you sign.</h2>
+            <p className="soft mt-3 max-w-[24rem]">Nothing is charged and nothing is collected until this part is done.</p>
+          </div>
+          <Steps items={BEFORE} from={1} />
+          <div>
+            <h2 className="h2">Before anyone relies on it.</h2>
+            <p className="soft mt-3 max-w-[24rem]">How long this takes depends on your item list and your system.</p>
+            <div className="way-art"><Picture crop="cartons" sizes="(min-width: 60rem) 24rem, 60vw" alt="" /></div>
+          </div>
+          <Steps items={AFTER} from={BEFORE.length + 1} />
         </div>
       </Tile>
-      <Closing />
+
+      <Tile tone="sun" aria-labelledby="day" className="tile-short">
+        <div className="frame">
+          <h2 id="day" className="h2 head-copy" data-reveal="rise">On a normal day.</h2>
+          <dl className="mt-7 border-b border-rule md:mt-10">{FACTS.map((f) => <div key={f.t} className="fact"><dt>{f.t}</dt><dd>{f.d}</dd></div>)}</dl>
+          <p className="mt-5 flex flex-wrap gap-x-8"><More href="/pricing">What it costs</More><More href="/workflows">Follow one order through</More><More href="/savings">Estimate the time</More><More href="/compare">Compare it with what you have</More><More href="/security">Who checks the work</More></p>
+        </div>
+      </Tile>
+      <Closing ask="What would you want to test first?">Think of the order, bill or reply your team argues about. That’s a good one to put in the test.</Closing>
     </>
   );
 }

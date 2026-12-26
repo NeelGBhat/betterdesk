@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { listed } from "@/lib/selection";
 import { fieldErrors, requestSchema, type Inquiry } from "./schema";
 
 export const MAX_BODY_BYTES = 8_000;
@@ -61,7 +62,7 @@ export async function handleInquiry(req: InquiryRequest, deps: Deps): Promise<In
   const parsed = requestSchema.safeParse(json);
   if (!parsed.success) {
     const answersIssue = parsed.error.issues.filter((i) => i.path[0] === "answers" && i.path.length > 1);
-    if (answersIssue.length === parsed.error.issues.length) {
+    if (answersIssue.length === parsed.error.issues.length && !answersIssue.some((i) => i.path[1] === "services")) {
       return res(422, "invalid", fieldErrors(answersIssue, 1) as Record<string, string>);
     }
     return res(400, "shape");
@@ -115,7 +116,8 @@ export function notificationText(a: Inquiry): string {
     row("Work email", a.email),
     row("Phone", a.phone || "(not given)"),
     row("Sells", a.sells),
-    row("Emailed orders per day", a.volume),
+    row("Asking about", listed(a.services) || "(not chosen)"),
+    ...(a.volume ? [row("Emailed orders per day", a.volume)] : []),
     row("Current system", a.system),
     "",
     "Anything else:",

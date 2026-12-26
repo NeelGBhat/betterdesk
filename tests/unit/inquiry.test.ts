@@ -4,7 +4,7 @@ import { CaptureMailer, MemoryStore } from "@/lib/inquiry/memory";
 import { inquirySchema } from "@/lib/inquiry/schema";
 
 const ORIGIN = "https://site.example";
-const answers = { name: "Test Person", company: "Example Supply", email: "test@example.com", phone: "", sells: "Packaging", volume: "15 to 39", system: "QuickBooks Online", notes: "" };
+const answers = { services: ["orders"], name: "Test Person", company: "Example Supply", email: "test@example.com", phone: "", sells: "Packaging", volume: "15 to 39", system: "QuickBooks Online", notes: "" };
 const KEY = "11111111-1111-4111-8111-111111111111";
 const KEY2 = "22222222-2222-4222-8222-222222222222";
 
@@ -51,6 +51,23 @@ describe("inquiry handler", () => {
     expect((await handleInquiry(req(body({}, { ...answers, notes: "y".repeat(2001) })), deps())).status).toBe(422);
     expect((await handleInquiry(req(body(), { method: "GET" }), deps())).status).toBe(405);
     expect(store.rows.size).toBe(0);
+  });
+
+  it("keeps the chosen jobs, and asks for an order count only with Orders", async () => {
+    const bills = { ...answers, services: ["bills"], volume: "" };
+    expect((await handleInquiry(req(body({}, bills)), deps())).status).toBe(200);
+    expect(store.rows.get(KEY)?.answers).toMatchObject({ services: ["bills"], volume: "" });
+    const text = notificationText(inquirySchema.parse(bills));
+    expect(text).toContain("Asking about: Bills");
+    expect(text).not.toContain("orders per day");
+    expect(notificationText(inquirySchema.parse({ ...answers, services: ["quotes", "orders", "bills", "collections"] }))).toContain("Asking about: Quotes, Orders, Bills and Collections\nEmailed orders per day: 15 to 39");
+    expect(notificationText(inquirySchema.parse({ ...bills, services: [] }))).toContain("Asking about: (not chosen)");
+    const without = await handleInquiry(req(body({ attempt: KEY2 }, { ...answers, volume: "" })), deps());
+    expect([without.status, Object.keys(without.body.errors ?? {})]).toEqual([422, ["volume"]]);
+    expect((await handleInquiry(req(body({ attempt: KEY2 }, { ...bills, volume: "40 or more" })), deps())).status).toBe(422);
+    for (const answers of [null, "x", 7, [], undefined]) expect((await handleInquiry(req(JSON.stringify({ attempt: KEY2, website: "", answers })), deps())).status, String(answers)).toBe(400);
+    for (const services of [["bills", "bills"], ["orders", "quotes"], ["everything"], "orders", null]) expect((await handleInquiry(req(body({ attempt: KEY2 }, { ...answers, services })), deps())).status, String(services)).toBe(400);
+    expect(store.rows.size).toBe(1);
   });
 
   it("checks the origin", async () => {

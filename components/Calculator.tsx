@@ -4,13 +4,16 @@ import Link from "next/link";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import { advice, CALC_DEFAULTS, CALC_FIELDS, calculate, feeText, hoursText, money, setupText, type CalcInputs, type CalcKey, type CalcResult } from "@/lib/calculator";
+import { ESTIMATE_NOTE, TIME_NOTE } from "@/lib/estimate";
 import { PRICING, usd } from "@/lib/pricing";
 import { contactAbout } from "@/lib/topics";
 
 const first = calculate(CALC_DEFAULTS);
 const BEGIN = { n: 0, was: null, now: first.ok ? first.result : null, says: "" };
 
-export function Calculator() {
+type Props = { /** Each page asks it in its own words. */ title: string; lead?: React.ReactNode; foot?: React.ReactNode; /** Told what is in the boxes, so a longer estimate can start from the same orders. */ onInputs?: (inputs: CalcInputs) => void };
+
+export function Calculator({ title, lead, foot, onInputs }: Props) {
   const [inputs, setInputs] = useState<CalcInputs>(CALC_DEFAULTS);
   const [said, setSaid] = useState("");
   const [edited, setEdited] = useState(false);
@@ -20,6 +23,9 @@ export function Calculator() {
   const used = useRef(false);
   const uid = useId();
   const out = calculate(inputs);
+
+  const tell = useEffectEvent(() => onInputs?.(inputs));
+  useEffect(() => tell(), [inputs]);
 
   // Announce the result once the visitor pauses, not on every keystroke.
   const summary = !out.ok ? FIX
@@ -76,13 +82,15 @@ export function Calculator() {
   return (
     <section id="calculator" aria-labelledby={`${uid}-t`} className="scroll-mt-16">
       <div className="head-copy" data-reveal="rise">
-        <h2 id={`${uid}-t`} className="h2">Is it worth it at your volume?</h2>
+        <h2 id={`${uid}-t`} className="h2">{title}</h2>
+        {lead && <div className="lead mt-4 max-w-[40rem]">{lead}</div>}
         <noscript><p className="hint mt-3">Turn on JavaScript to use your own numbers. The results shown are for the starting numbers only.</p></noscript>
       </div>
 
       <div className="calc mt-8 md:mt-10">
         <div>
-          <p className="soft">These starting numbers are our guesses, so put in yours. Checking and corrections still take time. Leave that out of the share saved.</p>
+          <h3 className="cell-name">Example using editable numbers</h3>
+          <p className="soft mt-1">Put in your own. For the share saved, count only what’s left after checking and corrections.</p>
           <div ref={sheet} className="mt-3">
             {CALC_FIELDS.map((f) => {
               const err = out.ok || !paused ? undefined : out.errors[f.key];
@@ -125,7 +133,7 @@ export function Calculator() {
             </div>
             {!over && (
               <div>
-                <dt>Estimated monthly value after the fee</dt>
+                <dt>Estimated monthly value after the {usd(PRICING.monthlyCents, { whole: true })} fee</dt>
                 <dd key={`v${moved("afterFee")}`} className={`num ${moved("afterFee") ? "changed" : ""}`} data-long={r && Math.abs(r.afterFee ?? 0) >= 1e5 ? "" : undefined} data-testid="calc-after">{r && r.afterFee !== null ? (Math.abs(r.afterFee) >= 1e5 ? money(r.afterFee).slice(0, -3) : money(r.afterFee)) : <None />}</dd>
                 <dd className="soft">Before the one-time setup fee.</dd>
               </div>
@@ -134,7 +142,7 @@ export function Calculator() {
           {over && (
             <div className="calc-over" data-testid="calc-over">
               <p><b>That is more than {PRICING.includedOrdersPerMonth.toLocaleString("en-US")} orders a month.</b> Above that we agree on a new price, so there is no after-fee number to show you here.</p>
-              <p className="mt-2"><Link className="link inline-flex min-h-11 items-center" href={contactAbout("volume")}>Talk to us about your volume</Link></p>
+              <p className="mt-2"><Link className="link inline-flex min-h-11 items-center" href={contactAbout({ services: ["orders"], volume: true })}>Talk to us about your volume</Link></p>
             </div>
           )}
           {/* One reserved place for both sentences, so the lines below stay put while somebody types. */}
@@ -159,10 +167,11 @@ export function Calculator() {
             {r && !over && feeText(r) && <p className="soft border-t border-rule py-4" data-testid="calc-hours">{feeText(r)}</p>}
           </details>
           <p className="soft small mt-auto pt-5">
-            This is an estimate using your numbers, not a promise. Time back only becomes money if it replaces overtime, avoids a hire or goes into useful work.
+            {ESTIMATE_NOTE} {TIME_NOTE}
           </p>
         </div>
       </div>
+      {foot && <div className="mt-6">{foot}</div>}
       <p className="sr-only" role="status" aria-live="polite">{said}</p>
     </section>
   );

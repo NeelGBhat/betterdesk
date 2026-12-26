@@ -15,11 +15,11 @@ export function WideShot({ crop, alt, zoom = 1, at = 0.5, first = false, classNa
 }
 
 /** Eight boxes, and the two that make it ten. The two are their own small picture, laid exactly where they stand. */
-export function TenBoxes({ className = "" }: { className?: string }) {
+export function TenBoxes({ className = "", first = false }: { className?: string; first?: boolean }) {
   const sizes = "(min-width: 60rem) 62vw, 100vw";
   return (
     <div className={`ten ${className}`}>
-      <Picture crop="eight" phone="eight_phone" sizes={sizes} alt="A neat stack of eight glove boxes in low light, and two more set down beside it." />
+      <Picture crop="eight" phone="eight_phone" sizes={sizes} alt="A neat stack of eight glove boxes in low light, and two more set down beside it." first={first} />
       <span className="ten-two" data-reveal="set"><Picture crop="ten" phone="ten_phone" sizes="(min-width: 60rem) 31vw, 50vw" phoneSizes="72vw" alt="" /></span>
     </div>
   );
@@ -37,11 +37,10 @@ type Props = {
   first?: boolean;
   /** On the first screen, but not the main thing: fetched at once, behind the rest. */
   soon?: boolean;
-  className?: string;
 };
 
 /** One picture, with its own phone composition when it has one. The browser fetches a single file. */
-export function Picture({ crop, phone, narrow = "(max-width: 47.99rem)", sizes, phoneSizes = "100vw", alt, first = false, soon = false, className }: Props) {
+export function Picture({ crop, phone, narrow = "(max-width: 47.99rem)", sizes, phoneSizes = "100vw", alt, first = false, soon = false }: Props) {
   const wide = PHOTOS[crop];
   const small = phone ? PHOTOS[phone] : null;
   return (
@@ -56,7 +55,6 @@ export function Picture({ crop, phone, narrow = "(max-width: 47.99rem)", sizes, 
         width={wide.width}
         height={wide.height}
         alt={alt}
-        className={className}
         decoding={first ? "sync" : "async"}
         loading={first || soon ? "eager" : "lazy"}
         fetchPriority={first ? "high" : soon ? "low" : undefined}

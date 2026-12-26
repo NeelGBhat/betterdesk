@@ -18,7 +18,7 @@ function supabaseStore(url: string, key: string): InquiryStore {
     async save(attempt, fingerprint, a: Inquiry): Promise<SaveResult> {
       const { data, error } = await db.rpc("inquiry_save", {
         p_attempt: attempt, p_fingerprint: fingerprint, p_name: a.name, p_company: a.company, p_email: a.email,
-        p_phone: a.phone, p_sells: a.sells, p_volume: a.volume, p_system: a.system, p_notes: a.notes,
+        p_phone: a.phone, p_sells: a.sells, p_volume: a.volume, p_system: a.system, p_notes: a.notes, p_services: a.services,
       });
       if (error || !data || typeof data !== "object") throw new Error("save");
       const r = data as { status: string; notified?: boolean };

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { servicesParam } from "@/lib/selection";
+import { SERVICE_ORDER } from "@/lib/services";
 
 /** Our security rules forbid building code from text. Without this the library tries it once, and the browser reports it. */
 z.config({ jitless: true });
@@ -15,20 +17,27 @@ const line = (max: number, required: string) =>
   z.string().trim().min(1, required).max(max, `Keep this under ${max} characters.`).refine((s) => noControl(s) && !/[\r\n]/.test(s), "Remove line breaks or unusual characters.");
 
 export const inquirySchema = z.strictObject({
+  /** The jobs it is about, each once and in our own order. Empty when somebody has not picked one. */
+  services: z.array(z.enum(SERVICE_ORDER)).max(SERVICE_ORDER.length).refine((s) => servicesParam(s) === s.join(","), "Choose from the four jobs."),
   name: line(100, "Enter your name."),
   company: line(120, "Enter your company."),
   email: z.string().trim().min(1, "Enter your work email.").max(254, "That email is too long.").refine((s) => /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/.test(s), "Enter an email like name@company.com."),
   phone: z.string().trim().max(40, "Keep this under 40 characters.").refine((s) => s === "" || /^[0-9+().\-\s]{7,40}(?:\s?(?:x|ext\.?)\s?\d{1,6})?$/i.test(s), "Enter a phone number, or leave this blank."),
   sells: line(200, "Tell us what you sell."),
-  volume: z.enum(ORDER_VOLUMES, "Choose how many emailed orders you get a day."),
+  /** Asked for, and kept, only with Orders. Nobody has to make up an order count to ask about bills. */
+  volume: z.union([z.enum(ORDER_VOLUMES), z.literal("")], "Choose how many emailed orders you get a day."),
   system: z.enum(SYSTEMS, "Choose your current system."),
   notes: z.string().trim().max(2000, "Keep this under 2,000 characters.").refine(noControl, "Remove unusual characters."),
+}).refine((a) => !Array.isArray(a?.services) || a.services.includes("orders") === !!a.volume, {
+  path: ["volume"], message: "Choose how many emailed orders you get a day.",
+  when: () => true, // Said together with whatever else needs mending, and not only once the rest is right.
 });
 
 export type Inquiry = z.infer<typeof inquirySchema>;
-export type InquiryField = keyof Inquiry;
+/** The questions with a box of their own. The jobs are picked above them. */
+export type InquiryField = Exclude<keyof Inquiry, "services">;
 
-export const FIELD_ORDER: InquiryField[] = ["notes", "name", "company", "email", "phone", "sells", "volume", "system"];
+export const FIELD_ORDER: InquiryField[] = ["name", "company", "email", "phone", "sells", "system", "volume", "notes"];
 
 export const EMPTY_INQUIRY: Record<InquiryField, string> = {
   name: "", company: "", email: "", phone: "", sells: "", volume: "", system: "", notes: "",

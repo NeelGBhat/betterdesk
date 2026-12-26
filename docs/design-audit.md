@@ -2,7 +2,128 @@
 
 What was measured, what was wrong, what was changed, and what is still open. Every number came out of a command that was run on the branch named. Where something was not checked, it says so. The newest work comes first.
 
+# Four jobs, one desk, 26 December 2026
+
+The site was about order entry, with three other jobs marked "Planned", and its face was a red maple. It is now for any wholesale distributor. All four jobs can be asked about, alone or in any mix, on 24 pages. The home page opens on eight boxes and an email that says "Make that 10". The maple moved to the nursery page.
+
+- Branch: `design/wholesale-desk-v8`, from `337ff2b`, the version live on betterdesk.ai on 26 December 2026.
+- Machine: Linux container, four shared processor cores, no graphics card, Chromium with Playwright 1.65.0. Firefox, Safari, Edge, a physical phone and a screen reader were not available. Phone results come from a simulated phone.
+- Screenshots, recordings, research and measurement files are private and stay outside the repository.
+
+## Before and after
+
+| Home page | 390 x 844, before | after | 1440 x 900, before | after |
+|---|---:|---:|---:|---:|
+| The first choice in the demo | 2,251 px | 1,605 px | 3,199 px | 1,599 px |
+| Page height | 8,775 px | 8,517 px | 8,665 px | 6,374 px |
+| The demo starts at | 1,773 px | 856 px | 2,628 px | 852 px |
+| Words | 651 | 684 | 651 | 686 |
+
+| Whole site | Before | After |
+|---|---|---|
+| Pages | 11 | 24, listed once in `lib/routes.ts` |
+| Jobs a visitor can ask about | Orders | Quotes, Orders, Bills, Collections, in any of 15 combinations |
+| Prices | One, for Orders | The same one, only when Orders is picked alone. Every other choice says it is quoted after we check volume and system |
+| Working examples | Three orders, a quote, a bill, a payment | The same, plus 310 boxes that don't fill whole bundles and 500 ft of cable that may have to be one piece |
+| Estimates | Orders | Any of the four, on the visitor's own numbers, with a printed copy |
+
+## What was wrong, and what became of it
+
+**In the old version**
+
+| Found | Fixed |
+|---|---|
+| A packaging or cleaning distributor saw a nursery first | The opening shows cartons, gloves and a changed order. Each trade has its own page, goods and question |
+| Three of the four jobs could only be read about | Each has a page, a working example, and a way to ask. The page says what we would set up. It never says a job is running |
+| Asking about supplier bills meant saying how many orders a day come in | The volume question appears only when Orders is picked |
+| Every page ended on the same question | Each page ends on its own, and the button knows what the page was about |
+| The menus, the footer, `sitemap.xml` and the tests each kept their own list of pages | One list feeds the menus, the footer, `/sitemap`, `sitemap.xml` and the tests |
+
+**In the first builds of this one.** Separate AI agents that had not written the code went through it: a visual reviewer, a copy desk on two occasions, an engineer, and a last reader who was asked for the five worst faults. None of them is a customer, and this is not user research.
+
+| Found | Fixed |
+|---|---|
+| The two added boxes carried a strip of the carton behind them as they moved | Cut out again with their own edges. Their shade is a second picture that lies still |
+| White boxes could have been anything | A nitrile glove hangs out of an open one |
+| The Quotes and Bills pages were one page with the words changed | Different openings, different middle parts |
+| Matched lines came after their total | Every line stands above the sum it belongs to |
+| $400 was a screen down on the pricing page | On the first screen |
+| "Talk to us" in the bar forgot the jobs somebody had just picked | Every way to a person now carries them. A test opens each one |
+| "More than 1,000 orders a month" was lost on Back, on reload and in the email | It is part of the address, the message and the email. It goes away when Orders does |
+| Typing in the message box and then changing the jobs erased what was typed | Only our own sentence is swapped |
+| "Select all four" lost the keyboard focus when it switched itself off | It keeps it |
+| The quote example offered to skip two days before anybody had read the quote | First somebody reads it, then a rep sends it, then two days pass |
+| The visitor types the 10 that BetterDesk would have filled in, which looks like the retyping the page promises to end | The example says so: on a real order it would be filled in and you would check it. Here you type it, to be able to try a wrong number |
+| The database change was only tested on an empty table | The test now puts in an older inquiry first and checks that it survives |
+| On a phone, three totals stood on the left while their lines stood on the right | All on the right |
+
+**Copy.** Every line on the 24 pages was read twice, by different editors. Agreed prices and promises were not touched. Three changes that show what the passes were for:
+
+| Before | After | Why |
+|---|---|---|
+| Two short reels can't replace a long one. | Two short reels can't always replace a long one. | Sometimes they can, and an electrician knows it |
+| Each client's records are kept apart from every other client's. | Your records will be kept apart from every other client's. | There are no clients yet. It is a promise, so it is said as one |
+| Tell us where the trail usually breaks: a reply, a receiving slip or a payment. | It's usually a reply, a receiving slip or a payment. That tells us which job to start with. | It said "tell us" and never said why |
+
+## Lighthouse, phone, three cold loads each
+
+Lighthouse 13.9.1, its standard slow phone: 150 ms round trip, 1.6 Mbit/s, processor four times slower. Production build on the local server. Both versions were measured on the same day, one after the other, with nothing else running.
+
+| Page | Performance | Accessibility | Largest paint, median (range) | Old version | Layout shift | Blocking time | Weight, old | Weight, new |
+|---|---|---|---:|---:|---:|---|---:|---:|
+| Home | 100, 100, 99 | 100 | 1,056 ms (1,055 to 1,056) | 2,258 ms | 0 | 62, 69, 123 ms | 521 KB | 374 KB |
+| Workflows | 99, 100, 100 | 100 | 1,131 ms (1,130 to 1,132) | 1,057 ms | 0 | 120, 60, 67 ms | 395 KB | 357 KB |
+| Demo | 100, 100, 99 | 100 | 905 ms (905 to 908) | 906 ms | 0 | 64, 56, 131 ms | 391 KB | 342 KB |
+| Orders | 100, 100, 100 | 100 | 1,056 ms (1,055 to 1,057) | new | 0 | 64, 61, 64 ms | | 369 KB |
+| Pricing | 100, 100, 100 | 100 | 906 ms (905 to 907) | 906 ms | 0 | 60, 58, 70 ms | 343 KB | 345 KB |
+| Savings | 100, 100, 100 | 100 | 906 ms (904 to 906) | new | 0 | 60, 64, 63 ms | | 352 KB |
+
+Home paints in less than half the time, because the maple and its leaves are gone from it. Workflows paints 75 ms later than before: its first screen now has a picture.
+
+Best practice is 100 on all six. The search score of a local build is 58 or 61, on purpose: every build except the live one tells search engines to stay away and has no full address of its own. These are laboratory numbers from one machine. There is no field data.
+
+## Movement
+
+Ten seconds of steady scrolling, two screens down and back up on the home page. A perfect run has 601 frames.
+
+| Device, simulated | Old: frames | Longest | Tasks over 50 ms | New: frames | Longest | Tasks over 50 ms |
+|---|---:|---:|---|---:|---:|---|
+| 1440 x 900 | 601 | 16.8 ms | none | 601 | 16.8 ms | none |
+| 1440 x 900, processor four times slower | 530 | 83.4 ms | 2, 69 and 72 ms | 601 | 16.8 ms | none |
+| 390 x 844 at 3x, four times slower | 580 | 33.4 ms | none | 601 | 16.8 ms | none |
+
+The two boxes in the opening follow the style sheet's own scroll timeline, so no script runs while the page scrolls. Eight actions were also recorded frame by frame on a phone and a wide window: the opening down and up, 2 and then 10 typed into the changed order, the bundle count, the second slip, the payment, two jobs picked, a menu opened and closed, and the estimate switched. Every figure was right in the first frame that changed. In the 1.2 seconds after each one settled nothing was drawn, except the blinking text cursor.
+
+## Commands and results
+
+| Command | Result |
+|---|---|
+| `npm run typecheck`, `npm run lint` | Clean |
+| `npm test` | 126 of 126 |
+| `npm run build` | Passes |
+| `npm run test:e2e` | 180 passed, 1 skipped, which is for a site built without the form. On such a build, which is how the live project is set: 169 passed and 12 that need the form were skipped |
+| `npm run test:db` | Passes on a throwaway local Postgres 16. Neither migration is applied anywhere else |
+| `npm run release-check` | **Not ready to launch, 13 items** on this machine, 12 on the hosting project, which has the domain. Named under "Still open" |
+| Gitleaks | Version 8.30.1, on the staged change and on the whole history of 32 commits: no leaks found |
+
+axe runs on every page, on every open menu and on each example in its first and last state: no violations. That is not a claim of conformance. Also run: 28 page states at 12 widths from 320 to 1920 px (no sideways scroll, no broken picture), 200% text, 400% enlargement, print, forced colours, no scripts, keyboard only, and every page for breaches of the site's own security rules.
+
+Eight made-up visitors were walked through at 390 and 1440 px: an owner, a salesperson, a bookkeeper, somebody who chases payments, a team that wants all four, a nursery, an electrical supplier and somebody with few orders. Each could finish. No example sent anything anywhere. That shows the paths work. It does not show that people find them.
+
+## Still open
+
+- **Legal.** `/privacy` and `/terms` are drafts and say so. They need a qualified reader, a registered business name and a mailing address.
+- **How the reading is done.** The site does not say which software reads a client's papers, or which other companies would see them. It tells people to ask for that in writing. The founder has to decide what to say.
+- **The launch check is not met.** It asks for `NEXT_PUBLIC_LEGAL_NAME`, `NEXT_PUBLIC_BOOKING_URL`, `NEXT_PUBLIC_MAILING_ADDRESS`, `NEXT_PUBLIC_LEGAL_REVIEWED`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `INQUIRY_NOTIFY_TO`, `INQUIRY_NOTIFY_FROM` and `INQUIRY_HASH_SECRET`, and for the draft labels to come off both legal pages. Nobody but the founder can supply these. The check was not changed.
+- **The form is off on the live project** until a database, a sending address and the legal review are in place. The contact page offers an email with the picked jobs already in it.
+- Nobody outside has seen this version. The first question to ask a new viewer, after five seconds: who is it for, what arrives, who approves?
+- The four jobs are offers to set something up. None has been delivered to a client yet.
+- In a browser without scroll timelines the home page shows ten boxes from the start. That is a finished picture, only a still one.
+- A repository's product websites could not be opened from this machine. The notes say which sources were read and which were not.
+
 # The second email, 26 December 2026
+
+This part describes the version before, as it was written then. Its "Planned" labels no longer exist.
 
 The site showed one order arriving. It now also shows the email that comes the next morning: "Make that 10 boxes for Friday", on a purchase order that already has eight. A new page, `/workflows`, shows a quote, the same order, a supplier's bill and a payment. Only order entry is a service people can ask for. The other three say "Planned" wherever they are named.
 

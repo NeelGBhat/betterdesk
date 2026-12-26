@@ -8,7 +8,7 @@ import { count } from "@/lib/demo/catalog";
 import { usd } from "@/lib/pricing";
 import { billReducer, freshBill, match, type BillState } from "@/lib/workflows/bill";
 import { BILL, SLIPS, SUPPLIER, SUPPLIER_PO } from "@/lib/workflows/fixtures";
-import { WORKFLOWS } from "@/lib/workflows/registry";
+import { SERVICES } from "@/lib/services";
 
 const [first, second] = SLIPS;
 const compare = (s: BillState) => match(BILL, SUPPLIER_PO, s.second ? SLIPS : [first]);
@@ -17,7 +17,7 @@ const reduce = billReducer((s) => compare(s).state === "agrees");
 const WORDS = ["No", "One", "Two", "Three"];
 const cost = SUPPLIER_PO.purchaseCostCents ?? 0;
 
-export function BillExample({ contact }: { contact: React.ReactNode }) {
+export function BillExample({ contact }: { contact?: React.ReactNode }) {
   const [s, send] = useReducer(reduce, undefined, freshBill);
   const [said, setSaid] = useState("");
   const m = compare(s), short = m.short ?? 0, agrees = m.state === "agrees";
@@ -29,7 +29,7 @@ export function BillExample({ contact }: { contact: React.ReactNode }) {
       <div className="order-body">
         <div className="order-ask">
           <h4 className="cell-name">Your receiving desk <span className="soft font-normal">asks</span></h4>
-          <p className="letter letter-large">“{WORKFLOWS.bills.says}”</p>
+          <p className="letter letter-large">“{SERVICES.bills.says}”</p>
           <p className="soft mt-3">This time you’re the customer. {SUPPLIER} sold you these boxes.</p>
           <div className="check">
             <h4 className="check-q">{agrees ? "Does it all match now?" : "Where are the other two?"}</h4>

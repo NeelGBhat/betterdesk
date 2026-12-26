@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookButton } from "./BookButton";
 import { Picture } from "./Picture";
+import type { ServiceId } from "@/lib/services";
 import { DEMO_LABEL, FOUNDER_NAME } from "@/lib/site";
 
 export type Tone = "light" | "sun" | "dark";
@@ -21,41 +22,44 @@ export function More({ href, children }: { href: string; children: React.ReactNo
 }
 
 /** The two things a visitor can do. The demo costs nothing, so it comes first where people have just arrived. */
-export function Buttons({ demoHref = "/demo" }: { demoHref?: string }) {
+export function Buttons({ demoHref, demo = DEMO_LABEL, about, talk }: { demoHref: string; demo?: string; about?: readonly ServiceId[]; talk?: string }) {
   return (
     <div className="btn-pair">
       {/* On this page a plain link: the browser then moves the keyboard's place along with the view. */}
       {demoHref.startsWith("#")
-        ? <a href={demoHref} className="btn btn-primary btn-large">{DEMO_LABEL}</a>
-        : <Link href={demoHref} className="btn btn-primary btn-large">{DEMO_LABEL}</Link>}
-      <BookButton link />
+        ? <a href={demoHref} className="btn btn-primary btn-large">{demo}</a>
+        : <Link href={demoHref} className="btn btn-primary btn-large">{demo}</Link>}
+      <BookButton link about={about}>{talk}</BookButton>
     </div>
   );
 }
 
-export function PageIntro({ title, children, tone = "light", action }: { title: React.ReactNode; children?: React.ReactNode; tone?: Tone; action?: React.ReactNode }) {
+/** The top of a plain page: the question on the left, the short answer beside it, so the page itself starts on the first screen. */
+export function PageIntro({ title, children, action }: { title: React.ReactNode; children?: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <Tile tone={tone} className="page-hero">
-      <div className="frame">
-        <h1 className="h1 head-copy">{title}</h1>
-        {children && <div className="lead mt-6 max-w-[40rem]">{children}</div>}
-        {action && <div className="mt-8">{action}</div>}
+    <Tile className="page-hero">
+      <div className="frame page-open">
+        <h1 className="h1">{title}</h1>
+        {(children || action) && <div>{children && <div className="lead">{children}</div>}{action && <div className="mt-6">{action}</div>}</div>}
       </div>
     </Tile>
   );
 }
 
-/** The last thing on a page: one question and one way to answer it. The footer's landscape carries straight on from here. */
-export function Closing({ who = true }: { who?: boolean }) {
+/**
+ * The last thing on a page: one question about what the page was about, and one way to answer it. The footer carries straight on from here.
+ * On the home page and the products it is a whole last screen with the evening picture under it (full). Elsewhere it is short, and says who answers (who) only where a price has just been read.
+ */
+export function Closing({ ask, children, cta, about, full = false, who = full }: { ask: string; children: React.ReactNode; cta?: string; about?: readonly ServiceId[]; who?: boolean; full?: boolean }) {
   const name = who && FOUNDER_NAME;
   return (
-    <Tile tone="dark" className="closing">
+    <Tile tone="dark" className={full ? "closing closing-full" : "closing tile-short"}>
       <div className="frame closing-in">
-        <h2 className="display"><span className="print block">Which order took the longest today?</span></h2>
+        <h2 className={full ? "display" : "h2"}><span className="print block">{ask}</span></h2>
         <div>
-          <p className="lead">Tell us what slowed you down. You don’t need to send the order.</p>
+          <p className="lead">{children}</p>
           <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-5">
-            <BookButton large />
+            <BookButton large about={about}>{cta}</BookButton>
             {name && (
               <div className="who">
                 <span className="face"><Picture crop="neel-bhat" sizes="3rem" alt="" /></span>

@@ -8,7 +8,7 @@ import bpy
 from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import studio as st
-from studio import carton, crate, boxwood, camera, fescue, gloves, lavender, maple, mesh, mat, pick, pot, roll, rows, slip, tree_on
+from studio import carton, clip, crate, boxwood, camera, fescue, glovebox, gloves, lavender, maple, mesh, mat, pick, pot, reel, roll, rows, ship, slip, strapped, tape_roll, tree_on
 
 
 def paper(wall=None, bend=.5):
@@ -157,62 +157,73 @@ def desk():
     paper(1.6, .8); sun(54, 19, 4.8); sky(.46); pick(carton(), (-.24, .20, 0), .46); pick(roll(), (.02, -.20, 0), .3); pick(slip(), (.27, -.10, 0), -.30); camera((.0, -3.3, 1.55), (.0, 0, .115), 100)
 
 
+def above(wide, at=(0, 0), up=5.0):
+    """Straight down on the desk. wide: how much of it the picture shows, across. A sheet of paper lies flat to this camera, so the page's own words can lie beside the goods."""
+    c = bpy.data.cameras.new("c"); c.sensor_width = 36; c.lens = 36 * up / wide; o = bpy.data.objects.new("c", c); bpy.context.collection.objects.link(o); o.location = (*at, up); bpy.context.scene.camera = o
+
+
+def morning(): paper(); sun(118, 29, 4.8, 1.2); sky(.46)
+
+
+def ten(two, x, y, beside):
+    """Yesterday's eight boxes, and the two somebody asked for this morning."""
+    r = np.random.default_rng(6)
+    for i in range(8): pick(glovebox(i, i == 4), (x + (i % 2) * .239 + r.normal(0, .0012), y - (i // 2) * .1080 + r.normal(0, .0010), 0), r.normal(0, .009))
+    if two:
+        there = set(bpy.data.objects)
+        for i, (u, v, turn) in enumerate(beside): pick(glovebox(8 + i), (u, v, 0), turn)
+        ADDED.extend(o for o in bpy.data.objects if o not in there)
+
+
+def down(two):
+    """The opening: the receiving desk from above, before the truck. Drawn with the two boxes and without."""
+    morning(); pick(ship(), (-.338, .20, 0), .13); ten(two, .10, .285, [(-.245, -.050, .16), (-.275, -.180, -.045)]); pick(tape_roll(), (.40, -.235, 0), .4); above(1.24)
+
+
+def down_phone(two): morning(); ten(two, .08, .17, [(-.255, -.075, .14), (-.235, -.205, -.05)]); pick(tape_roll(), (-.30, .135, 0), 2.4); above(.98, (-.03, -.02))
+
+
+def stock(all_):
+    """Twelve places for bundles on the floor, seen from above. The truck left ten. The other two came later."""
+    morning(); r = np.random.default_rng(11)
+    for i in range(12 if all_ else 10): pick(strapped(i), ((i % 4 - 1.5) * .655 + r.normal(0, .004), (1 - i // 4) * .455 + r.normal(0, .004), 0), r.normal(0, .012))
+    above(3.05, (-.06, -.03), 9)
+
+
+def pair(): morning(); pick(ship(seed=2), (-.19, .03, 0), .10); pick(ship(seed=5), (.17, -.04, 0), -.06); above(1.06, (-.05, -.01))
+def binder(): morning(); pick(clip(), (0, 0, 0), .04); above(.17, (-.006, -.004), 2)
+def loop(): morning(); pick(tape_roll(), (0, 0, 0), .4); above(.27, (-.02, -.012), 2)
+
+
+def reels():
+    """The same cable three ways: one long reel, and two short ones that add up to the same number of feet."""
+    paper(1.4, .7); sun(54, 19, 4.8); sky(.46); pick(reel(.235, 1.0), (.42, .10, 0), .98); pick(reel(.175, .92), (-.22, -.04, 0), .86); pick(reel(.175, .92), (-.66, .08, 0), 1.08); camera((-.12, -5.2, 1.05), (-.12, 0, .205), 104)
+
+
+def shelf():
+    """Cleaning supplies on paper: four boxes of gloves, one of them open."""
+    paper(1.4, .7); sun(54, 19, 4.8); sky(.46); pick(gloves(False), (-.10, .10, 0), .06); pick(gloves(False), (.155, .09, 0), -.03); pick(gloves(False), (.02, .10, .1285), -.05); pick(gloves(), (-.34, -.10, 0), .34); pick(roll(), (.36, -.08, 0), .3); camera((-.02, -3.6, 1.2), (-.02, 0, .115), 104)
+
+
+def dusk(narrow=False):
+    """The last light on the desk: the edge of a sheet, and the roll of tape with the lamp coming through it."""
+    paper(2.2 if narrow else 1.5, .8); bpy.data.materials["paper"].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.060, .028, .013, 1); sky(.035, (1, .8, .62))
+    sheet = mat("sheet2", (.86, .70, .46), .8)[0]; n = 60; X, Y = np.meshgrid(np.linspace(0, 1.9, n), np.linspace(-.30, .16, 24)); Z = .0008 + .030 * np.clip(1 - X / .16, 0, 1) ** 2.2 * (1 + .25 * np.sin(Y * 9))
+    q = mesh("sheet", np.c_[X.ravel(), Y.ravel(), Z.ravel()], [[i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j] for i in range(23) for j in range(n - 1)], sheet)
+    if narrow: q.location = (-.04, -.08, 0); q.rotation_euler.z = .10; pick(tape_roll(), (.10, .0, .001), .2, 1.25); beam((1.5, 1.3, .95), (.06, -.04, .02), 20, 300); camera((.02, -1.9, .78), (.02, 0, .035), 100)
+    else: q.location = (.16, -.06, 0); q.rotation_euler.z = .06; pick(tape_roll(), (.36, .02, .001), .2, 1.25); beam((2.0, 1.4, .95), (.30, -.02, .02), 22, 420); camera((.0, -2.3, .62), (.0, 0, .05), 62)
+
+
 def beam(at, to, width, power):
     l = bpy.data.lights.new("beam", "SPOT"); l.energy, l.spot_size, l.spot_blend, l.shadow_soft_size, l.color = power, math.radians(width), .55, .03, (1, .82, .55)
     o = bpy.data.objects.new("beam", l); bpy.context.collection.objects.link(o); o.location = at; o.rotation_euler = (Vector(to) - o.location).to_track_quat("-Z", "Y").to_euler()
 
 
-def lane(narrow=False):
-    """The last picture: a service road between rows of saplings, and the one tree somebody had to ask about. Printed in two inks by prints.py."""
-    r = np.random.default_rng(8); soil, nt, p = mat("soil", (1, 1, 1), .95); c = nt.nodes.new("ShaderNodeVertexColor"); c.layer_name = "Col"; nt.links.new(c.outputs[0], p.inputs["Base Color"]); EARTH, WORN = np.array([.10, .075, .055]), np.array([.78, .70, .58])
-    # The road is the same ground, worn pale by carts. It has no edge of its own: grit thins out into soil over half a metre.
-    t = np.linspace(0, 1, 900); y = -9 + 19.6 * t; tt = np.minimum(1, t * 19.6 / 19); mid = 1.62 - 6.4 * (1 - tt) ** 1.55 + .9 * np.sin(tt * math.pi * 1.25) * (1 - tt); w = 1.12 - .40 * t + .02 * np.sin(y * .9)
-    u = np.linspace(-1.5, 1.5, 200); X, Q = mid[:, None] + w[:, None] * u, np.repeat(y[:, None], 200, 1); n = lambda k, q: np.sin(X * k + 1.7 * np.sin(Q * k * .7 + q)) * np.sin(Q * k * .9 + 1.3 * np.sin(X * k * .8 - q))
-    e = 1.16 - np.abs(u) + .06 * n(1.7, 1) + .025 * n(5, 2); k = np.clip(e / .52, 0, 1); k = k * k * (3 - 2 * k) * (1 - np.clip((y - 9.9) / .6, 0, 1))[:, None]
-    k = k * (1 - .13 * np.exp(-((np.abs(u) - .50) / .13) ** 2) + .05 * n(1.4, 3)); mesh("road", np.c_[X.ravel(), Q.ravel(), np.full(X.size, .0006)], [[i * 200 + j, i * 200 + j + 1, (i + 1) * 200 + j + 1, (i + 1) * 200 + j] for i in range(899) for j in range(199)], soil, False, (EARTH + (WORN - EARTH) * np.clip(k, 0, 1)[..., None]).reshape(-1, 3)).visible_shadow = False
-    mesh("ground", [(-60, -8, 0), (60, -8, 0), (60, 90, 0), (-60, 90, 0)], [[0, 1, 2, 3]], soil, False, np.repeat(EARTH[None], 4, 0))
-    t = np.linspace(0, 1, 240); y = -9 + 19 * t; mid = 1.62 - 6.4 * (1 - t) ** 1.55 + .9 * np.sin(t * math.pi * 1.25) * (1 - t)
-    pick(crate() + tree(1.24, 1.05, 12000), (1.62, 9.4, 0), .22, 1.75)
-    # Three saplings, planted a few hundred times: copies of a collection cost nothing to build.
-    whips = []
-    for h, sd in ((.55, 3), (.48, 5), (.62, 7)):
-        c = bpy.data.collections.new("whip")
-        for o in pot(.24, .235) + tree(h, .8, 1500, sd, .20):
-            for old in list(o.users_collection): old.objects.unlink(o)
-            c.objects.link(o)
-        whips.append(c)
-    for row in (-20.4, -18.6, -16.8, -15.0, -13.4, -11.8, -10.4, -9.0, -7.4, -5.8, -4.2, -2.7, 2.7, 4.2, 5.7, 7.2, 8.8, 10.4, 12.0, 13.6):
-        for q in np.arange(-3.8, 40, 1.3):
-            m = np.interp(q, y, mid) if q < 10 else 1.62 + (q - 10) * .02; x = m + row * .62 + r.normal(0, .07)
-            if r.random() < .06 or q < 10 and abs(x - m) < 1.42 or abs(x - 1.62) < 1.7 and 6 < q < 13 or q < -1.2 and x > .2 and not narrow: continue
-            e = bpy.data.objects.new("plant", None); e.instance_type = "COLLECTION"; e.instance_collection = whips[r.integers(3)]; bpy.context.collection.objects.link(e)
-            e.location, e.rotation_euler, e.scale = (x, q + r.normal(0, .10), 0), (0, 0, r.uniform(0, 6.3)), (r.uniform(.85, 1.25),) * 3
-    sun(112, 16, 5.4, 1.0, (1, .86, .62)); sky(.20, (1, .88, .70))
-    if narrow: camera((-.25, -9.4, 2.35), (.75, 9, .55), 47)
-    else: camera((-1.3, -9.4, 2.25), (-.62, 9, .72), 44)
-
-
-def lane_phone(): lane(True)
-
-
-def depth(out, w, ratio):
-    """How far away everything is, 0 near and 1 at the horizon, so the print can thin its ink with distance."""
-    m = bpy.data.materials.new("far"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = lambda n: nt.nodes.new("ShaderNode" + n); L = nt.links.new
-    o, e, c, r = N("OutputMaterial"), N("Emission"), N("CameraData"), N("MapRange"); r.inputs["From Min"].default_value, r.inputs["From Max"].default_value = 6, 56
-    L(c.outputs["View Distance"], r.inputs["Value"]); L(r.outputs[0], e.inputs[0]); L(e.outputs[0], o.inputs[0]); bpy.context.view_layer.material_override = m
-    render(out, w, ratio, 24, clear=True, view="Raw")
-
-
-def leaf():
-    """One leaf lying on the ground."""
-    v, f = st.maple_leaf(); col = np.tile(np.array([.62, .055, .024]), (len(v), 1)); o = mesh("leaves", v @ np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]]), f, st.leafy("maple", .46, .40, .45), False, col)
-    stem = st.tube("stem", [(0, 0, 0), (.02, .03, -.18), (.09, .03, -.36), (.16, .0, -.50)], [.014, .011, .010, .013], mat("stem", (.30, .05, .02), .6)[0], 5)
-    g = pick([o, stem], (0, 0, .03)); g.rotation_euler = (math.radians(-90), 0, math.radians(35)); small(50, 30); camera((.12, -2.4, 2.4), (.03, .06, 0), 66)
-
-
-SHOTS = dict(leaf=(leaf, 1), hero=(hero, 1.6), hero_phone=(hero_phone, 1.0), lav12=(lav12, 1.6), shrubs=(shrubs, 1.9), both=(both, 1.5), pot15=(pot15, 1), box24=(box24, 1), cartons=(cartons, 1.9), range=(range_, 1.75), eight=(lambda: more(False, False), 2.4), ten=(lambda: more(False, True), 2.4), eight_phone=(lambda: more(True, False), 1.25), ten_phone=(lambda: more(True, True), 1.25), glove=(glove, 1), desk=(desk, 1.7), lane=(lane, 2.1), lane_phone=(lane_phone, .82))
-MARKS, EXPOSURE = {}, .62
-RAW, OPEN = {"eight", "ten", "eight_phone", "ten_phone", "lane", "lane_phone"}, {"lane", "lane_phone"}  # These keep their own ground. The last two have no sky: the page is the sky.
+SHOTS = dict(hero=(hero, 1.6), hero_phone=(hero_phone, 1.0), lav12=(lav12, 1.6), shrubs=(shrubs, 1.9), both=(both, 1.5), pot15=(pot15, 1), box24=(box24, 1), cartons=(cartons, 1.9), range=(range_, 1.75), eight=(lambda: more(False, False), 2.4), ten=(lambda: more(False, True), 2.4), eight_phone=(lambda: more(True, False), 1.25), ten_phone=(lambda: more(True, True), 1.25), glove=(glove, 1), desk=(desk, 1.7),
+             down=(lambda: down(False), 1.35), down_two=(lambda: down(True), 1.35), down_phone=(lambda: down_phone(False), 1.28), down_phone_two=(lambda: down_phone(True), 1.28), stock=(lambda: stock(False), 1.9), stock_two=(lambda: stock(True), 1.9),
+             pair=(pair, 1.55), binder=(binder, 1.3), loop=(loop, 1.3), reels=(reels, 1.75), shelf=(shelf, 1.6), dusk=(dusk, 2.6), dusk_phone=(lambda: dusk(True), 1.5))
+MARKS, ADDED, EXPOSURE = {}, [], .62
+RAW = {"eight", "ten", "eight_phone", "ten_phone", "dusk", "dusk_phone"}  # These keep their own ground.
 
 def render(out, w, ratio, spp, clear=False, exposure=0.0, view="AgX"):
     s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.samples = spp; s.cycles.use_denoising = not clear or exposure > 0; s.cycles.denoiser = "OPENIMAGEDENOISE"; s.cycles.adaptive_threshold = .02; s.cycles.seed = 3
@@ -233,11 +244,13 @@ def main():
         cam = sc.camera; P = cam.calc_matrix_camera(bpy.context.evaluated_depsgraph_get(), x=w, y=round(w / ratio)) @ cam.matrix_world.inverted(); L = next(o for o in bpy.data.objects if o.name == "sun").matrix_world.to_3x3() @ Vector((0, 0, 1))
         (out / f"{shot}.cast.json").write_text(json.dumps(dict(ratio=ratio, view=[round(x, 6) for r in P.transposed() for x in r], eye=[round(x, 4) for x in cam.matrix_world.translation], sun=[round(x, 4) for x in L], leaves=cast)))
         render(out / f"{shot}.full.png", w, ratio, spp, exposure=EXPOSURE); loose.hide_render = True
-    render(out / f"{shot}.png", w, ratio, spp, clear=shot in OPEN, exposure=EXPOSURE)
-    if shot in OPEN: depth(out / f"{shot}.depth.png", w, ratio)
+    render(out / f"{shot}.png", w, ratio, spp, exposure=EXPOSURE)
     if shot in RAW: return
     for o in [o for o in bpy.data.objects if o.name.startswith("paper")]: bpy.data.objects.remove(o)
     render(out / f"{shot}.mask.png", w, ratio, 24, clear=True)
+    if ADDED:  # The goods that came later, by themselves, so that they can be moved without what stands behind them.
+        for o in bpy.data.objects: o.hide_render = o.type in ("MESH", "CURVE") and o not in ADDED
+        render(out / f"{shot}.added.mask.png", w, ratio, 24, clear=True)
     if cast:
         loose.hide_render = False
         for o in bpy.data.objects:

@@ -45,6 +45,18 @@ describe("packaging order", () => {
     const a = run(c, { type: "approve" });
     expect(run(a, { type: "bundles", confirmed: false }).bundlesConfirmed).toBe(true);
   });
+  it("waits when somebody asks about the quantity, and confirming afterwards takes the question back", () => {
+    const asked = run(start, { type: "ask-bundles" });
+    expect([canApprove(asked), isHeld(asked), asked.bundlesConfirmed]).toEqual([false, true, false]);
+    expect(run(asked, { type: "approve" })).toBe(asked);
+    const undone = run(start, { type: "bundles", confirmed: true }, { type: "ask-bundles" });
+    expect([canApprove(undone), undone.bundlesConfirmed]).toEqual([false, false]);
+    const sure = run(asked, { type: "bundles", confirmed: true });
+    expect([canApprove(sure), isHeld(sure)]).toEqual([true, false]);
+    const done = run(sure, { type: "approve" });
+    expect(run(done, { type: "ask-bundles" })).toBe(done);
+    expect(run(fresh("cleaning"), { type: "ask-bundles" })).toEqual(fresh("cleaning"));
+  });
   it("start again gives back the same order, untouched", () => {
     expect(run(start, { type: "bundles", confirmed: true }, { type: "reset" })).toEqual(fresh("packaging"));
   });
@@ -89,7 +101,7 @@ describe("a change to PO 7731", () => {
   });
   it("explains the two likely slips, and points any other count back to the email", () => {
     expect(revisionError("2")).toBe("That’s how many they added. Enter the new total.");
-    expect(revisionError("18")).toBe("They changed the first order. They didn’t order both quantities.");
+    expect(revisionError("18")).toBe("That counts both emails. They changed the first order.");
     for (const n of ["8", "9", "11", "100"]) expect(revisionError(n), n).toMatch(/email/);
     for (const n of ["2", "18", "8", "9", "11"]) { expect(canApprove(typed(n)), n).toBe(false); expect(total(typed(n)).cents, n).toBe(7400); }
     expect(revisionError("10")).toBeNull();

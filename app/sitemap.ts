@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { INDEXABLE, PUBLIC_ROUTES, SITE_URL } from "@/lib/site";
+import { PUBLIC_ROUTES } from "@/lib/routes";
+import { INDEXABLE, SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   if (!INDEXABLE || !SITE_URL) return [];

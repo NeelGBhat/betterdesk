@@ -47,13 +47,15 @@ export const INVOICE: Invoice = {
 };
 export const CLAIM = { from, email: "We paid $300 on Tuesday." } as const;
 
-export type LedgerCase = "part" | "full" | "loose";
+export type LedgerCase = "part" | "full" | "loose" | "disputed" | "promised";
 const ledger = (l: Partial<Ledger> & Pick<Ledger, "payments">): Ledger => ({ asOfDay: 5, today: 5, disputed: false, promisedDay: null, contactedDay: null, claim: true, ...l });
 const pay = (n: string, cents: number, applied = true) =>
   ({ no: no("payment", n), customer: CUSTOMER, cents, currency: "USD", posted: true, invoice: applied ? INVOICE.no : null }) as const;
-/** What the books could say. Only the first is the example. The other two answer “what if”. */
+/** What the books could say. Only the first is the example. The others answer “what if”. */
 export const LEDGERS: Record<LedgerCase, Ledger> = {
   part: ledger({ payments: [pay("PAY-300", 30_000)] }),
   full: ledger({ payments: [pay("PAY-378", INVOICE.cents)] }),
   loose: ledger({ payments: [pay("PAY-300", 30_000, false)] }),
+  disputed: ledger({ payments: [pay("PAY-300", 30_000)], disputed: true }),
+  promised: ledger({ payments: [pay("PAY-300", 30_000)], promisedDay: 8 }),
 };

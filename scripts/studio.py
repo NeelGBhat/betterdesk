@@ -293,6 +293,107 @@ def slip(w=.216, h=.279):
     return obs
 
 
+# ---------- seen from above ----------
+def board(along=(1, 1, 1)):
+    """Brown board with its flutes just showing, the way low light finds them. along: long fibres run along the small number."""
+    m, nt, b = mat("board", rough=.86, **{"Specular IOR Level": .2}); L = nt.links.new
+    n = noise(nt, 26, 10, along, .62); L(ramp(nt, n.outputs["Fac"], [(.30, (.40, .232, .112)), (.70, (.485, .292, .148))]).outputs["Color"], b.inputs["Base Color"])
+    tc, w, add = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexWave"), nt.nodes.new("ShaderNodeMath"); w.bands_direction = "X"; w.inputs["Scale"].default_value = 44; w.inputs["Distortion"].default_value = .5; w.inputs["Detail"].default_value = 1
+    L(tc.outputs["Object"], w.inputs["Vector"]); f = noise(nt, 520, 3, along); add.inputs[1].default_value = .5; add.operation = "MULTIPLY_ADD"; L(f.outputs["Fac"], add.inputs[0]); L(w.outputs["Fac"], add.inputs[2]); bump(nt, b, add.outputs[0], .30, .0007); return m
+
+
+def ragged(name, w, l, m, z, seed=0):
+    """A strip of tape: straight sides, torn on the cutter's teeth at both ends, one corner not quite down."""
+    r = np.random.default_rng(seed); n = 22; x = np.linspace(-w / 2, w / 2, n * 2 + 1); tooth = np.where(np.arange(n * 2 + 1) % 2, .0016, 0) + r.normal(0, .0002, n * 2 + 1)
+    v = [(a, -l / 2 - t, z + .0004 * (i / len(x)) ** 4) for i, (a, t) in enumerate(zip(x, tooth))] + [(a, l / 2 + t, z) for a, t in zip(x, tooth[::-1])]; k = len(x)
+    return mesh(name, v, [[i, i + 1, k + i + 1, k + i] for i in range(k - 1)], m, False)
+
+
+def tape_mat(a=.50): return mat("tape", (.66, .40, .17), .16, **{"Coat Weight": .8, "Coat Roughness": .10, "Alpha": a, "Specular IOR Level": .5})[0]
+
+
+def ship(s=12 * IN, label=True, seed=1):
+    """The same carton seen from above: board, a seam under a strip of tape, and a label with nothing on it to read."""
+    c = board((1, .14, 1)); t = .004; obs = [box("core", (s - .006, s - .006, s - .006), (0, 0, s / 2), mat("gap", (.05, .03, .018), .9)[0], .002)]
+    for a in range(4):
+        o = box("side", (s - (0 if a % 2 else 2 * t) + .0006, t, s - .0045), (0, 0, 0), c, .0013); o.matrix_world = Matrix.Rotation(a * math.pi / 2, 4, "Z") @ Matrix.Translation((0, -s / 2 + t / 2, s / 2 - .001)); obs.append(o)
+    for sx in (-1, 1):
+        o = box("flap", (s / 2 - .0014, s - .0006, t), (sx * (s / 4 + .0005), 0, s - t / 2 + .0004), c, .0016); o.rotation_euler = (0, sx * .006, 0); obs.append(o)
+    obs.append(ragged("tape", .050, s + .001, tape_mat(), s + .0016, seed)); obs += [box("tape", (.05, .0006, .062), (0, sy * (s / 2 + .0007), s - .03), tape_mat(), .0002) for sy in (-1, 1)]
+    if label:
+        ink = mat("rule", (.42, .33, .25), .8)[0]; x, y = .096, -.074; z = s + .0014
+        obs.append(box("label", (.082, .108, .0004), (x, y, z), mat("label", (.95, .86, .72), .7)[0], .0001))
+        for k, (l, h) in enumerate(((.034, .0022), (.060, .0012), (.052, .0012), (.056, .0012), (.030, .0012))): obs.append(box("rule", (l, h, .0002), (x - .034 + l / 2, y + .040 - k * .0105, z + .0004), ink, .00005))
+        r = np.random.default_rng(3); u = x - .034
+        while u < x + .032:
+            b = r.choice([.0009, .0016, .0024]); obs.append(box("bar", (b, .022, .0002), (u + b / 2, y - .034, z + .0004), ink, .00005)); u += b + r.choice([.0010, .0018])
+    return obs
+
+
+def pulled(top):
+    """One glove drawn out of its box and let go: it lies flat over whatever stands in front, all at one height."""
+    m, nt, p = mat("nitrile", (0.90, 0.88, 0.84), 0.46, **{"Subsurface Weight": 0.10, "Coat Weight": 0.16, "Coat Roughness": 0.35}); bump(nt, p, noise(nt, 420, 3).outputs["Fac"], 0.10, 0.0006)
+    v, f = limp(9, top); g = mesh("glove", v, f, m); sm = g.modifiers.new("s", "SMOOTH"); sm.factor, sm.iterations = 0.5, 16; return g
+
+
+def glovebox(seed=0, out=False):
+    """A box of gloves from above: cream card, a brown end, and the oval that tears out. With out, it is open and the first glove is half way to somebody's hand."""
+    w, d, h = .236, .106, .128; r = np.random.default_rng(seed); card, nt, p = mat("card", (.86, .665, .405), .66, **{"Specular IOR Level": .25}); bump(nt, p, noise(nt, 300, 5).outputs["Fac"], .10, .0005)
+    ink = mat("ink", (.150, .052, .018), .55)[0]; line = mat("cut", (.40, .27, .15), .8)[0]
+    obs = [box("box", (w, d, h), (0, 0, h / 2), card, .0022), box("end", (.040, d + .0004, h + .0004), (w / 2 - .0225, 0, h / 2), ink, .0010)]
+    a = np.linspace(0, 2 * math.pi, 57); k = 56; e = lambda q: np.c_[(.056 + q) * np.cos(a[:-1]) - .020, (.0185 + q) * np.sin(a[:-1]), np.full(k, h + .0003)]
+    obs.append(mesh("cut", np.r_[e(0), e(.0011)], [[i, (i + 1) % k, k + (i + 1) % k, k + i] for i in range(k) if i % 4], line, False))
+    obs.append(box("seam", (.0005, d * .98, .0002), (-w / 2 + .012, 0, h + .0002), line, .00005))
+    if out:
+        obs.append(mesh("hole", np.c_[.056 * np.cos(a[:-1]) - .020, .0185 * np.sin(a[:-1]), np.full(k, h + .0005)], [list(range(k))], mat("slot", (.05, .022, .010), .8)[0], False))
+        g = pulled(h); g.scale = (1.24, .90, .80); g.rotation_euler.z = .34; g.location = (-.022, 0, h * .20); obs.append(g)
+    return obs
+
+
+def tape_roll():
+    """The roll that closed the carton, on its side, with the light coming through the rim and a few centimetres pulled loose."""
+    clear = mat("clear", (.96, .50, .15), .20, **{"Transmission Weight": .45, "IOR": 1.35, "Subsurface Weight": .5, "Subsurface Radius": (.03, .018, .008), "Emission Color": (1, .45, .10, 1), "Emission Strength": .06})[0]; core, _, _ = mat("core", (.50, .32, .17), .85); w = .048
+    ring = lambda n, a, b, m: lathe(n, [(a, 0), (b - .0006, 0), (b, .0006), (b, w - .0006), (b - .0006, w), (a, w), (a, 0)], m, 160)
+    q = np.linspace(0, 1, 40); ang = -.5 + q * .55; rad = .0625 + .030 * q ** 1.7; v = [(rad[i] * math.cos(ang[i]), rad[i] * math.sin(ang[i]), z) for i in range(40) for z in (.0004, w)]
+    return [ring("tape", .0415, .062, clear), ring("core", .0375, .0414, core), mesh("tail", v, [[2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1] for i in range(39)], tape_mat(.35))]
+
+
+def strapped(seed):
+    """A bundle of 25 flat boxes from above: the top one, two straps, and the edges of the others not quite in line."""
+    r = np.random.default_rng(seed); c, band, dark = board((1, .14, 1)), mat("band", (.74, .69, .58), .35)[0], mat("gap", (.05, .03, .018), .9)[0]; h = 25 * .0067; obs = []
+    for i in range(0, 25, 2): obs.append(box("flat", (.600 + r.normal(0, .0014), .400 + r.normal(0, .0010), .0112), (r.normal(0, .0018), r.normal(0, .0016), (i + .8) * .0067), c, .0011, (0, 0, r.normal(0, .003)), 2))
+    for x in (-.15, .15): obs += [box("band", (.014, .4035, .0008), (x, 0, h + .0052), band, .0002), box("band", (.014, .0008, h + .004), (x, -.2030, h / 2), band, .0002)]
+    return obs + [box("score", (.0016, .399, .0002), (.02, 0, h + .0050), dark, .00005)]
+
+
+def clip():
+    """A binder clip from above, holding whatever the page puts under it: a dark steel body and two wire handles."""
+    m = mat("steel", (.055, .030, .018), .34, **{"Coat Weight": .5, "Coat Roughness": .2})[0]; wire = mat("wire", (.72, .60, .42), .22, .9)[0]; w = .052
+    sec = [(-.013, .0012), (-.0128, .0035), (-.004, .0135), (0, .0155), (.004, .0135), (.0128, .0035), (.013, .0012)]; n = len(sec)
+    body = mesh("clip", [(x, y, z) for x in (-w / 2, w / 2) for y, z in sec], [[i, i + 1, n + i + 1, n + i] for i in range(n - 1)], m, False); sm = body.modifiers.new("s", "SOLIDIFY"); sm.thickness = .0011; bv = body.modifiers.new("b", "BEVEL"); bv.width = .0006; bv.segments = 2
+    q = np.linspace(0, 1, 60); x = np.where(q < .5, -np.interp(q, [0, .34, .5], [.0150, .0098, 0]), np.interp(q, [.5, .66, 1], [0, .0098, .0150])); y = .011 + .034 * np.sin(np.clip(np.minimum(q, 1 - q) / .5, 0, 1) * math.pi / 2) ** .62
+    loop = lambda s: tube("wire", [(x[i], s * y[i], .0056 + .0014 * math.sin(math.pi * q[i])) for i in range(60)], [.00105] * 60, wire, 12)
+    return [body, loop(1), loop(-1)]
+
+
+def reel(rad, turns, tone=(.050, .028, .018), tail=True):
+    """Cable on a plywood reel, standing on its rims. turns: how full it is, 0 to 1. The rims are the same for a short length and a long one of the same size."""
+    wide, th = .150, .010; ply, nt, b = mat("ply", (.62, .43, .24), .72, **{"Specular IOR Level": .25}); n = noise(nt, 34, 7, (.10, 1, 1), .6); nt.links.new(ramp(nt, n.outputs["Fac"], [(.32, (.44, .272, .135)), (.68, (.60, .405, .215))]).outputs["Color"], b.inputs["Base Color"]); bump(nt, b, n.outputs["Fac"], .15, .0006); r0 = rad * .38; r1 = r0 + (rad * .93 - r0) * turns; d = .0088; m = mat("jacket", tone, .42, **{"Coat Weight": .25, "Coat Roughness": .3})[0]; obs = []
+    for s in (-1, 1):
+        z = s * (wide / 2 + th / 2); obs.append(lathe("rim", [(.020, z - th / 2), (rad - .002, z - th / 2), (rad, z - th / 2 + .002), (rad, z + th / 2 - .002), (rad - .002, z + th / 2), (.020, z + th / 2), (.020, z - th / 2)], ply, 256)); obs[-1].data.polygons.foreach_set("use_smooth", [False] * len(obs[-1].data.polygons))
+        for a in np.arange(4) * math.pi / 2 + .5: obs.append(lathe("bolt", [(0, 0), (.0085, 0), (.0070, .004), (0, .005)], mat("bolt", (.42, .36, .28), .35, .9)[0], 24)); obs[-1].location = (rad * .30 * math.cos(a), rad * .30 * math.sin(a), z + s * th / 2); obs[-1].rotation_euler.x = 0 if s > 0 else math.pi
+    obs.append(lathe("core", [(r0, -wide / 2), (r0, wide / 2)], ply, 96)); prof = []
+    k = int(wide / d); z0 = -k * d / 2
+    for i in range(k):
+        for a in np.linspace(0, math.pi, 9)[:-1]: prof.append((r1 - d / 2 + math.sin(a) * d / 2, z0 + (i + .5) * d - math.cos(a) * d / 2))
+    obs.append(lathe("cable", [(r0, z0)] + prof + [(r0, z0 + k * d)], m, 160))
+    if tail:
+        a = np.linspace(-.35, 1.25, 26); rr = r1 + d * .5 + .0006 + np.clip(a - .7, 0, 1) ** 2 * .055; obs.append(tube("end", [(rr[i] * math.cos(a[i] + 2.2), rr[i] * math.sin(a[i] + 2.2), -.028 + .010 * i / 26) for i in range(26)], [d / 2] * 26, m, 12)); q = 25
+        obs.append(tube("copper", [(rr[q] * math.cos(a[q] + 2.2), rr[q] * math.sin(a[q] + 2.2), -.018), ((rr[q] + .004) * math.cos(a[q] + 2.24), (rr[q] + .004) * math.sin(a[q] + 2.24), -.018)], [d * .3] * 2, mat("copper", (.80, .36, .14), .25, 1)[0], 10))
+    up = D.objects.new("up", None); bpy.context.collection.objects.link(up)
+    for o in obs: o.parent = up
+    up.rotation_euler = (math.radians(90), 0, 0); up.location.z = rad; return [up]
+
 # ---------- plants ----------
 def maple_leaf():
     """Seven narrow lobes with toothed edges, folded a little along each vein."""

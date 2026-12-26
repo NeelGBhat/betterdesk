@@ -7,12 +7,13 @@ import {
   fieldErrors, inquirySchema, type InquiryField,
 } from "@/lib/inquiry/schema";
 import { CONTACT_EMAIL } from "@/lib/site";
-import { NOT_YET, noteFor, TOPICS, type Topic } from "@/lib/topics";
-import { TopicLink } from "./TopicLink";
+import { askingFor, asksFor, noteFor, regarding, VOLUME_NOTE, type About } from "@/lib/topics";
+import { Address } from "./Address";
+import { JobPicker } from "./JobPicker";
 
 const LABELS: Record<InquiryField, string> = {
   name: "Name", company: "Company", email: "Work email", phone: "Phone", sells: "What do you sell?",
-  volume: "Emailed orders per day", system: "Current system", notes: "Your messiest order",
+  volume: "Emailed orders per day", system: "Current system", notes: "Anything else?",
 };
 const OPTIONAL: InquiryField[] = ["phone", "notes"];
 const AUTO: Partial<Record<InquiryField, string>> = { name: "name", company: "organization", email: "email", phone: "tel" };
@@ -37,12 +38,22 @@ export function InquiryForm() {
   const form = useRef<HTMLFormElement | null>(null);
   useEffect(() => {
     const typed = [...new FormData(form.current ?? undefined)].filter(([k, v]) => k in EMPTY_INQUIRY && v !== "");
-    if (typed.length) setValues((p) => ({ ...p, ...Object.fromEntries(typed) }));
+    if (typed.length) setValues((p) => { const now = { ...p, ...Object.fromEntries(typed) }; return { ...now, notes: noteFor(p.notes.includes(VOLUME_NOTE), now.notes) }; });
   }, []);
 
-  // A link from one of the examples says what it was about. That goes into the optional message, and only while the message is empty.
-  const [topic, setTopic] = useState<Topic | null>(null);
-  const about = (t: Topic | null) => { setTopic(t); setValues((p) => ({ ...p, notes: noteFor(t, p.notes) })); };
+  // A link from another page says which jobs it was about. They stay in the address, so a reload keeps them. A large order volume is said in the message, where the reader can see it and take it out.
+  const [about, setAbout] = useState<About>({ services: [], volume: false });
+  const read = (a: About) => {
+    if (a.volume !== about.volume) setValues((p) => ({ ...p, notes: noteFor(a.volume, p.notes) }));
+    setAbout(a);
+  };
+  const orders = about.services.includes("orders");
+  const pick = (services: About["services"]) => {
+    const next = { services, volume: about.volume && services.includes("orders") };
+    read(next);
+    setErrors((p) => ({ ...p, volume: undefined }));
+    history.replaceState(null, "", `${location.pathname}${askingFor(next)}${location.hash}`);
+  };
 
   const set = (k: InquiryField, v: string) => {
     setValues((p) => ({ ...p, [k]: v }));
@@ -52,7 +63,8 @@ export function InquiryForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (status === "sending") return;
-    const parsed = inquirySchema.safeParse(values);
+    // Only a question somebody can see is answered.
+    const parsed = inquirySchema.safeParse({ ...values, services: about.services, volume: orders ? values.volume : "" });
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error.issues));
       setStatus("idle");
@@ -121,7 +133,7 @@ export function InquiryForm() {
 
   return (
     <form ref={form} noValidate onSubmit={submit} className="light card lift p-7 sm:p-10" aria-describedby="f-helper">
-      <TopicLink on={about} />
+      <Address on={(q) => read(regarding(q))} />
       <div ref={summary} tabIndex={-1} className="outline-none">
         {errorList.length > 0 && (
           <div role="alert" className="mb-5 rounded-2xl border border-bad p-4">
@@ -145,26 +157,12 @@ export function InquiryForm() {
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          {label("notes")}
-          <p className="hint !mt-0 mb-2" id="f-notes-h">Which part takes longest to type? Describe it in a sentence or two. <span id="f-helper">{HELPER_TEXT}</span></p>
-          {topic && TOPICS[topic].planned && <p className="hint !mt-0 mb-2" data-testid="topic">{TOPICS[topic].subject}: {NOT_YET.replace(/^./, (c) => c.toLowerCase())}</p>}
-          <textarea className="input min-h-24" maxLength={2000} rows={3} {...common("notes")} aria-describedby={describe("notes", "f-notes-h")} onChange={(e) => set("notes", e.target.value)} />
-          {err("notes")}
-        </div>
+        <div className="sm:col-span-2"><JobPicker plain ids={about.services} onChange={pick} legend="Which jobs is it about?" /></div>
         <div>{label("name")}<input className="input" type="text" maxLength={100} {...common("name")} aria-describedby={describe("name")} onChange={(e) => set("name", e.target.value)} />{err("name")}</div>
         <div>{label("company")}<input className="input" type="text" maxLength={120} {...common("company")} aria-describedby={describe("company")} onChange={(e) => set("company", e.target.value)} />{err("company")}</div>
         <div>{label("email")}<input className="input" type="email" inputMode="email" maxLength={254} {...common("email")} aria-describedby={describe("email")} onChange={(e) => set("email", e.target.value)} />{err("email")}</div>
         <div>{label("phone")}<input className="input" type="tel" maxLength={40} {...common("phone")} aria-describedby={describe("phone")} onChange={(e) => set("phone", e.target.value)} />{err("phone")}</div>
         <div className="sm:col-span-2">{label("sells")}<input className="input" type="text" maxLength={200} {...common("sells")} aria-describedby={describe("sells")} onChange={(e) => set("sells", e.target.value)} />{err("sells")}</div>
-        <div>
-          {label("volume")}
-          <select className="input" {...common("volume")} aria-describedby={describe("volume")} onChange={(e) => set("volume", e.target.value)}>
-            <option value="">Choose one</option>
-            {ORDER_VOLUMES.map((v) => <option key={v} value={v}>{v}</option>)}
-          </select>
-          {err("volume")}
-        </div>
         <div>
           {label("system")}
           <select className="input" {...common("system")} aria-describedby={describe("system")} onChange={(e) => set("system", e.target.value)}>
@@ -172,6 +170,20 @@ export function InquiryForm() {
             {SYSTEMS.map((v) => <option key={v} value={v}>{v}</option>)}
           </select>
           {err("system")}
+        </div>
+        {orders && <div>
+          {label("volume")}
+          <select className="input" {...common("volume")} aria-describedby={describe("volume")} onChange={(e) => set("volume", e.target.value)}>
+            <option value="">Choose one</option>
+            {ORDER_VOLUMES.map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+          {err("volume")}
+        </div>}
+        <div className="sm:col-span-2">
+          {label("notes")}
+          <p className="hint !mt-0 mb-2" id="f-notes-h">{!(orders && about.services.length === 1) && <><span data-testid="prompt">{asksFor(about)[2]}</span> </>}<span id="f-helper">{HELPER_TEXT}</span></p>
+          <textarea className="input min-h-24" maxLength={2000} rows={3} {...common("notes")} aria-describedby={describe("notes", "f-notes-h")} onChange={(e) => set("notes", e.target.value)} />
+          {err("notes")}
         </div>
       </div>
 

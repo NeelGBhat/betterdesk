@@ -70,7 +70,7 @@ export function Story() {
               })}
               {d.email.slice(ends[ends.length - 1])}
             </blockquote>
-            <a href="#demo" className="more story-skip"><span>Skip to the question</span><svg viewBox="0 0 11 6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M1 1l4.5 4L10 1" /></svg></a>
+            <a href="#try" className="more story-skip"><span>Skip to the question</span><svg viewBox="0 0 11 6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M1 1l4.5 4L10 1" /></svg></a>
           </div>
           <ol className="story-steps">
             {BEATS.map((b, i) => (

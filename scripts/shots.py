@@ -12,6 +12,7 @@ SRC, ROOT = Path(sys.argv[1]), Path(__file__).resolve().parent.parent
 OUT = ROOT / "public/photos"
 # name: (how it is printed, web widths, which part of the render is used: left, top, right, bottom)
 ALL = (0, 0, 1, 1)
+TAIL = ((.025, .192), (.218, .192), (.218, .198), (.143, .258), (.108, .284), (.075, .279), (.025, .279))
 SHOTS = {
     "hero": (prints.picture, (1024, 1440, 1920, 2400), ALL), "hero_loose": (prints.loose, (1024, 1440, 1920, 2400), ALL),
     "hero_phone": (prints.picture, (480, 780, 1170, 1600), ALL), "hero_phone_loose": (prints.loose, (480, 780, 1170, 1600), ALL),
@@ -20,8 +21,15 @@ SHOTS = {
     "cartons": (prints.picture, (420, 840, 1280), (0, .04, 1, .92)), "range": (prints.picture, (760, 1280, 2200), ALL),
     "eight": (prints.stage, (760, 1280, 2200), ALL), "ten": (lambda f, n: prints.added(f, n, "eight"), (420, 760, 1280), (.50, .30, 1, .86)),
     "eight_phone": (prints.stage, (480, 780, 1170), ALL), "ten_phone": (lambda f, n: prints.added(f, n, "eight_phone"), (360, 600, 900), (.22, .48, .94, .84)),
-    "glove": (prints.picture, (120, 240, 400), (.07, .14, .80, .87)), "desk": (prints.picture, (480, 840, 1400), (0, .02, .92, .98)), "lane": (prints.two_inks, (1024, 1600, 2400), ALL), "lane_phone": (prints.two_inks, (480, 780, 1170), ALL),
-    "leaf": (prints.picture, (80, 160, 240), (.18, .28, .74, .70)),
+    "glove": (prints.picture, (120, 240, 400), (.07, .14, .80, .87)), "desk": (prints.picture, (480, 840, 1400), (0, .02, .92, .98)),
+    # The desk from above. The two boxes that come later are one layer and the shade they bring is another, so only the boxes move. app/globals.css knows these parts (.open-two).
+    "down": (prints.picture, (760, 1280, 2000), ALL), "down_two": (prints.lifted, (380, 640, 1000), (0, .36, .50, .92)), "down_shade": (lambda f, n: prints.settled(f, "down_two", "down"), (190, 320, 500), (0, .36, .50, .92)),
+    # The tape's loose end throws a second, thin shadow. On a phone it looks like a smudge.
+    "down_phone": (lambda f, n: prints.picture(f, n, wipe=TAIL), (480, 780, 1200), ALL), "down_phone_two": (prints.lifted, (260, 420, 640), (0, .36, .52, .98)), "down_phone_shade": (lambda f, n: prints.settled(f, "down_phone_two", "down_phone"), (130, 210, 320), (0, .36, .52, .98)),
+    "pair": (prints.picture, (480, 840, 1200), ALL), "stock": (prints.picture, (480, 840, 1500), ALL), "stock_two": (prints.picture, (480, 840, 1500), ALL),
+    "binder": (prints.picture, (140, 280, 420), ALL), "loop": (prints.picture, (160, 320, 480), ALL),
+    "reels": (prints.picture, (480, 840, 1600), (0, .16, 1, .86)), "shelf": (prints.picture, (480, 840, 1100), (0, .20, 1, .78)),
+    "dusk": (prints.stage, (1024, 1600, 2400), ALL), "dusk_phone": (prints.stage, (480, 780, 1170), ALL),
 }
 
 

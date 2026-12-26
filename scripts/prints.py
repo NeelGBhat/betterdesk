@@ -1,7 +1,7 @@
 """Turns a pair of passes from scripts/sunlight.py into pictures that lie on the page: goods stay solid, shadows become clear warm ink,
 plain paper becomes nothing at all. Laid over the page's paper the result is the render; laid over a headline, the shadow falls on the letters."""
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 PAPER = np.array([255, 249, 238]) / 255  # --paper
 WARM = np.array([.82, 1.0, 1.34])  # Shade on cream paper is brown, not grey.
@@ -78,9 +78,12 @@ def sh_local(sh, mask): return _c.setdefault(("s", id(sh)), spread(np.clip(sh, 0
 def rgba(a): return Image.fromarray(np.round(np.clip(a, 0, 1) * 255).astype("uint8"), "RGBA" if a.shape[-1] == 4 else "RGB")
 
 
-def picture(folder, name, **k):
-    """A paper shot, ready to lie on the page."""
-    _c.clear(); return rgba(matte(load(f"{folder}/{name}.png")[..., :3], load(f"{folder}/{name}.mask.png")[..., 3], **k))
+def picture(folder, name, wipe=None, **k):
+    """A paper shot, ready to lie on the page. wipe: the corners of a spot, as shares of the picture, where shade is left out, with anything thinner
+    than a few dots. Solid goods stay."""
+    _c.clear(); m = load(f"{folder}/{name}.mask.png")[..., 3]; a = matte(load(f"{folder}/{name}.png")[..., :3], m, **k)
+    if wipe: h, w = m.shape; z = Image.new("L", (w, h)); ImageDraw.Draw(z).polygon([(x * w, y * h) for x, y in wipe], fill=255); a[..., 3] *= 1 - blur(np.asarray(z, float) / 255, 2) * (blur(m, 3) < .35)
+    return rgba(a)
 
 
 def loose(folder, name):
@@ -91,7 +94,7 @@ def loose(folder, name):
 
 
 FLOOR = np.array([.012, .006, .004])  # What the room itself gives off, so two pictures of one stage match exactly.
-ESPRESSO, BROWN, PALE, GOLD = (np.array(c) / 255 for c in ((41, 26, 18), (96, 62, 30), (241, 217, 171), (255, 195, 77)))
+ESPRESSO = np.array((41, 26, 18)) / 255
 
 
 def stage(folder, name):
@@ -107,17 +110,23 @@ def added(folder, name, before):
     return rgba(np.dstack([B, np.clip(blur(d, max(6, d.shape[1] // 160)) * 2.2, 0, 1)]))
 
 
-def two_inks(folder, name, foot=.16):
-    """The nursery in two inks: brown over espresso paper, then pale gold for whatever the evening sun touches. Distance thins the ink toward the
-    glow at the horizon, and the glow runs out into plain ground above, so the picture has no top edge."""
-    s = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1))
-    I, d = load(f"{folder}/{name}.png"), load(f"{folder}/{name}.depth.png"); a = I[..., 3]; h, w = a.shape; lum = (I[..., :3] * (.42, .46, .12)).sum(-1)
-    lo, hi = np.quantile(lum[a > .9], (.03, .99)); t = np.clip((lum - lo) / (hi - lo), 0, 1) ** .9 * .96
-    far = np.where(d[..., 3] > .01, d[..., 0] / np.maximum(d[..., 3], .01), 1); k = np.clip(far, 0, 1) ** .8 * .80
-    y = (np.arange(h) + .5) / h; hz = np.argmax((a > .98).mean(1) > .95) / h; x = (np.arange(w) + .5) / w
-    up = np.clip((hz - y) / hz, 0, 1)[:, None]; side = .80 + .20 * np.exp(-((x - .78) / .42) ** 2)[None]
-    glow = np.exp(-up * 3.1) * (1 - s(up)) * side * .70  # The sky, strongest behind the tree and gone at the top.
-    t = (t * (1 - k) + .66 * side * k) * a + glow * (1 - a); t *= s((1 - y) / foot)[:, None]
-    t += np.random.default_rng(1).normal(0, .006, t.shape) * (t > .01)  # Enough grain that the glow never shows steps.
-    q = np.array([0, .30, .72, 1]); ink = np.array([ESPRESSO, BROWN * .94, (PALE * .55 + GOLD * .45) * .86, PALE * .6 + GOLD * .4])
-    return rgba(np.stack([np.interp(t, q, ink[:, i]) for i in range(3)], -1))
+def on_paper(folder, name, **k):
+    a = np.asarray(picture(folder, name, **k), float) / 255; return a[..., :3] * a[..., 3:] + (1 - a[..., 3:]) * PAPER
+
+
+def lifted(folder, name, **k):
+    """Only the goods that came later, cut out clean, so the page can set them down. Their shade is a picture of its own: see settled."""
+    m = load(f"{folder}/{name}.added.mask.png")[..., 3]; B = on_paper(folder, name, **k); w = (m > .98).astype(float)[..., None]
+    near = blur(B * w, 2) / np.maximum(blur(w[..., 0], 2)[..., None], 1e-4)  # An edge takes its colour from the goods, or it would bring a rim of floor along.
+    return rgba(np.dstack([np.where(w > 0, B, np.where(blur(w[..., 0], 2)[..., None] > .01, near, 0)), m]))
+
+
+def settled(folder, name, before, **k):
+    """The shade those goods bring to everything that was there before them, as a picture that lies still while they come down. The floor right under a box is black,
+    but nobody sees it there: for as long as the box is on its way, its own open shade lies on that spot."""
+    s = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1)); A, B = on_paper(folder, before, **k), on_paper(folder, name, **k); lie = blur(load(f"{folder}/{name}.added.mask.png")[..., 3], 1) > .02
+    d = np.abs(A - B).max(-1); al = np.clip(1 - B / np.maximum(A, 1e-3), 0, 1).max(-1); al = blur(np.where(lie, 0, al) * s((al - .012) / .05) * s((d - .006) / .03), 1) * ~lie
+    c = np.clip((B - (1 - al[..., None]) * A) / np.maximum(al[..., None], 1e-3), 0, 1); open_ = (al > .08) & (al < .4)
+    T = np.median(B[open_], axis=0); under = np.clip(1 - T.mean() / np.maximum(A.mean(-1), 1e-3), 0, 1)  # Where another shade already lies, this one adds nothing.
+    al, c = np.where(lie, under, al), np.where(lie[..., None], np.median(c[open_], axis=0), c); al = np.where(lie, blur(al, 3), al)
+    return rgba(np.dstack([np.where(al[..., None] > .004, c, 0), np.where(al > .004, al, 0)]))

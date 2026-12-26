@@ -1,28 +1,56 @@
-// What a link to the contact page may say it is about. A fixed list: the address can name one of these and nothing else.
-// line: what the visitor might say about it, in their own voice. planned: we say on the page that it is not for sale.
-export const TOPICS = {
-  orders: { subject: "Our order desk", line: "I’d like to ask about a trial of order entry.", planned: false, ask: "How orders reach you today" },
-  quotes: { subject: "Quotes that wait for a reply", line: "I’d like to talk about quotes that wait for a reply.", planned: true, ask: "Who answers price requests today" },
-  bills: { subject: "Supplier bills that don’t match", line: "I’d like to talk about supplier bills that don’t match what arrived.", planned: true, ask: "How you compare bills with receiving slips today" },
-  collections: { subject: "Payment reminders", line: "I’d like to talk about checking payments before a reminder goes out.", planned: true, ask: "How you check a payment before you send a reminder" },
-  volume: { subject: "More than 1,000 orders a month", line: "We get more than 1,000 orders a month.", planned: false, ask: "How many orders reach you in a month" },
-} as const;
-export type Topic = keyof typeof TOPICS;
+import { listed, PARAM, parseServices, servicesParam } from "./selection";
+import { SERVICE_ORDER, type ServiceId } from "./services";
 
-export const topicNamed = (about: string | null): Topic | null => (about !== null && Object.hasOwn(TOPICS, about) ? (about as Topic) : null);
+// What somebody wants to talk about when they reach the contact page. Only names from our own list can come in through the address.
+export type About = { services: ServiceId[]; /** They told us they are past the volume the published price covers. */ volume: boolean };
 
-/** What belongs in the message for this topic. Only our own sentence is ever replaced or taken away, never something a person wrote. */
-export const noteFor = (topic: Topic | null, note: string): string =>
-  note.trim() === "" || Object.values(TOPICS).some((t) => t.line === note) ? (topic ? TOPICS[topic].line : "") : note;
-export const NOT_YET = "This is planned, so it isn’t for sale yet. We’d still like to hear about it.";
-export const contactAbout = (t: Topic) => `/contact?about=${t}#call`;
+/** Services first. Then the older ?about= links people already have. Otherwise nothing in particular. The volume belongs to Orders and goes with it. */
+export function regarding(q: Pick<URLSearchParams, "get" | "getAll">): About {
+  const services = parseServices(q.getAll(PARAM)), about = q.get("about"), volume = about === "volume";
+  if (services.length) return { services, volume: volume && services.includes("orders") };
+  return { services: SERVICE_ORDER.filter((id) => id === about || (volume && id === "orders")), volume };
+}
+/** The same thing as an address, so a reload and Back show what was picked. */
+export const askingFor = ({ services, volume }: About) => {
+  const q = [services.length && !(volume && services.length === 1) ? `${PARAM}=${servicesParam(services)}` : "", volume ? "about=volume" : ""].filter(Boolean).join("&");
+  return q && `?${q}`;
+};
 
-/** The questions an email starts with. */
-export const ASKS = ["Your name and company, and what you sell", "About how many orders arrive by email each day", "The system you type them into", "Which part takes longest to type"] as const;
+export const contactAbout = (about: About) => `/contact${askingFor(about)}#call`;
+
+export const VOLUME_NOTE = "We get more than 1,000 orders a month.";
+/** Only our own sentence is ever put in or taken away, never something a person wrote. */
+export function noteFor(volume: boolean, note: string): string {
+  if (note.includes(VOLUME_NOTE) === volume) return note;
+  return volume ? `${VOLUME_NOTE} ${note}`.trim() : note.replace(VOLUME_NOTE, "").trim();
+}
+
+const SUBJECT: Record<ServiceId, string> = { quotes: "Price requests", orders: "Emailed orders", bills: "Supplier bills", collections: "Payment follow-up" };
+export function subjectFor({ services, volume }: About): string {
+  if (volume && services.length === 1) return "More than 1,000 orders a month";
+  if (services.length === 0) return "The part we do by hand";
+  if (services.length === SERVICE_ORDER.length) return "All four jobs";
+  return services.length === 1 ? SUBJECT[services[0]] : listed(services);
+}
+
+/** One question for each job: the count that tells us whether it is worth doing. */
+const COUNT: Record<ServiceId, string> = {
+  quotes: "About how many price requests do you get in a week, and how long does a reply take?",
+  orders: "About how many orders arrive by email each day?",
+  bills: "About how many supplier bills do you check in a month?",
+  collections: "About how many overdue invoices do you check in a week?",
+};
+export function asksFor({ services }: About): string[] {
+  return [
+    "Your name and company, and what you sell",
+    "The system you use now",
+    ...(services.length > 1 ? ["Which job would you start with?"] : []),
+    ...(services.length ? services.map((id) => COUNT[id]) : ["Which part does somebody do by hand?"]),
+  ];
+}
 
 /** A ready subject and body for the visitor's own email. Nothing in it comes from anything they typed. */
-export function mailTo(email: string, topic: Topic | null): string {
-  const t = topic ? TOPICS[topic] : null;
-  const body = ["Hi,", "", ...(t ? [`${t.ask}:`, "", ""] : []), ...ASKS.flatMap((a) => [`${a}:`, "", ""])].join("\r\n");
-  return `mailto:${email}?subject=${encodeURIComponent(t?.subject ?? "Our order desk")}&body=${encodeURIComponent(body)}`;
+export function mailTo(email: string, about: About): string {
+  const body = ["Hi,", "", ...(about.volume ? [VOLUME_NOTE, ""] : []), ...asksFor(about).flatMap((a) => [a.endsWith("?") ? a : `${a}:`, "", ""])].join("\r\n");
+  return `mailto:${email}?subject=${encodeURIComponent(subjectFor(about))}&body=${encodeURIComponent(body)}`;
 }

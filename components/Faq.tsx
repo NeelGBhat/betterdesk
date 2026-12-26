@@ -1,10 +1,10 @@
 import { FAQ } from "@/lib/pricing";
 
 /** Plain disclosure widgets, so they work without scripts, by keyboard and in the browser's own page search. */
-export function Faq() {
+export function Faq({ items = FAQ }: { items?: readonly { q: string; a: string }[] }) {
   return (
-    <div className="faq mt-8">
-      {FAQ.map((f) => (
+    <div className="faq mt-5">
+      {items.map((f) => (
         <details key={f.q}>
           <summary>
             {f.q}

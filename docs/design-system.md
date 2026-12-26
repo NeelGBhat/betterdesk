@@ -1,10 +1,10 @@
-# Design system: golden maple
+# Design system: the desk in morning light
 
 The values, the reasons and the tests. `DESIGN.md` is the short version to read first. Movement is in `docs/motion-system.md`.
 
 ## The idea
 
-The first email of the morning. Warm paper on a desk, low sun from the right, brown ink. Goods a wholesaler sells stand on the paper and throw long shadows across it. One tree has to be asked about, and one order changes overnight.
+A desk at the start of the day. Warm paper, low sun from the right, brown ink. Goods a distributor ships lie or stand on the paper and throw long shadows across it, and the customer's email is a sheet among them. Eight boxes were ordered yesterday. This morning's email says ten.
 
 There is one light. It comes from the right, so every shadow falls down and to the left: in the pictures, under the order sheet, and under the leaves in flight. Only things have shadows. Buttons do not.
 
@@ -63,7 +63,8 @@ The audition set the real headline and the real amounts in Newsreader (500, 600,
 
 | Class | Size | Line | Tracking |
 |---|---|---|---|
-| `.poster-head` | 8.35% of the picture's width, up to 134 px; on a phone the line fills the column | .93 to .95 | −.038em |
+| `.open-head` (home) | 52 to 84 px in four set lines; 37 to 64 px on a phone or tablet, where the lines wrap by themselves | .98 | −.026em |
+| `.poster-head` (nursery) | 8.35% of the picture's width, up to 134 px; on a phone the line fills the column | .93 to .95 | −.038em |
 | `.h1` | 42 to 84 px | 1.0 | −.028em |
 | `.h2` | 34 to 60 px | 1.03 | −.022em |
 | `.h3` | 24 to 30 px | 1.14 | −.012em |
@@ -91,13 +92,15 @@ Amounts use figures of equal width, so columns line up and a total does not shif
 
 ## Parts
 
-- **Bar.** 60 px, takes the tone of the section under it, words and ground together and at once. The ground is 95% solid: with more glass, bright pictures left smears behind the menu. Below 896 px the menu grows out of its own button.
-- **Buttons.** One filled and one text link in any place, never two of the same weight. A button that can't be used yet is an outline with no fill, and the line beside it says what is missing. 46 px, 54 px in the opening. Focus is a 3 px outline. Every target on the site is at least 44 by 44.
+- **Bar.** 60 px, takes the tone of the section under it, words and ground together and at once. The ground is 95% solid: with more glass, bright pictures left smears behind the menu. Products and Industries open as short lists under their names. Below 960 px the menu grows out of its own button, with the four products already showing.
+- **Buttons.** One filled and one text link in any place, never two of the same weight. A button that can't be used yet is a faint patch with faint words, never an outline, and the line beside it says what is missing. "Start again" is a text link, so it never looks like the next step. 46 px, 54 px in the opening. Focus is a 3 px outline. Every target on the site is at least 44 by 44.
 - **Text link with an arrow.** Underlined at rest, so it is a link without hovering.
 - **Order.** All three samples have a decision in the same place: which maple, how many bundles, what "Make that 10" means. One sheet with a rule where it tears: the email and the question on the left, the prepared order on the right. On a phone the question, both sizes, the total and Approve fit in one screen's height. Nothing risky is chosen for you, and nothing approves itself.
 - **A changed order.** The first email and its slip stay on the sheet beside the second. The new total is typed, not picked, because picking would give the answer away. 2 is refused with "That's how many they added", 18 with the reason that both orders would count. "Stop as a duplicate" ends the order; "Ask the customer" holds it and can be left again.
-- **Example sheets** (`/workflows`). The message and the evidence are on the left, the decision and its result on the right. The status is the first line of the sheet. Every end state says what did not happen: nothing sent, posted or paid. "Start again" sits at the foot, away from the decision.
-- **Status words.** "Planned" and "New service" in the text's own size and colour. The words do the work, so they read the same in print, in forced colours and out loud.
+- **Example sheets** (`/workflows`). The message and the evidence are on the left, the decision and its result on the right. The status is the first line of the sheet. Every end state says what did not happen: nothing sent, posted or paid. "Start again" sits at the foot, away from the decision. Every line of an order stands above the total it is part of. A new count is typed on the order, right above what it does to the price.
+- **Trade sheets** (`components/trades`). 310 boxes that don't fill whole bundles, and 500 ft that may not be two reels. The sheet says what it is waiting for until the customer's answer is picked, and never rounds.
+- **Choosing jobs.** Four checkboxes and a sheet beside them that keeps its height, so nothing under it moves. Orders alone shows its price. Any other choice shows the sentence we quote by, in the place where a price would be.
+- **The inbox** (home). Four things people really write. Pressing one shows its figures beside it, or under it on a phone. One is always open, and without scripts all four are.
 - **Routine matches** are folded into one line with their count and sum. A question, a duplicate, the total and the next step are never folded. A question is red while it is open and brown once the order is approved.
 - **Folds and questions** are native `details`. They open without scripts and the browser's own search finds text inside.
 - **Approve** keeps its place and width when it becomes Approved. Its colours change at once, because halfway through a fade the words could not be read.
@@ -111,9 +114,12 @@ All goods are our own models, built and lit from code in Blender (`scripts/studi
 
 - **On paper.** Each picture is rendered twice, once on a paper sweep and once with the goods alone. `scripts/prints.py` compares the two, so plain paper becomes fully clear and a shadow becomes clear brown ink. The picture then lies on the page with no edge, and a shadow that reaches a letter falls on the letter.
 - **The dark stage.** One lamp in a dark room, on eight boxes, with two more set beside them. It is two pictures of one scene: the eight, and only the two with their shade, which completes it to the dot. The words end before the first box. Whatever the lamp does not reach is exactly the page's espresso, and its light is gone before any edge of the picture, so the picture can end anywhere.
-- **The last screen.** A nursery road between saplings, printed in two inks: brown on espresso, then pale gold for what the evening sun touches. Distance thins the ink. The road is the same ground, worn pale, with no edge of its own. The tree at the end of it is the one from the opening. A very large wordmark was tried in its place; it was generic, and it was cut off on phones.
-- **The desk.** For the other emails: a folded packing list, a box of gloves and tape. The printing on the list is grey lines, so there is nothing on it to read.
-- **Phones** have their own opening and their own last screen, framed for a narrow window. On its side, a phone shows the words on the left and the tree beside them. A phone never downloads the wide ones.
+- **From above** (home). A parcel, eight boxes and a roll of tape on the page's own paper. The two from the second email are a picture of their own, cut from the full scene, so they can be set down where they belong.
+- **Each job has its own.** A clock at ten past ten for a price nobody has answered, boxes for a change, a short stack for a bill, a clip with papers for a payment. Industries have theirs: bundles, gloves, cable reels, pots.
+- **The last screen** is espresso with the evening sun along one edge, on the home page, the four products and the complete package. Everywhere else the closing question is short and the footer is only its links. The nursery road that used to be here belonged to one trade.
+- **The top of a plain page** has its question on the left and the short answer beside it, so the page itself begins on the first screen. Pricing puts the one published price there.
+- **The four products** share their parts and differ in how they show the work: Quotes as three pieces of paper, Bills as three papers that don't agree, Orders and Collections as plain lines.
+- **Phones** have their own opening, framed for a narrow window. On its side, a phone shows the words and the picture beside each other on the nursery page. A phone never downloads the wide ones.
 - Never a logo, a readable document, an invented face, a claimed client or a stated size. The one face is the founder's own portrait.
 
 AVIF first, WebP second, three or four widths each, with a hash of the contents in the file name.
@@ -122,7 +128,7 @@ AVIF first, WebP second, three or four widths each, with a hash of the contents 
 
 | If | Then |
 |---|---|
-| No JavaScript | Every word, price, picture and question is there. The story is a plain list, folds open, the menu is shown openly |
+| No JavaScript | Every word, price, picture and question is there. The story is a plain list, folds and menus open, all four inbox papers show, and the job choice on `/pricing` is a plain form that leads to the contact page. Nothing claims that an approval works |
 | A picture does not come | Its space is kept and its description shows. The order works by name, code and price |
 | The canvas fails, or a file for it does not come | The resting picture stays. It is the same tree |
 | A font does not come, or comes late | Times and Arial, each set to the width of our own face on the site's sentences. On three pages at three widths, 9 of 513 blocks of text get a line more or less when the real fonts arrive |

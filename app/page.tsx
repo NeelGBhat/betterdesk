@@ -1,120 +1,120 @@
 import type { Metadata } from "next";
 import { Calculator } from "@/components/Calculator";
-import { Hero } from "@/components/Hero";
+import { Chooser } from "@/components/Chooser";
+import { Inbox } from "@/components/Inbox";
+import { Opening } from "@/components/Opening";
 import { OrderDemo } from "@/components/OrderDemo";
-import { Picture, TenBoxes } from "@/components/Picture";
-import { SampleLink } from "@/components/SampleLink";
-import { Story } from "@/components/Story";
+import { Picture } from "@/components/Picture";
 import { Closing, More, Tile } from "@/components/ui";
+import { CALC_DEFAULTS, calculate, hoursText } from "@/lib/calculator";
+import { count } from "@/lib/demo/catalog";
 import { SAMPLES } from "@/lib/demo/fixtures";
 import { PRICING, usd } from "@/lib/pricing";
-import { statusText, WORKFLOW_ORDER, WORKFLOWS } from "@/lib/workflows/registry";
+import { estimateFor } from "@/lib/selection";
+import { match } from "@/lib/workflows/bill";
+import { BILL, INVOICE, LEDGERS, QUOTE, SLIPS, SUPPLIER_PO } from "@/lib/workflows/fixtures";
+import { applied, verdict } from "@/lib/workflows/payment";
+import { priceLines } from "@/lib/workflows/quote";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const { bundle } = SAMPLES.packaging;
 const { revision } = SAMPLES.cleaning;
 const whole = (c: number) => usd(c, { whole: true });
+const most = PRICING.includedOrdersPerMonth.toLocaleString("en-US");
+
+// The sentence above the calculator says what the calculator starts with.
+const start = calculate(CALC_DEFAULTS), before = Number(CALC_DEFAULTS.minutes), after = before * (1 - Number(CALC_DEFAULTS.share) / 100);
+const back = start.ok ? hoursText(start.result.timeBack).replace(".5", "½") : "";
+
+// The figures under the four emails, worked out by the same code that runs the examples.
+const [boxes, tape] = QUOTE.lines;
+const bill = match(BILL, SUPPLIER_PO, [SLIPS[0]]), paid = applied(INVOICE, LEDGERS.part), left = verdict(INVOICE, LEDGERS.part, true);
+const PAPERS = {
+  quotes: [
+    { label: "300 boxes, in bundles of 25", note: `${boxes.qty} × ${usd(boxes.sellPriceCents ?? 0)}`, value: usd(priceLines([boxes]).cents ?? 0) },
+    { label: "Clear tape", note: `${count(tape.qty ?? 0, "case")} × ${usd(tape.sellPriceCents ?? 0)}`, value: usd(priceLines([tape]).cents ?? 0) },
+    { label: "Goods, before shipping and tax", value: usd(priceLines(QUOTE.lines).cents ?? 0), total: true },
+    { label: "Reply", note: "Asked at 9:12 a.m. It’s 10:12 now.", value: "Nobody yet", ask: true },
+  ],
+  orders: [
+    { label: "Yesterday’s order", note: "PO 7731, not shipped", value: `${revision.was} boxes` },
+    { label: "Today’s email", note: "PO 7731 again", value: `${revision.now} boxes` },
+    { label: "Added", note: `${usd(revision.unitCents)} a box`, value: `${revision.now - revision.was} boxes`, ask: true, total: true },
+  ],
+  bills: [
+    { label: "You ordered", value: count(SUPPLIER_PO.qty, "bundle") },
+    { label: "Receiving slip", value: count(bill.received ?? 0, "bundle") },
+    { label: "They billed", value: count(bill.billed, "bundle") },
+    { label: "To check", note: usd(bill.shortCents ?? 0), value: count(bill.short ?? 0, "bundle"), ask: true, total: true },
+  ],
+  collections: [
+    { label: "Invoiced", note: INVOICE.no, value: usd(INVOICE.cents) },
+    { label: "Payment on record", note: "Posted Tuesday", value: `−${usd(paid)}` },
+    { label: "Still open", value: usd(left.openCents ?? 0), total: true },
+  ],
+};
 
 export default function Home() {
   return (
     <>
-      <Hero />
+      <Opening />
 
-      <Tile aria-labelledby="reads" className="story !overflow-visible">
-        <h2 id="reads" className="sr-only">One email becomes one prepared order</h2>
-        <Story />
-      </Tile>
-
-      <Tile tone="sun" id="demo" aria-labelledby="desk" className="tile-short">
+      <Tile tone="sun" id="demo" aria-labelledby="desk" className="tile-short decide">
         <div className="frame">
-          <h2 id="desk" className="h2 head-copy" data-reveal="rise">You’re the order desk.</h2>
-          <div className="mt-6 md:mt-9"><OrderDemo headingLevel={3} told /></div>
+          <h2 id="desk" className="h2 head-copy">Eight yesterday. Ten today. How many go on the truck?</h2>
+          <p className="lead mt-4">Yesterday’s order is still open. Both emails say PO 7731.</p>
+          <div className="mt-6 md:mt-9"><OrderDemo headingLevel={3} initial="cleaning" /></div>
         </div>
       </Tile>
 
-      <Tile className="tile-short">
+      <Tile aria-labelledby="waiting" className="tile-short">
+        <div className="frame">
+          <h2 id="waiting" className="h2 head-copy" data-reveal="rise">What’s waiting in your inbox?</h2>
+          <p className="lead mt-4 max-w-[38rem]">These four lines are made up. You’ve probably read something close to them this week.</p>
+          <Inbox papers={PAPERS} />
+          <p className="mt-6"><More href="/workflows">See how they work together</More></p>
+        </div>
+      </Tile>
+
+      <Tile tone="sun" aria-labelledby="setup-line" className="tile-short">
         <div className="frame scene scene-wide">
           <div data-reveal="rise">
-            <h2 className="h2">{bundle.requested} boxes. How many bundles?</h2>
-            <p className="lead">Your customer buys {bundle.requested} boxes. You sell them in bundles of {bundle.perBundle}.</p>
-            <div className="scene-do">
-              <SampleLink sample="packaging">Check the order</SampleLink>
-              <a className="more" href={WORKFLOWS.quotes.href}><span>See the quote that came first</span> <small className="ml-2 font-normal">{statusText(WORKFLOWS.quotes.status)}</small></a>
-            </div>
+            <h2 id="setup-line" className="h2">Your customers can keep emailing you.</h2>
+            <p className="lead">They ask for {bundle.requested} boxes. You sell bundles of {bundle.perBundle}. During setup we agree that the order should show {bundle.qty} bundles, and when your team needs to check.</p>
+            <p className="soft mt-4 max-w-[31rem]">Someone on your team approves the work before it goes any further. We confirm how the approved work gets into your system before you sign.</p>
+            <p className="mt-3"><More href="/how-it-works#setup">How we set it up and test it</More></p>
           </div>
           <div className="sum-art">
-            <Picture crop="cartons" sizes="(min-width: 60rem) 40rem, 92vw" alt="Twelve strapped bundles of flat cardboard boxes, stacked in three piles, and one box folded up beside them." />
-            <p className="sum-line"><span>{bundle.requested} ÷ {bundle.perBundle} =</span> <span>{bundle.qty} bundles</span></p>
+            <Picture crop="stock_two" sizes="(min-width: 60rem) 44rem, 92vw" alt="Twelve strapped bundles of flat cardboard boxes, seen from above, in three rows of four." />
+            <p className="sum-line sum-pair"><span>{bundle.requested} boxes</span> <span>{bundle.qty} bundles</span></p>
           </div>
         </div>
       </Tile>
 
-      <Tile tone="dark" className="stage" aria-labelledby="change">
-        <div className="frame change">
-          <div className="change-words">
-            <h2 id="change" className="h2">“{revision.ask}”</h2>
-            <p className="lead">Yesterday’s order was for eight. Today’s email uses the same PO number. Is the customer changing the order or placing another one?</p>
-          </div>
-          <div className="change-do">
-            <dl className="versus">
-              <div><dt>Yesterday’s order</dt><dd><b className="num">{revision.was}</b> boxes</dd></div>
-              <div><dt>Today’s email</dt><dd><b className="num">{revision.now}</b> boxes</dd></div>
-            </dl>
-            <p className="soft">Entered as a second order, it could send {revision.was + revision.now}.</p>
-            <SampleLink sample="cleaning">Check PO 7731</SampleLink>
-          </div>
-        </div>
-        <TenBoxes className="change-art" />
-      </Tile>
-
-      <Tile aria-labelledby="others" className="tile-short">
-        <div className="frame">
-          <div className="pair">
-            <h2 id="others" className="h2" data-reveal="rise">The order is only one of the emails.</h2>
-            <p className="lead">You can ask about order entry today. The other three are what we’re considering next.</p>
-          </div>
-          <ul className="mails">
-            {WORKFLOW_ORDER.map((id) => {
-              const w = WORKFLOWS[id];
-              return (
-                <li key={id}>
-                  <a href={w.start} className="mail">
-                    <span className="mail-name">{w.name}<span className="sr-only">,</span> <span className="soft">{statusText(w.status)}</span></span>
-                    <span className="mail-says">“{w.says}”</span>
-                    <span className="mail-does">{w.does}<svg viewBox="0 0 6 11" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M1 1l4 4.5L1 10" /></svg></span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
+      <Tile aria-labelledby="hour" className="tile-short">
+        <div className="frame" id="hour">
+          <Calculator
+            title="What would an hour back each day be worth?"
+            lead={<p>At {CALC_DEFAULTS.orders} orders a day, cutting entry and review from {before} minutes to {after} would give your team {back} hours a month. Change the numbers to match your desk.</p>}
+            foot={<div className="flex flex-wrap gap-x-8"><More href="/savings">Print an estimate, or add other jobs</More><More href={estimateFor(["bills"])}>Estimate supplier bills instead</More></div>}
+          />
         </div>
       </Tile>
 
-      <Tile tone="sun" aria-labelledby="words" className="tile-short">
-        <div className="frame">
-          <div className="pair">
-            <h2 id="words" className="h2 pair-line" data-reveal="rise">You call it <span className="whitespace-nowrap" translate="no">LAV-01.</span> Dana writes “lavender 1&nbsp;gal.”</h2>
-            <div>
-              <p className="lead">We go through your item list with you. If a customer buys boxes and you ship bundles, we agree on the count before we test an order.</p>
-              <p className="soft mt-3">Your team still decides on sizes, substitutions and changed orders.</p>
-              <p className="mt-2"><More href="/how-it-works#setup">How setup works</More></p>
-            </div>
+      <Tile tone="sun" aria-labelledby="start" className="tile-short">
+        <div className="frame start">
+          <div>
+            <h2 id="start" className="h2" data-reveal="rise">Start with the job that takes the longest.</h2>
+            <p className="lead mt-5 max-w-[33rem]">Order entry is {whole(PRICING.monthlyCents)} a month for up to {most} orders a month. Setup is separate: {whole(PRICING.setupCents)}, once. The first two clients pay {whole(PRICING.introSetupCents)}.</p>
+            <p className="soft mt-4 max-w-[33rem]">Quotes, Bills, Collections and any combination are quoted after we check your volume and system.</p>
+            <p className="mt-3"><More href="/products">Compare the four jobs</More></p>
           </div>
-
-          <div className="fee mt-[clamp(3.25rem,6.5vw,6rem)]">
-            <h2 id="price" className="fee-line"><span>Order entry is</span> <span><span className="big-num">{whole(PRICING.monthlyCents)}</span> a month.</span></h2>
-            <div>
-              <p className="lead">Setup is {whole(PRICING.setupCents)}. The first two clients pay {whole(PRICING.introSetupCents)}. Month to month, up to {PRICING.includedOrdersPerMonth.toLocaleString("en-US")} orders.</p>
-              <p className="mt-4">We agree on an accuracy target in writing before work starts, then test BetterDesk on your own past orders. If it misses the target, you get back everything you paid for setup.</p>
-              <p className="mt-2"><More href="/pricing">See what’s included</More></p>
-            </div>
-          </div>
-          <div className="mt-[clamp(3.25rem,6.5vw,6rem)]"><Calculator /></div>
+          <Chooser />
         </div>
       </Tile>
 
-      <Closing />
+      <Closing full ask="Which email slowed you down today?">Tell us what someone had to look up or type twice. We’ll talk through the steps and see whether the numbers work.</Closing>
     </>
   );
 }

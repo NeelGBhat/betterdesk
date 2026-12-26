@@ -1,19 +1,18 @@
-import { Fragment } from "react";
-import { UNTOUCHED, WORKFLOWS, exampleText, type WorkflowId } from "@/lib/workflows/registry";
+import { exampleLabel, SERVICES, UNTOUCHED, type ServiceId } from "@/lib/services";
 
 /** One example on the desk: what it is, whose turn it is in the life of an order, the words that arrived, and what a person does about them. */
-export function Sheet({ id, onReset, children, foot }: { id: WorkflowId; onReset?: () => void; children: React.ReactNode; foot: React.ReactNode }) {
-  const w = WORKFLOWS[id];
+export function Sheet({ id, onReset, children, foot }: { id: ServiceId; onReset?: () => void; children: React.ReactNode; /** Where this could lead, for somebody who has the same problem. */ foot?: React.ReactNode }) {
+  const w = SERVICES[id];
   return (
     <section id={id} tabIndex={-1} aria-labelledby={`${id}-title`} className="order example">
       <div className="order-bar">
         <h3 id={`${id}-title`} className="example-name">{w.name}<span className="sr-only">. </span><span className="example-when">{w.when}</span></h3>
-        <p className="order-label">{exampleText(w.status).split(/(?<=\.) /).map((s, i) => <Fragment key={s}>{i > 0 && " "}<span className="inline-block">{s}</span></Fragment>)}</p>
+        <p className="order-label">{exampleLabel(id)}</p>
       </div>
       {children}
       <div className="example-foot">
-        <p>{foot} <span className="soft whitespace-nowrap">{UNTOUCHED}</span></p>
-        {onReset && <button type="button" className="btn btn-quiet" onClick={onReset}>Start again</button>}
+        <p>{foot && <>{foot} </>}<span className="soft whitespace-nowrap">{UNTOUCHED}</span></p>
+        {onReset && <button type="button" className="link again" onClick={onReset}>Start again</button>}
       </div>
     </section>
   );

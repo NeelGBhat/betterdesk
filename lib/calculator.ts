@@ -4,7 +4,7 @@ export const CALC_FIELDS = [
   { key: "orders", label: "Orders a day", unit: "orders", def: "15" },
   { key: "minutes", label: "Minutes per order", unit: "minutes", def: "10" },
   { key: "days", label: "Working days a month", unit: "days", def: "21" },
-  { key: "hourly", label: "Full hourly cost", unit: "dollars an hour, with payroll taxes", def: "27" },
+  { key: "hourly", label: "Hourly cost, with payroll taxes", unit: "dollars an hour", def: "27" },
   { key: "share", label: "Share of entry time saved", unit: "percent", def: "60" },
 ] as const;
 

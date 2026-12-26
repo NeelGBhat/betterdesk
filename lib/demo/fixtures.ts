@@ -19,7 +19,6 @@ export const SAMPLES = {
     ] as FixedLine[],
     maple: {
       phrase: "the big Japanese maples",
-      flag: "Two sizes could match",
       qty: 1,
       options: [
         { code: "MAP-15", name: "Japanese Maple, 15 gal", unitCents: 9500 },
@@ -37,7 +36,8 @@ export const SAMPLES = {
       phrase: "300 of the 12x12x12 boxes",
       code: BOXES.sku,
       name: `sold in bundles of ${BOXES.perBundle}`,
-      flag: "Not right? Leave it unchecked and ask the customer",
+      /** The draft somebody could send if they are not sure. */
+      question: "You asked for 300 boxes. We ship them in bundles of 25, so that’s 12 bundles. Is that right?",
       requested: 300,
       perBundle: BOXES.perBundle,
       qty: bundlesFor(300, BOXES.perBundle),
@@ -53,6 +53,8 @@ export const SAMPLES = {
     email:
       "PO 7731. Make that 10 boxes for Friday. We had 8 on yesterday’s order. Same large nitrile gloves. Thanks, Example Property Services",
     lines: [] as FixedLine[],
+    /** What they wrote the day before. */
+    first: "PO 7731. Can we get 8 boxes of the large nitrile gloves? Thanks, Example Property Services",
     /** One open, unshipped order, and the email that changes it. There is only ever one order here. */
     revision: {
       reference: "PO 7731",
@@ -71,10 +73,11 @@ export const SAMPLES = {
   },
 } as const;
 
-export const SAMPLE_ORDER: SampleId[] = ["nursery", "packaging", "cleaning"];
+export const SAMPLE_ORDER: SampleId[] = ["packaging", "cleaning", "nursery"];
 export const DEMO_LABEL_TEXT = "Demo with made-up orders.";
 export const APPROVED_TEXT = "Approved. In a real setup, this would now go into your system.";
-export const CHANGED_TEXT = "Approved in this example. PO 7731 now shows 10 boxes. No second order was created.";
+/** One changed order, and what the change adds to it. That is an adjustment to the order and never a saving. */
+export const CHANGED = { lead: "10 boxes on one order.", rest: "PO 7731 was changed and no second order was made. The two extra boxes add $18.50." } as const;
 
 /** The same words with each size kept on one line, so "15 gal" never breaks in the middle. */
 export const whole = (name: string) => name.replace(/\d+(-inch box| gal)\b/g, (size) => size.replaceAll(" ", "\u00a0").replace("-", "\u2011"));
